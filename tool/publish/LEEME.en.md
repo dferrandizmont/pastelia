@@ -46,7 +46,7 @@ step.
 The running exporter's `allowlist.txt` defines the paths to export. The
 requested commit supplies the file bytes. The selection covers the Flutter
 app, website, legal documents, README images, brand source files and generator,
-Fastlane text metadata, public root files, Maestro and these scripts.
+Fastlane text metadata, public root files, Maestro, the GitHub Actions CI and these scripts.
 
 The selection rejects private paths, symbolic links, submodules and Git
 attributes that hide or rewrite an exported file. The scanner checks file

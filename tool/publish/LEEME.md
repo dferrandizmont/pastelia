@@ -48,7 +48,7 @@ commit y la etiqueta se realiza aparte.
 Los bytes salen del commit que indiques. Se incluyen la aplicación Flutter,
 la web, los textos legales, las imágenes de los README, las fuentes y el
 generador de marca, los metadatos de texto de Fastlane, los archivos públicos
-de la raíz, Maestro y estos scripts.
+de la raíz, Maestro, la CI de GitHub Actions y estos scripts.
 
 La selección rechaza rutas privadas, enlaces simbólicos, submódulos y
 atributos de Git que oculten o reescriban un archivo. La guarda comprueba los

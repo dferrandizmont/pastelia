@@ -10,6 +10,7 @@ docs/store/brand/build.py
 docs/store/brand/render_brand_test.dart
 fastlane/metadata/*.txt
 .maestro/*
+.github/workflows/*
 .gitignore
 LICENSE
 README.md
