@@ -1,0 +1,624 @@
+{
+  "@@locale": "en",
+  "appTitle": "Pastelia",
+  "@appTitle": {
+    "description": "App name. Never translated."
+  },
+  "back": "Back",
+  "done": "Done",
+  "surpriseMe": "Surprise me",
+  "favoritesTooltip": "Favorites",
+  "settingsTooltip": "Settings",
+  "styleMalla": "Mesh",
+  "styleComingSoon": "{style}, coming soon",
+  "@styleComingSoon": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "wallpaperStylePending": "This style is coming soon.",
+  "familyLilac": "Lilac",
+  "familyPink": "Pink",
+  "familyPeach": "Peach",
+  "familySand": "Butter",
+  "familyMint": "Mint",
+  "familyAqua": "Blue",
+  "familyNeutral": "Neutral",
+  "familyTerrosa": "Earthy",
+  "previewToggle": "Clock and icons preview",
+  "hideCard": "Put the card aside",
+  "showCard": "Bring the card back",
+  "addFavorite": "Add to favorites",
+  "removeFavorite": "Remove from favorites",
+  "favoriteRemoved": "Removed from favorites",
+  "undo": "Undo",
+  "favoriteUpdateFailed": "Favorites can't be saved right now.",
+  "seedLabel": "Seed {seed}",
+  "@seedLabel": {
+    "placeholders": {
+      "seed": {
+        "type": "int"
+      }
+    }
+  },
+  "seedVersionLabel": "Seed {seed} · version {version}",
+  "@seedVersionLabel": {
+    "placeholders": {
+      "seed": {
+        "type": "int"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "anotherVersion": "Another version",
+  "retouch": "Adjust",
+  "saveImage": "Save image",
+  "applyTo": "Apply to",
+  "targetHome": "Home",
+  "targetLock": "Lock",
+  "targetBoth": "Both",
+  "applying": "Applying…",
+  "saveToPhotos": "Save to Photos",
+  "savingToPhotos": "Saving…",
+  "appliedHome": "Applied to the home screen.",
+  "appliedLock": "Applied to the lock screen.",
+  "appliedBoth": "Applied to the home and lock screens.",
+  "appliedNotRecorded": "Applied, but Pastelia couldn't note it down, so the status may be out of date.",
+  "imageSaved": "Image saved to your gallery.",
+  "noMoreVersions": "This wallpaper has no more valid versions.",
+  "errorDenied": "Pastelia doesn't have permission to do that. Check the permissions in your device settings.",
+  "errorIo": "The image couldn't be written. Check that your device has free space.",
+  "errorUnsupported": "Your device doesn't support this action.",
+  "errorUnavailable": "This feature isn't available on this device.",
+  "errorUnknown": "Something went wrong. Try again.",
+  "softness": "Softness",
+  "grain": "Grain",
+  "amount": "Amount",
+  "reset": "Reset",
+  "sampleCamera": "Camera",
+  "sampleMessages": "Messages",
+  "samplePhone": "Phone",
+  "samplePhotos": "Photos",
+  "savedTitle": "Saved to Photos",
+  "savedSubtitle": "Now set it as your wallpaper from Settings.",
+  "savedStep1": "Open **Settings** on iOS and go to **Wallpaper**.",
+  "savedStep2": "Tap **Add New Wallpaper** and choose **Photos**.",
+  "savedStep3": "Pick this image and tap **Add**.",
+  "favoritesTitle": "Favorites",
+  "favoritesNote": "Pastelia saves your favorites on your device.",
+  "favoritesEmptyTitle": "No favorites yet",
+  "favoritesEmptyBody": "Tap the heart on any wallpaper to keep it here. It's saved as a recipe, so it takes almost no space.",
+  "goToGallery": "Go to the gallery",
+  "favoritesEdit": "Edit",
+  "favoritesReorderHint": "Press and hold a wallpaper, then drag it to reorder.",
+  "removeFromFavorites": "Remove wallpaper {style}, seed {seed}, from favorites",
+  "@removeFromFavorites": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "seed": {
+        "type": "int"
+      }
+    }
+  },
+  "moveEarlier": "Move earlier",
+  "moveLater": "Move later",
+  "favoritesRecovered": "The favorites file was damaged, so Pastelia started a new list. The original is kept on this device.",
+  "storageReadOnly": "Pastelia can't save data on this device right now. You can still look around.",
+  "rotationTitle": "Rotation",
+  "rotationIntroTitle": "A wallpaper that changes by itself",
+  "rotationIntroBody": "It is an animated wallpaper for Android: it moves from one background to the next with a soft fade.",
+  "rotationStep1": "Choose below when it changes and where the backgrounds come from.",
+  "rotationStep2": "Set Pastelia's animated wallpaper from your phone's wallpaper settings.",
+  "rotationSetWallpaper": "Set the animated wallpaper",
+  "rotationPickerFailed": "Could not open the wallpaper picker",
+  "rotationStateOff": "Rotation is off",
+  "rotationStateOffBody": "Choose when it changes to turn it on.",
+  "rotationStateOn": "Rotation is on",
+  "rotationStateOnBody": "{frequency} · {summary}",
+  "@rotationStateOnBody": {
+    "placeholders": {
+      "frequency": {"type": "String"},
+      "summary": {"type": "String"}
+    }
+  },
+  "rotationStatePending": "The animated wallpaper is not set yet",
+  "rotationStatePendingBody": "{frequency}. Your phone still has another wallpaper, so nothing will change until you set Pastelia's animated wallpaper.",
+  "@rotationStatePendingBody": {
+    "placeholders": {
+      "frequency": {"type": "String"}
+    }
+  },
+  "rotationStateChecking": "Checking your wallpaper",
+  "rotationStateCheckingBody": "Looking for Pastelia's animated wallpaper on your phone.",
+  "rotationCountFavorites": "{count, plural, =1{1 background from your favorites} other{{count} backgrounds from your favorites}}",
+  "@rotationCountFavorites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationCountFavoritesPadded": "{count} backgrounds: your favorites and other versions of them",
+  "@rotationCountFavoritesPadded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationCountSurprise": "{count} new backgrounds from Surprise",
+  "@rotationCountSurprise": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationCountNoFavorites": "{count} new backgrounds from Surprise, since you have no favorites yet",
+  "@rotationCountNoFavorites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationChange": "When it changes",
+  "rotationNever": "Never",
+  "rotationNeverDesc": "The wallpaper stays as it is.",
+  "rotationDaily": "Every day",
+  "rotationDailyDesc": "A different one each day.",
+  "rotationOnUnlock": "Every unlock",
+  "rotationOnUnlockDesc": "A new one each time you unlock your phone.",
+  "rotationSource": "Where the backgrounds come from",
+  "rotationSourceFavorites": "My favorites",
+  "rotationSourceFavoritesDesc": "Your favorites, in a loop. With 1 or 2, other versions of them fill it up to 3. With none, it uses Surprise.",
+  "rotationSourceSurprise": "Surprise with your filters",
+  "rotationSourceSurpriseDesc": "14 new backgrounds from the gallery, using the style and color filters you set there.",
+  "rotationFiltersNow": "Right now: {filters}",
+  "@rotationFiltersNow": {
+    "placeholders": {
+      "filters": {
+        "type": "String"
+      }
+    }
+  },
+  "rotationFiltersNone": "Right now: all styles and colors",
+  "rotationRowOff": "Off",
+  "rotationRowDaily": "Every day · {count, plural, =1{1 background} other{{count} backgrounds}}",
+  "@rotationRowDaily": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationRowOnUnlock": "Every unlock · {count, plural, =1{1 background} other{{count} backgrounds}}",
+  "@rotationRowOnUnlock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "settingsAppearance": "Appearance",
+  "settingsTheme": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System",
+  "settingsLanguage": "Language",
+  "languageSystem": "System",
+  "languageSpanish": "Español",
+  "languageEnglish": "English",
+  "settingsAbout": "About",
+  "aboutPastelia": "About Pastelia",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDescription": "Pastel wallpapers, drawn on your device from a seed. Free, with no ads and no account.",
+  "aboutClose": "Close",
+  "settingsLicenses": "Licenses",
+  "settingsPrivacy": "Privacy policy",
+  "settingsPrivacyDesc": "How Pastelia handles your data",
+  "settingsDonate": "Buy me a coffee",
+  "settingsDonateDesc": "Voluntary donation",
+  "settingsGithub": "Code on GitHub",
+  "settingsGithubDesc": "GPL-3.0",
+  "linkOpenFailed": "Couldn't open the link.",
+  "settingsFootnote": "No ads, no account and no internet.",
+  "welcomeTitle": "Pastel wallpapers, drawn on your device",
+  "welcomeBrowseTitle": "Browse without end",
+  "welcomeBrowseBody": "Explore 12 styles and discover wallpapers with different shapes, textures and palettes.",
+  "welcomeTweakTitle": "Tap one and adjust it",
+  "welcomeTweakBody": "Adjust softness, grain or amount, and create your own palette with Your colors.",
+  "welcomeApplyTitle": "Apply it or save it",
+  "welcomeApplyBody": "On home, lock or both. You can also save the image.",
+  "welcomeApplyBodyIos": "Save it to Photos and set it from Settings.",
+  "welcomeNoPermissions": "You can explore without granting permissions, creating an account or going online.",
+  "welcomeStart": "Get started",
+  "openWallpaperButton": "Open",
+  "showWallpaper": "Show wallpaper {style}, seed {seed}",
+  "@showWallpaper": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "seed": {
+        "type": "int"
+      }
+    }
+  },
+  "galleryFilter": "Filter: {filter}",
+  "@galleryFilter": {
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "filterTitle": "Filter",
+  "filterStyles": "Style",
+  "filterColors": "Color family",
+  "filterAllStyles": "All styles",
+  "familyAll": "All colors",
+  "filterAll": "All",
+  "wallpaperCaption": "{family} · Seed {seed}",
+  "@wallpaperCaption": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      },
+      "seed": {
+        "type": "int"
+      }
+    }
+  },
+  "nextWallpaper": "Next wallpaper",
+  "previousWallpaper": "Previous wallpaper",
+  "styleRecorte": "Cutout",
+  "styleModulo": "Module",
+  "styleRelieve": "Relief",
+  "styleEsmerilado": "Frosted",
+  "styleTinta": "Ink",
+  "styleSeda": "Silk",
+  "styleCapas": "Layers",
+  "styleDunas": "Dunes",
+  "styleComposicion": "Composition",
+  "styleBloques": "Blocks",
+  "styleOrganico": "Organic",
+  "styleSoon": "Soon",
+  "styleStripTitle": "Style · changes as you tap",
+  "styleStripPosition": "{name} · {n} of {total}",
+  "@styleStripPosition": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "styleStripNote": "The palette and seed stay the same when you switch styles.",
+  "styleStripLabel": "Wallpaper styles",
+  "styleTab": "Style",
+  "applyHome": "Apply to home",
+  "applyLock": "Apply to lock",
+  "applyBoth": "Apply to both",
+  "wallpaperLoadFailed": "This wallpaper couldn't be drawn.",
+  "retry": "Try again",
+  "yourColors": "Your colors",
+  "colorsHeading": "From 1 to 4 colors",
+  "colorsCount": "{n} of {total}",
+  "@colorsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "colorsPreviewTag": "{n, plural, =1{Preview · 1 color} other{Preview · {n} colors}}",
+  "@colorsPreviewTag": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "colorSlotLabel": "Color {index}: {hex}, pastel {pastel}",
+  "@colorSlotLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "hex": {
+        "type": "String"
+      },
+      "pastel": {
+        "type": "String"
+      }
+    }
+  },
+  "addColor": "Add a color",
+  "removeColor": "Remove color {index}",
+  "@removeColor": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "removeColorShort": "Remove",
+  "colorFieldLabel": "Color {index} · HEX or RGB code",
+  "@colorFieldLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "colorFieldHelp": "Also works: 213, 106, 164",
+  "colorFieldError": "That isn't a color. Try #D56AA4 or 213, 106, 164.",
+  "pickOnWheel": "Pick on the color wheel",
+  "fromPhoto": "From a photo",
+  "fromPhotoHelp": "Choose one of your photos and tap a color. No permissions needed.",
+  "photoFailed": "That photo couldn't be opened. If it's stored in the cloud, check your connection or pick another.",
+  "photoInCloud": "That photo is in iCloud and couldn't be downloaded. Check your connection or pick another.",
+  "pairYours": "Your color",
+  "pairPastel": "Its pastel",
+  "pastelLess": "Less pastel",
+  "pastelMore": "More pastel",
+  "pastelLevelLabel": "Pastel level of color {index}",
+  "@pastelLevelLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "useColors": "{n, plural, =1{Use this color} other{Use these {n} colors}}",
+  "@useColors": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wheelTitle": "Color wheel",
+  "wheelLabel": "Color wheel. Drag to choose hue and intensity.",
+  "wheelLightness": "Lightness",
+  "wheelUse": "Use this color",
+  "photoTitle": "Tap a color",
+  "photoHint": "Tap or drag over your photo.",
+  "photoHintSwatches": "Tap or drag over your photo, or pick one of the swatches.",
+  "photoSwatchesTitle": "Colors in your photo",
+  "photoSwatchLabel": "Swatch {index} of {count}: {name}, {hex}",
+  "@photoSwatchLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "photoPickedLabel": "Chosen color: {name}, {hex}",
+  "@photoPickedLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "colorNameWhite": "white",
+  "colorNameBlack": "black",
+  "colorNameGray": "gray",
+  "colorNamePink": "pink",
+  "colorNameRed": "red",
+  "colorNameOrange": "orange",
+  "colorNameBrown": "brown",
+  "colorNameYellow": "yellow",
+  "colorNameGreen": "green",
+  "colorNameTurquoise": "turquoise",
+  "colorNameBlue": "blue",
+  "colorNameViolet": "violet",
+  "colorNameMagenta": "magenta",
+  "colorNameLight": "light {name}",
+  "@colorNameLight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "colorNameDark": "dark {name}",
+  "@colorNameDark": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "photoImageLabel": "Your photo. Tap to pick a color.",
+  "photoUse": "Use this color",
+  "cancel": "Cancel",
+  "suggestionsTitle": "Suggestions",
+  "suggestionsOpen": "Palette ideas",
+  "suggestionsFrom": "From your color",
+  "suggestionsChange": "Change",
+  "suggestionsOrder": "From more to less pastel",
+  "suggestionsPreviewTag": "Preview · {name}",
+  "@suggestionsPreviewTag": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "harmonyMono": "One hue",
+  "harmonyMonoDesc": "Your color, from more to less light",
+  "harmonyNeighbors": "Neighbors",
+  "harmonyNeighborsDesc": "Your color with the hues next to it",
+  "harmonySoftOpposite": "Soft opposite",
+  "harmonySoftOppositeDesc": "Your color and a muted opposite",
+  "harmonyTrio": "Trio",
+  "harmonyTrioDesc": "Three hues, evenly spaced",
+  "harmonyQuartet": "Quartet",
+  "harmonyQuartetDesc": "Four hues, the liveliest",
+  "useSuggestion": "Use the {name} palette",
+  "@useSuggestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "useShort": "Use",
+  "swatchesLabel": "Swatches: {list}",
+  "@swatchesLabel": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "openWallpaper": "Open wallpaper {style}, seed {seed}",
+  "@openWallpaper": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "seed": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBackupSection": "Favorites and recipes",
+  "backupExport": "Export favorites",
+  "backupExportDesc": "Save a copy in a file",
+  "backupExportEmpty": "Nothing to export yet: heart a wallpaper first",
+  "backupImport": "Import favorites",
+  "backupImportDesc": "Bring back favorites from a backup file",
+  "backupSaved": "Backup saved.",
+  "backupSaveFailed": "The backup couldn't be saved. Try again.",
+  "backupReadFailed": "The file couldn't be read. Try again.",
+  "backupPickerUnavailable": "The file picker isn't available right now. Try again in a moment.",
+  "backupInvalid": "That file isn't a Pastelia favorites backup, so nothing was changed.",
+  "backupTooLarge": "That file is too big to be a favorites backup, so nothing was changed.",
+  "backupExportTooLarge": "Your favorites backup exceeds the 2 MiB limit and couldn't be saved.",
+  "backupImportEmpty": "That backup has no favorites.",
+  "backupImportAdded": "{n, plural, =1{1 favorite restored.} other{{n} favorites restored.}}",
+  "@backupImportAdded": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupImportDuplicates": "{n, plural, =1{1 duplicate skipped.} other{{n} duplicates skipped.}}",
+  "@backupImportDuplicates": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupImportNewer": "{n, plural, =1{1 comes from a newer version of Pastelia: it's kept and will show up after you update.} other{{n} come from a newer version of Pastelia: they're kept and will show up after you update.}}",
+  "@backupImportNewer": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rateApp": "Rate Pastelia",
+  "rateAppDesc": "Opens its page in the store",
+  "openRecipe": "Open a recipe",
+  "openRecipeDesc": "Paste the code of a wallpaper",
+  "openRecipeBody": "Paste the code you copied from Pastelia. It brings back the style, version, colors and adjustments.",
+  "recipeCodeField": "Recipe code",
+  "recipeEmpty": "Paste a code first.",
+  "recipeInvalid": "That isn't a valid recipe. Copy the whole code again.",
+  "recipeNewer": "This recipe comes from a newer version of Pastelia. Update the app to open it.",
+  "copyRecipe": "Copy recipe",
+  "recipeCopied": "Recipe copied. Paste it wherever you want to keep it; Settings › Open a recipe brings it back.",
+  "recipeCopyFailed": "The recipe couldn't be copied.",
+  "backToPrevious": "Back to the previous one",
+  "previewToneLight": "Clock and icons light",
+  "recipeHintVersion": "version {n}",
+  "@recipeHintVersion": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeHintOwnColors": "own colors",
+  "recipeHintAdjusted": "adjusted",
+  "favoritePosition": "{position} of {total}",
+  "@favoritePosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "openWallpaperAmong": "Open wallpaper {style}, seed {seed}, {detail}",
+  "@openWallpaperAmong": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "seed": {
+        "type": "int"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromFavoritesAmong": "Remove wallpaper {style}, seed {seed}, {detail}, from favorites",
+  "@removeFromFavoritesAmong": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "seed": {
+        "type": "int"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  }
+}

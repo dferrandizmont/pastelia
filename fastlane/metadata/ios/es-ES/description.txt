@@ -1,0 +1,32 @@
+Pastelia es un generador de fondos de pantalla abstractos. Cada fondo se dibuja en la GPU de tu iPhone, en el momento, sin descargar nada.
+
+Elige entre 12 estilos: Malla, Recorte, Módulo, Relieve, Esmerilado, Tinta, Seda, Capas, Dunas, Composición, Bloques y Orgánico. Van de degradados suaves y texturas de papel a formas geométricas y paletas terrosas.
+
+EXPLORA
+• Desliza para recorrer la galería a pantalla completa o elige un fondo en la tira de miniaturas.
+• Filtra por estilo y familia de color, o toca «Sorpréndeme».
+• La galería recuerda dónde te quedaste.
+
+COMPARA Y RETOCA
+• Prueba el mismo fondo en otros estilos. La paleta y la semilla se conservan.
+• Ajusta la suavidad, el grano y la cantidad.
+• Con «Otra versión» obtienes una composición nueva con colores armónicos, o conservas los tuyos.
+• Mira cómo queda con un reloj e iconos de ejemplo.
+
+TUS COLORES
+• Elige de uno a cuatro colores con la rueda o escríbelos en HEX o RGB.
+• Toma un color de una foto con el cuentagotas. No hace falta dar acceso a tu fototeca.
+• Ajusta el nivel de pastel de cada color y mira el resultado al momento.
+
+RECETAS REPRODUCIBLES
+Cada fondo es una receta: estilo, semilla y paleta. La misma receta da siempre el mismo fondo.
+
+GUARDA Y PONTE TU FONDO
+• Guarda la imagen en Fotos en PNG, a la resolución exacta de tu pantalla y sin marca de agua. Pastelia solo pide permiso para añadir fotos.
+• Después, ponla como fondo: en Fotos, Compartir y «Usar como fondo de pantalla», o en Ajustes › Fondo de pantalla.
+• Guarda y ordena tus favoritos en el dispositivo.
+
+PRIVADA Y SIN CONEXIÓN
+Sin cuenta, sin anuncios y sin seguimiento. No recoge datos. Funciona en modo avión.
+
+Disponible en español e inglés, con tema claro y oscuro. Solo para iPhone.

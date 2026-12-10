@@ -1,0 +1,18 @@
+appId: es.pastelia.app
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "Get started|Empezar|Comenzar"
+    commands:
+      - tapOn: "Get started|Empezar|Comenzar"
+- takeScreenshot: gallery
+- tapOn: ".*(Settings|Ajustes).*"
+- takeScreenshot: settings
+- scrollUntilVisible:
+    element: ".*(Rate Pastelia|Valorar Pastelia).*"
+- takeScreenshot: settings-rate
+- back
+- tapOn: ".*(Favorites|Favoritos).*"
+- takeScreenshot: favorites
+- back

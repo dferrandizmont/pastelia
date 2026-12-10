@@ -1,0 +1,14 @@
+{% extends 'base/layout.html.j2' %}
+{% block content %}
+<div class="nf">
+  <div class="nf-cards" aria-hidden="true">{% for n in ['recorte-1', 'seda-1', 'dunas-1'] %}<span class="nf-card"><img src="{{ ('cards/card-' ~ n ~ '.webp') | asset }}" alt="" width="270" height="480"></span>{% endfor %}</div>
+  <div class="wrap nf-in">
+    <p class="nf-code" aria-hidden="true">404</p>
+    <h1>{{ t.not_found }}</h1>
+    <p class="lead">{{ t.not_found_text }}</p>
+    <ul class="nf-links">
+    {% for code in site.languages %}<li><a class="btn{% if loop.first %} btn-primary{% endif %}" href="{{ route(code) }}" lang="{{ code }}" hreflang="{{ code }}">{{ t.home }} · {{ t.languages[code] }}</a></li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

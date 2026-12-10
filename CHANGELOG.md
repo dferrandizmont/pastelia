@@ -1,0 +1,52 @@
+# Changelog
+
+## Unreleased
+
+## 1.1.1 · 2026-12-10
+
+- El enlace de donaciones de Ajustes (Android) ahora abre Buy Me a Coffee.
+
+## 1.1.0 · 2026-12-09
+
+- Guarda una copia de tus Favoritos en un archivo y recupérala en otro dispositivo, también entre Android e iPhone (Ajustes › Favoritos y recetas). Al importar se avisa de cuántos se añaden y cuántos ya estaban.
+- Copia la receta de un fondo (estilo, versión, paleta y retoques) y ábrela en otro dispositivo o guárdala en una nota. La app nunca lee el portapapeles por su cuenta.
+- «Volver al anterior» deshace la última «Otra versión», con su paleta y «Tus colores».
+- La vista previa del detalle muestra el reloj y los iconos claros u oscuros para comprobar que se leen.
+- «Tus colores»: el cuentagotas tiene lupa y muestras de la foto que se recorren con TalkBack y VoiceOver, y avisa si la foto solo está en iCloud.
+- Destacados nuevos de Composición.
+- «Valorar Pastelia» en Ajustes, y de vez en cuando la tienda pide una valoración (nunca en la bienvenida ni tras importar).
+- Galería y miniaturas más ligeras, y la imagen guardada tiene un nombre más corto.
+- Accesibilidad: los favoritos parecidos se distinguen con el lector de pantalla y la tira de estilos se usa con teclado.
+
+- Pide una reseña en Google Play y en la App Store, con la ventana del sistema y solo después de usar la app unos días.
+
+## 1.0.0 · 2026-12-08
+
+- Primera versión para iPhone (iOS 16 o posterior), en la App Store.
+- «Usar» ya no se parte en las ideas de paleta, y «Sorpréndeme» y los nombres de la tira de estilos se leen enteros con texto grande.
+- En el móvil la app se queda en vertical; en tablets el detalle muestra la tarjeta a un lado en horizontal.
+- «Guardar imagen» guarda `pastelia-<código>.png` en el álbum Pastelia (Android).
+- Un arrastre lento en la galería también cambia de fondo, y los botones de quitar de Favoritos nombran su fondo.
+- El detalle vuelve tras un cambio de tema o de letra del sistema.
+- «Otra versión» cambia al menos un pigmento del fondo, conserva los fondos claros de Composición y comprueba la vecindad de colores al comparar con Malla.
+- En Favoritos, «Deshacer» solo restaura el último borrado si la lista sigue como quedó tras quitar el fondo.
+
+## 0.2.0
+
+2026-12-05
+
+- Explora 12 estilos abstractos en una interfaz nueva. La galería a pantalla completa mezcla estilos desde la primera vuelta e intercala los fondos destacados.
+- Crea una paleta con «Tus colores». Introduce de uno a cuatro colores por HEX o RGB, elígelos en la rueda o tómalos de una foto con el cuentagotas. Ajusta la versión pastel de cada color y explora paletas sugeridas.
+- Las muestras de la galería y del detalle reflejan los pigmentos del fondo. La tira del detalle conserva la paleta y la semilla cuando comparas estilos.
+- «Otra versión» combina una composición nueva con colores armónicos y conserva las paletas personalizadas.
+- «Tus colores» recuerda tus colores de origen y su nivel de pastel mientras estás en el detalle. Confirmar sin cambios conserva el fondo.
+- La galería recuerda el fondo y los filtros que estabas explorando. «Sorpréndeme» respeta el estilo y la familia de color que elegiste.
+- Los favoritos compatibles siguen disponibles si el archivo también contiene recetas de una versión más reciente.
+- La bienvenida presenta los 12 estilos y «Tus colores».
+
+## 0.1.0 · 2026-12-04 (prueba interna)
+
+- Icono nuevo: un móvil con una malla pastel sobre fondo lila.
+- Ajustes: enlace a la política de privacidad.
+- Primera versión en desarrollo: estilo «Malla» (mallas de degradado pastel generadas en el móvil), exportación a PNG a la resolución de la pantalla.
+- Interfaz «Melocotón»: galería sin fin con filtros de estilo y color, detalle con retoque (suavidad, grano y cantidad), «Otra versión», aplicar en inicio, bloqueo o ambas (Android) o guardar en Fotos con instrucciones (iOS), favoritos con reordenar, ajustes (tema claro, oscuro o del sistema; español e inglés; Ko-fi) y bienvenida.

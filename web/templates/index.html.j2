@@ -1,0 +1,160 @@
+{% extends 'base/layout.html.j2' %}
+{% from 'base/screenshots.html.j2' import picture %}
+{% from 'base/faq.html.j2' import faq %}
+{% from 'base/downloads.html.j2' import download %}
+{#- Real renders from the app's engine, cropped from the contact sheets of docs/diseno/d/hojas/destacados.jpg (the 11 new styles)
+    and from the Malla renders of docs/store/brand/renders: two per style, as (file, style index in content.styles, six colours sampled
+    from it: top-left, top-right, centre, mid-left, mid-right, bottom). The first seven are the hand; all 24 are the shuffle pool.
+    home.js feeds the colours of the active card to the hero's mesh. -#}
+{% set pool = [
+  ('recorte-1', 1, '#FBD8D4 #DFBCC2 #FCBFC6 #F9B3A0 #FCDAD6 #FDDFDB'),
+  ('relieve-2', 3, '#FDDED1 #FCD8CA #FCCBBD #FDD3C6 #FAB6AD #FDD1C3'),
+  ('esmerilado-1', 4, '#93E1C7 #D0EFF2 #E1F9F7 #98E0C5 #DCE6F6 #F7D4AB'),
+  ('seda-1', 6, '#A1BCEA #D9E9FF #F3D6EA #F0E0FF #FAEEFF #F3F4FF'),
+  ('dunas-1', 8, '#FFCCBF #F9D4DC #FEC0B1 #FFCBBE #FFF2D1 #FFF0CA'),
+  ('bloques-2', 10, '#9AC0A9 #AEEEDE #B0F0E0 #94CEB8 #99C6A6 #9EDCCD'),
+  ('organico-1', 11, '#F8E098 #AFC9D8 #AFC9D8 #F8E098 #BCAEA6 #C8A09D'),
+  ('malla-1', 0, '#AED7FB #93E5D8 #88E0CB #B3E4CA #AAE9E2 #C9E5F9'),
+  ('modulo-1', 2, '#FECCF2 #FBE6E3 #FBE2DF #E2D5FF #DAB4ED #FBE4E1'),
+  ('relieve-1', 3, '#D9CDFE #D6CCFE #D3CBFE #C1BDF8 #D5CBFE #C2BEF9'),
+  ('tinta-1', 5, '#BBE7DF #F7F3E8 #F4E7D4 #F7F3E8 #F6F1E5 #DFEEE4'),
+  ('capas-1', 7, '#E9EFCA #FECFAD #FFE5D4 #FBD8A5 #ECE3AD #E6EAC7'),
+  ('composicion-1', 9, '#92D3DF #D9E6CE #F9EBCA #87D1D8 #C3E0CF #DCC0EA'),
+  ('bloques-1', 10, '#F0C3E4 #ECBDD1 #EFC8EB #ECBCB8 #EABBCF #F0C0BC'),
+  ('malla-2', 0, '#FED7A8 #FEBE9F #FECDA5 #FBC1A8 #FCDCAC #F6D1B9'),
+  ('recorte-2', 1, '#95DFC5 #C8EFDD #CFF5E4 #83D3B8 #C9F0DE #D2F0E7'),
+  ('modulo-2', 2, '#B0E5C7 #D4F4B5 #FBECCB #FBECCB #F8E4A1 #F6EBCA'),
+  ('esmerilado-2', 4, '#FEF6EA #FCD7C4 #FED3C7 #FEDCB7 #F9DFBE #FEEBCB'),
+  ('tinta-2', 5, '#F6F2E7 #F7F0DF #F5E0A8 #D1E2B1 #F1EFDB #F6F2E7'),
+  ('seda-2', 6, '#C9F2E2 #81D4C2 #CBF8E3 #BFEFE0 #A5F4D6 #C9F2E2'),
+  ('capas-2', 7, '#F7C7C7 #E6B7B9 #E2B2C4 #E8BBCF #E8B0D5 #ECB0D6'),
+  ('dunas-2', 8, '#D996B1 #FFF0F3 #F4B1DD #FAB7E3 #E1999A #E39B9C'),
+  ('composicion-2', 9, '#FDE0DC #E0D3FE #E2D5FF #FFE4E0 #E4D8FF #ECBDD1'),
+  ('organico-2', 11, '#EADCA3 #D9C8AF #AFCACF #98B1B5 #F5E4CA #AFBDBE'),
+] %}
+{% block content %}
+<section id="about" class="hero" data-hero>
+  <canvas class="hero-mesh" data-mesh data-loop aria-hidden="true" width="64" height="40"></canvas>
+  <div class="hero-grain" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <h1 class="hero-title"><span class="ln">{{ c.hero_line_1 }}</span> <span class="ln ln-2">{{ c.hero_line_2 }}</span></h1>
+    <div class="hero-row">
+      <p class="hero-intro">{{ c.intro }}</p>
+      <div class="hero-side">
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="#download"><svg class="ico ico-down" aria-hidden="true" focusable="false"><use href="#i-arrow"></use></svg>{{ c.cta_download }}</a>
+          <button type="button" class="btn btn-ghost btn-lg" data-shuffle hidden aria-label="{{ c.shuffle_label }}"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-shuffle"></use></svg>{{ c.cta_shuffle }}</button>
+        </div>
+        <p class="facts">{% for f in c.key_facts.split(' · ') %}<span class="fact">{{ f }}</span>{% if not loop.last %}<span class="fact-sep"> · </span>{% endif %}{% endfor %}</p>
+      </div>
+    </div>
+  </div>
+  <figure class="hand" aria-label="{{ c.hand_label }}" data-hand data-pick-label="{{ c.card_pick_label }}">
+    <div class="hand-cards" data-loop>
+      {% for n, style, colors in pool[:7] %}<div class="card{% if loop.index0 == 3 %} is-active{% endif %}" data-card data-style-name="{{ c.styles[style] }}" data-colors="{{ colors }}"><img src="{{ ('cards/card-' ~ n ~ '.webp') | asset }}" alt="" width="270" height="480"{% if loop.index0 != 3 %} decoding="async"{% endif %}></div>{% endfor %}
+    </div>
+    <figcaption class="hand-note"><strong data-hand-style>{{ c.styles[pool[3][1]] }}</strong><span class="hand-sep" aria-hidden="true"> · </span>{{ c.hand_note }}</figcaption>
+  </figure>
+  <ul class="pool" hidden>{% for n, style, colors in pool %}<li data-src="{{ ('cards/card-' ~ n ~ '.webp') | asset }}" data-style-name="{{ c.styles[style] }}" data-colors="{{ colors }}"></li>{% endfor %}</ul>
+  <div class="hero-loop">{% include 'base/loop_toggle.html.j2' %}</div>
+</section>
+
+<section id="download" class="dl">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>{{ c.download_title }}</h2>
+      <p class="lead">{{ c.download_lead }}</p>
+    </div>
+    <div class="dl-grid">
+      <article class="plat">
+        <svg class="ico plat-ico" aria-hidden="true" focusable="false"><use href="#i-layers"></use></svg>
+        <h3>{{ c.android_title }}</h3>
+        <p>{{ c.android_text }}</p>
+        <p class="targets" aria-hidden="true">{% for target in c.android_targets %}<span>{{ target }}</span>{% endfor %}</p>
+        <div class="plat-state">{% for item in site.downloads if item.kind in ['play', 'apk', 'fdroid'] %}{{ download(item, t, lang) }}{% endfor %}</div>
+      </article>
+      <article class="plat">
+        <svg class="ico plat-ico" aria-hidden="true" focusable="false"><use href="#i-save"></use></svg>
+        <h3>{{ c.ios_title }}</h3>
+        <p>{{ c.ios_text }}</p>
+        <p class="targets" aria-hidden="true">{% for target in c.ios_targets %}<span>{{ target }}</span>{% endfor %}</p>
+        <div class="plat-state">{% for item in site.downloads if item.kind in ['app_store', 'testflight'] %}{{ download(item, t, lang) }}{% endfor %}</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="screenshots" class="shots">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>{{ t.screenshots }}</h2>
+      <p class="lead">{{ c.screenshots_lead }}</p>
+    </div>
+  </div>
+  <div class="shots-row" tabindex="0" role="region" aria-label="{{ t.screenshots }}">
+    {% for shot in shots %}<figure class="shot">{{ picture(shot, loop.first, sizes="(max-width: 600px) 64vw, 260px") }}</figure>{% endfor %}
+  </div>
+</section>
+
+<section id="features" class="feat">
+  <div class="wrap feat-in">
+    <div class="feat-head">
+      <h2>{{ c.features_title }}</h2>
+      <div class="families" role="group" aria-label="{{ c.families_label }}">{% for name in c.families %}<span class="fam fam-{{ loop.index }}"><i aria-hidden="true"></i>{{ name }}</span>{% endfor %}</div>
+    </div>
+    <ul class="feat-list">
+      {% set icons = ['stack', 'layers', 'palette', 'sliders', 'shuffle', 'frame', 'heart'] %}
+      {% for feature in c.features %}<li><svg class="ico feat-ico" aria-hidden="true" focusable="false"><use href="#i-{{ icons[loop.index0] }}"></use></svg><h3>{{ c.feature_titles[loop.index0] }}</h3><p>{{ feature }}</p></li>{% endfor %}
+    </ul>
+  </div>
+  <div class="wrap">
+    <div class="styles">
+      <div class="styles-head">
+        <h3>{{ c.styles_title }}</h3>
+        <p class="lead">{{ c.styles_lead }}</p>
+      </div>
+      <div class="styles-row" role="group" aria-label="{{ c.styles_figure }}">
+        {% for name in c.styles %}{% set key = ['malla', 'recorte', 'modulo', 'relieve', 'esmerilado', 'tinta', 'seda', 'capas', 'dunas', 'composicion', 'bloques', 'organico'][loop.index0] %}<figure><img src="{{ ('cards/card-' ~ key ~ '-' ~ (2 if key in ['relieve'] else 1) ~ '.webp') | asset }}" alt="" width="270" height="480" loading="lazy" decoding="async"><figcaption>{{ name }}</figcaption></figure>{% endfor %}
+      </div>
+    </div>
+    <div class="tweak" data-tweak>
+      <div class="tweak-stage" role="img" aria-label="{{ c.tweak_figure }}">
+        <div class="tweak-img"><img src="{{ ('cards/card-' ~ pool[4][0] ~ '.webp') | asset }}" alt="" width="270" height="480" loading="lazy" data-tweak-img></div>
+        <div class="tweak-grain" aria-hidden="true"></div>
+      </div>
+      <div class="tweak-copy">
+        <h3>{{ c.tweak_title }}</h3>
+        <p>{{ c.tweak_text }}</p>
+        <p class="tweak-style"><span>{{ c.style_label }}</span> <strong data-tweak-style>{{ c.styles[pool[4][1]] }}</strong></p>
+        <div class="tweak-controls" data-tweak-controls hidden>
+          <label class="range"><span>{{ c.tweak_soft }}</span><input type="range" min="0" max="100" value="40" data-tweak-soft></label>
+          <label class="range"><span>{{ c.tweak_grain }}</span><input type="range" min="0" max="100" value="35" data-tweak-grain></label>
+          <button type="button" class="btn btn-ghost" data-tweak-next><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-shuffle"></use></svg>{{ c.tweak_other }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="priv">
+  <div class="wrap priv-in">
+    <h2>{{ c.privacy_title }}</h2>
+    <div class="priv-body">
+      {% for sentence in c.privacy_summary %}<p>{{ sentence }}</p>{% endfor %}
+      <a class="btn btn-primary" href="{{ route(lang, true) }}"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg>{{ t.privacy_full }}</a>
+    </div>
+  </div>
+</section>
+
+<section id="support" class="sup">
+  <div class="wrap sup-in">
+    <div class="sup-head">
+      <h2>{{ c.support_title }}</h2>
+      <p class="lead">{{ c.support_lead }}</p>
+      <a class="btn btn-ghost" href="mailto:{{ contact_email }}"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg>{{ contact_email }}</a>
+    </div>
+    <div class="faq">{{ faq(c.faq) }}</div>
+  </div>
+</section>
+<script src="{{ 'home.js' | asset }}" defer></script>
+{% endblock %}

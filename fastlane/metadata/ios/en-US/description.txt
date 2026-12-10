@@ -1,0 +1,32 @@
+Pastelia is an abstract wallpaper generator. Every wallpaper is drawn on your iPhone's GPU, on the spot, with nothing to download.
+
+Pick from 12 styles: Mesh, Cutout, Module, Relief, Frosted, Ink, Silk, Layers, Dunes, Composition, Blocks and Organic. They range from soft gradients and paper textures to geometric shapes and earthy palettes.
+
+EXPLORE
+• Swipe through the full-screen gallery or pick a wallpaper from the thumbnail strip.
+• Filter by style and color family, or tap "Surprise me".
+• The gallery remembers where you left off.
+
+COMPARE AND ADJUST
+• Try the same wallpaper in other styles. The palette and seed stay the same.
+• Adjust softness, grain and amount.
+• "Another version" gives you a new composition with matching colors, or keeps your own.
+• See how it looks with a sample clock and icons.
+
+YOUR COLORS
+• Choose one to four colors with the wheel, or type them in HEX or RGB.
+• Sample a color from a photo with the eyedropper. It needs no access to your photo library.
+• Adjust how pastel each color is and see the result right away.
+
+REPRODUCIBLE RECIPES
+Every wallpaper is a recipe: style, seed and palette. The same recipe always gives the same wallpaper.
+
+SAVE AND SET YOUR WALLPAPER
+• Save the image to Photos as a PNG, at your screen's exact resolution and with no watermark. Pastelia only asks for permission to add photos.
+• Then set it as your wallpaper: in Photos, tap Share and "Use as Wallpaper", or go to Settings › Wallpaper.
+• Save and organize your favorites on your device.
+
+PRIVATE AND OFFLINE
+No account, no ads and no tracking. It collects no data. It works in airplane mode.
+
+Available in English and Spanish, with light and dark themes. iPhone only.

@@ -1,0 +1,21 @@
+.DS_Store
+*.jks
+*.keystore
+key.properties
+.env
+dist/
+
+# Capturas locales de revisión (pesadas, se regeneran con los tests de galería)
+qa/art/
+qa/ui-11/
+
+# QA: evidencias y salidas de la capa 0 (solo se versiona el informe)
+qa/*/layer0-*/
+qa/*/layer0-*.log
+qa/*/evidence/
+qa/*/build-*.log
+/build/
+selfIdentity.plist
+
+# Claude Code: ajustes locales de cada máquina
+.claude/settings.local.json

@@ -1,0 +1,148 @@
+{
+  "name": "Pastelia",
+  "title": "Pastelia · Pastel wallpapers that never run out",
+  "description": "Pastel wallpapers in 12 styles, drawn on your phone from a seed. Build a palette from your own colors. Free, no ads, no account and no internet.",
+  "og_text": "Pastel wallpapers in 12 styles, drawn on your phone. Free, no ads, no account and no internet.",
+  "intro": "Pastelia draws abstract pastel wallpapers on your phone, in 12 different styles: from soft meshes to cut paper, silk or organic shapes. Every wallpaper comes from a seed, so the gallery never ends, and you can make them with your own colors.",
+  "key_facts": "Free · No ads · No account · No internet",
+  "nav_label": "Sections",
+  "theme_toggle": "Switch between light and dark theme",
+  "lang_menu_label": "Language",
+  "hero_line_1": "Pastel wallpapers",
+  "hero_line_2": "that never run out.",
+  "cta_download": "Availability",
+  "cta_shuffle": "Shuffle",
+  "shuffle_label": "Shuffle the sample wallpapers",
+  "hand_label": "Real wallpapers drawn by Pastelia",
+  "hand_note": "Real wallpapers, drawn by the app's engine.",
+  "style_label": "Style",
+  "card_pick_label": "Tint the page with this wallpaper",
+  "android_targets": [
+    "Home",
+    "Lock",
+    "Both"
+  ],
+  "ios_targets": [
+    "Save to Photos",
+    "Set it in Settings"
+  ],
+  "download_title": "For Android and iPhone",
+  "download_lead": "Pastelia is now on Google Play and the App Store, for free.",
+  "android_title": "Android",
+  "android_text": "Pick a wallpaper and apply it right away to your home screen, your lock screen or both.",
+  "ios_title": "iPhone",
+  "ios_text": "iOS does not let apps change the wallpaper, so Pastelia saves it to Photos and shows you how to set it.",
+  "screenshots_lead": "The wallpaper fills the whole screen and the interface is a card that moves out of the way.",
+  "features_title": "Browse, tap, make it yours",
+  "feature_titles": [
+    "A gallery with no end",
+    "Twelve styles",
+    "Your colors",
+    "Another version and tweaks",
+    "Surprise me",
+    "Apply or save",
+    "Favorites with Undo"
+  ],
+  "features": [
+    "The wallpaper fills the whole screen, just as it will look. Swipe and new ones keep coming, each from a seed, so you can always open the same one again.",
+    "Mesh, Cutout, Module, Relief, Frosted, Ink, Silk, Layers, Dunes, Composition, Blocks and Organic. In the detail view you switch style with a tap and the palette and the seed carry over.",
+    "Pick one to four colors by HEX or RGB, with the wheel, or with the eyedropper on one of your photos, chosen in the system picker with no permissions. Each color sits next to its pastel version, which you adjust with a slider, and you get suggested palettes from a single color.",
+    "“Another version” changes the shape and the colors of the wallpaper, unless you are using your colors. You can also adjust the softness, the grain and the amount.",
+    "Filter by style and by color family: lilac, pink, peach, butter, mint, blue, neutral or earthy. “Surprise me” respects the filter you picked.",
+    "On Android you apply it to Home, Lock or Both. On iPhone it is saved to Photos, with instructions to set it. Either way, you can save the image at your screen's resolution, with no watermark.",
+    "A favorite is the wallpaper's recipe, not an image, so it takes almost no space. If you remove one by mistake, “Undo” brings it back, and you can put them in the order you like."
+  ],
+  "families_label": "Color families",
+  "families": [
+    "Lilac",
+    "Pink",
+    "Peach",
+    "Butter",
+    "Mint",
+    "Blue",
+    "Neutral",
+    "Earthy"
+  ],
+  "styles_title": "12 styles, one gallery",
+  "styles_lead": "Each style draws in its own way. In the detail view you switch from one to another with a tap and the palette and the seed carry over.",
+  "styles_figure": "A sample wallpaper from each of the 12 styles",
+  "styles": [
+    "Mesh",
+    "Cutout",
+    "Module",
+    "Relief",
+    "Frosted",
+    "Ink",
+    "Silk",
+    "Layers",
+    "Dunes",
+    "Composition",
+    "Blocks",
+    "Organic"
+  ],
+  "tweak_title": "Try it on a real wallpaper",
+  "tweak_text": "Move the softness and the grain. In the app the whole wallpaper is drawn again; here we imitate it with a real Pastelia wallpaper.",
+  "tweak_soft": "Softness",
+  "tweak_grain": "Grain",
+  "tweak_other": "Another wallpaper",
+  "tweak_figure": "Sample wallpaper with the settings you choose",
+  "privacy_title": "Nothing leaves your phone",
+  "privacy_summary": [
+    "Pastelia runs entirely on your phone: no account, no analytics and no ads, and on Android it does not even ask for internet permission.",
+    "Your favorites and settings stay in the app's private storage, and the wallpapers you save go to your gallery or to Photos. If you use the eyedropper, you choose the photo in the system picker and the app only keeps the color you tap.",
+    "This website uses no cookies and no analytics either."
+  ],
+  "support_title": "Questions and help",
+  "support_lead": "If something does not work as you expect, or you have an idea, write to me. I answer myself.",
+  "faq": [
+    {
+      "question": "How much does it cost?",
+      "answer": "Nothing. It is free, with no ads and no purchases. If you feel like it, you can buy me a coffee on Buy Me a Coffee, but it does not unlock anything."
+    },
+    {
+      "question": "Where do the wallpapers come from?",
+      "answer": "The app draws them on your phone from a seed, in one of its 12 styles. They are not photos, no AI makes them and nothing is downloaded."
+    },
+    {
+      "question": "What is “Your colors”?",
+      "answer": "You pick one to four colors (by HEX or RGB code, with the wheel, or taken from one of your photos) and Pastelia draws the wallpapers with them. Each color is shown next to its pastel version, and you decide how pastel you want it."
+    },
+    {
+      "question": "What happens to my photo if I use the eyedropper?",
+      "answer": "You choose it in the system photo picker, which gives Pastelia only that photo and asks for no permissions. The app reads it on your phone, keeps only the color you tap and does not send it anywhere."
+    },
+    {
+      "question": "Why can't it set the wallpaper directly on iPhone?",
+      "answer": "iOS does not let apps change the wallpaper. Pastelia saves it to Photos and explains how to set it from the iPhone's settings."
+    },
+    {
+      "question": "Can I use the wallpapers I save?",
+      "answer": "Yes. The wallpapers you generate are yours to use however you like."
+    },
+    {
+      "question": "Is it on iPhone?",
+      "answer": "Yes. It is on the App Store, for free, for iPhone with iOS 16 or later, and also on Google Play for Android."
+    },
+    {
+      "question": "Which languages is it in?",
+      "answer": "Spanish and English."
+    }
+  ],
+  "licence_text": "License GPL-3.0 · The wallpapers you generate are yours",
+  "open_source_note": "GPL-3.0 license.",
+  "footer_line": "Pastel wallpapers drawn on your phone.",
+  "doc_language": "Language",
+  "doc_contact": "Contact",
+  "toc": "In this policy",
+  "back_home": "Back to Pastelia",
+  "screenshot_alts": {
+    "01-d-gallery": "The full-screen gallery: a pastel wallpaper filling the whole screen, with its style and color card and the Surprise me button",
+    "02-d-detail": "The detail of a wallpaper: a cream card with Another version, Adjust, Save image and the choice to apply it to Home, Lock or Both",
+    "03-d-styles": "The row of the 12 styles, each with a thumbnail of the same color and seed, to switch style with a tap",
+    "04-d-colors": "Your colors: the HEX or RGB field, the From a photo option and each color next to its pastel version with a slider",
+    "05-d-suggestions": "Suggested palettes built from one color, ordered from most to least pastel",
+    "06-d-favorites": "Favorites: the saved wallpapers in a grid, with the Undo notice after removing one",
+    "07-d-dark": "The gallery in the dark theme"
+  },
+  "privacy_date": "2026-12-10"
+}

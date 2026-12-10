@@ -1,0 +1,30 @@
+id = "pastelia"
+domain = "pastelia.mainshai.com"
+languages = ["es", "en"]
+default_language = "es"
+brand = "#C8714C"
+# GPL-3.0, public repository exported with tool/publish/.
+open_source = true
+free = true
+repo_url = "https://github.com/dferrandizmont/pastelia"
+contact_email = "pastelia@mainshai.com"
+# Published version for the hub.
+version = "1.1.1"
+privacy_omit_title = true
+privacy_omit_date = true
+# Interface D «Pase» (0.2.0). Until the real captures exist, docs/readme/{es,en}/NN-d-*.png are labelled placeholders
+# (1080x2400): overwrite each one with the capture of the same name and update the alts in content/*.json if needed.
+screenshots = [
+  "01-d-gallery",
+  "02-d-detail",
+  "03-d-styles",
+  "04-d-colors",
+  "05-d-suggestions",
+  "06-d-favorites",
+  "07-d-dark",
+]
+privacy = { es = "docs/legal/politica-privacidad.md", en = "docs/legal/politica-privacidad.en.md" }
+downloads = [
+  { kind = "play", state = "available", url = "https://play.google.com/store/apps/details?id=es.pastelia.app" },
+  { kind = "app_store", state = "available", url = "https://apps.apple.com/app/id6844732031" },
+]

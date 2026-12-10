@@ -1,0 +1,24 @@
+{% extends 'base/layout.html.j2' %}
+{% block content %}
+{#- The policy Markdown is rendered untouched; title and date paragraph are omitted from it (site.toml) because this header shows them. -#}
+<div class="dochead">
+  <div class="dochead-mesh" aria-hidden="true"></div>
+  <div class="wrap dochead-in">
+    <p class="crumbs"><a href="{{ route(lang) }}">{{ c.name }}</a><span aria-hidden="true">/</span><span>{{ t.privacy }}</span></p>
+    <h1>{{ t.privacy_full }}</h1>
+    <dl class="docmeta">
+      <div><dt>{{ t.privacy_version }}</dt><dd><time datetime="{{ c.privacy_date }}">{{ c.privacy_date }}</time></dd></div>
+      <div><dt>{{ c.doc_language }}</dt><dd>{{ t.languages[policy_lang] }}</dd></div>
+      <div><dt>{{ c.doc_contact }}</dt><dd><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></dd></div>
+    </dl>
+    {% if policy_lang != lang %}<p class="privacy-fallback">{{ t.privacy_fallback.format(language=t.languages_inline[policy_lang]) }}</p>{% endif %}
+  </div>
+</div>
+<div class="wrap doc">
+  {% if policy_toc %}<nav class="privacy-toc" aria-label="{{ t.privacy_toc }}">
+    <h2>{{ c.toc }}</h2>
+    <ol>{% for item in policy_toc %}<li><a href="#{{ item.id }}">{{ item.title }}</a></li>{% endfor %}</ol>
+  </nav>{% endif %}
+  <article class="prose" lang="{{ policy_lang }}">{{ policy_html }}</article>
+</div>
+{% endblock %}

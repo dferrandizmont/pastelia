@@ -1,0 +1,14 @@
+Pastelia is an offline wallpaper generator for iPhone. It draws abstract pastel wallpapers on the device GPU (Metal/Impeller) in 12 styles. This is not a web wrapper and it is not a template app (guideline 4.2): every image is generated on the device from a reproducible recipe made of style, seed and palette. The user can also build a palette with "Your colors" (1 to 4 colors by HEX/RGB, a color wheel, or an eyedropper that samples a photo), adjust softness, grain and amount, ask for "Another version", and keep favorites.
+
+No account, no sign-in, no ads, no in-app purchases, no analytics, no tracking and no data collected. The app works fully in airplane mode. No demo account is needed.
+
+How to generate, save and set a wallpaper (3 steps):
+1. Open any wallpaper from the gallery (swipe, or tap a thumbnail).
+2. Tap "Save to Photos" and allow the add-only Photos permission (NSPhotoLibraryAddUsageDescription). The app only adds images and never reads the library.
+3. Set it as the wallpaper yourself: in Photos open the image, tap Share, then "Use as Wallpaper". Or go to Settings > Wallpaper > Add New Wallpaper > Photos.
+
+iOS does not let apps set the wallpaper, so the app does not claim to. It only saves the PNG at the exact screen resolution and explains these steps.
+
+The eyedropper in "Your colors" uses PHPicker (the system photo picker). It needs no photo library permission, and the app only receives the single image the user picks.
+
+Contact: https://pastelia.mainshai.com/ . Privacy policy: https://pastelia.mainshai.com/privacy/

@@ -1,0 +1,54 @@
+name: pastelia
+description: "Fondos de pantalla pastel generados en el móvil"
+publish_to: 'none'
+version: 1.1.1+9
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  crypto: ^3.0.8
+  gal: 2.3.3
+  image_picker: ^1.2.4
+  image_picker_android: ^0.8.13+25
+  image_picker_platform_interface: ^2.11.2
+  in_app_review: ^2.0.12
+  path_provider: ^2.1.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  image: ^4.13.1
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/featured.json
+    - assets/fonts/BricolageGrotesque-OFL.txt
+  fonts:
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque.ttf
+  shaders:
+    - shaders/malla.frag
+    - shaders/papel.frag
+    - shaders/modulo.frag
+    - shaders/relieve.frag
+    - shaders/capas.frag
+    - shaders/vidrio.frag
+    - shaders/tinta.frag
+    - shaders/seda.frag
+    - shaders/bloques.frag
+    - shaders/dunas.frag
+    - shaders/composicion.frag
+    - shaders/organico.frag

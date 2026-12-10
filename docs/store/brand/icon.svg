@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Icono de Pastelia: un teléfono de tinta con un fondo de malla pastel en la pantalla, sobre lila.
+     Lienzo 1024 a sangre. El rect id="fondo" lo quita build.py para sacar la capa de primer plano
+     del icono adaptativo de Android. Se renderiza con Chrome headless (opción de render-icon en build.py). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <filter id="blur" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1824" height="1824"><feGaussianBlur stdDeviation="50"/></filter>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="11" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 0.35" result="g"/>
+      <feBlend in="g" in2="SourceGraphic" mode="soft-light" result="b"/>
+      <feComposite in="b" in2="SourceGraphic" operator="in"/>
+    </filter>
+    <clipPath id="scr"><rect x="330" y="180" width="364" height="664" rx="66"/></clipPath>
+    <clipPath id="canvas"><rect width="1024" height="1024"/></clipPath>
+  </defs>
+  <g clip-path="url(#canvas)">
+    <rect id="fondo" width="1024" height="1024" fill="#D6C5F5"/>
+    <rect x="302" y="152" width="420" height="720" rx="92" fill="#3A2F2B"/>
+    <g filter="url(#grain)"><g clip-path="url(#scr)"><g filter="url(#blur)">
+      <rect x="-300" y="-300" width="1624" height="1624" fill="#FFC3A0"/>
+      <circle cx="380" cy="300" r="190" fill="#F9A8C4"/>
+      <circle cx="660" cy="380" r="170" fill="#FFD9A0"/>
+      <circle cx="380" cy="720" r="200" fill="#9FE0C4"/>
+      <circle cx="680" cy="760" r="170" fill="#A9DDF0"/>
+    </g></g></g>
+    <rect x="462" y="202" width="100" height="26" rx="13" fill="#3A2F2B"/>
+  </g>
+</svg>

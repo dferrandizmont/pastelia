@@ -1,0 +1,19 @@
+# Relative POSIX paths and fnmatch patterns. Asterisk also matches subdirectories.
+# The checked-out policy selects files from the requested commit.
+app/*
+web/*
+docs/legal/*
+docs/readme/*
+docs/store/brand/icon.svg
+docs/store/brand/icon-mono.svg
+docs/store/brand/build.py
+docs/store/brand/render_brand_test.dart
+fastlane/metadata/*.txt
+.maestro/*
+.gitignore
+LICENSE
+README.md
+README.es.md
+CHANGELOG.md
+CONTRIBUTING.md
+tool/publish/*
