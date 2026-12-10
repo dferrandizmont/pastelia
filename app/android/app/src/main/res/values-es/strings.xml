@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rotation_wallpaper_name">Pastelia</string>
+    <string name="rotation_wallpaper_description">Un fondo que cambia solo</string>
+</resources>

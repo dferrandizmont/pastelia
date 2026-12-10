@@ -64,6 +64,123 @@ final class RotationQueue {
   final Catalog _catalog;
   final RotationPngRenderer _render;
   final RotationManifestWriter _writeManifest;
+  Future<void> _manifestUpdates = Future.value();
+
+  File get _manifest => File.fromUri(_queue.uri.resolve('manifest.json'));
+
+  static RotationSource _effectiveSource(
+    RotationSource source,
+    List<Recipe> favorites,
+  ) => favorites.isEmpty ? RotationSource.surprise : source;
+
+  static List<Map<String, Object?>> _entries(Map<String, Object?> manifest) => [
+    if (manifest['entries'] case final List<Object?> entries)
+      ...entries.whereType<Map<String, Object?>>(),
+  ];
+
+  static Iterable<String> _surpriseExclusions(Map<String, Object?> manifest) =>
+      switch (manifest['surpriseExclusions']) {
+        final List<Object?> codes => codes.whereType<String>(),
+        _ => const [],
+      };
+
+  static int _nextCatalogIndex(Map<String, Object?> manifest) =>
+      switch (manifest['nextCatalogIndex']) {
+        final int value when value >= 0 => value,
+        _ => 0,
+      };
+
+  Future<void> _updateManifest(Future<void> Function() update) {
+    final write = _manifestUpdates.then((_) => update());
+    _manifestUpdates = write.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return write;
+  }
+
+  /// Publishes the compatible subset without waiting for any PNG renders.
+  Future<void> prune({
+    required RotationSource source,
+    required List<Recipe> favorites,
+    required bool Function() cancelled,
+    String? removedCode,
+  }) => _updateManifest(() async {
+    if (cancelled()) return;
+    final previous = await _readManifest(_manifest);
+    final entries = _entries(previous);
+    final effectiveSource = _effectiveSource(source, favorites);
+    final previousSource = previous['source'];
+    // Legacy Surprise batches always had 14 entries and advanced the cursor.
+    // A removal that switches from Favorites to Surprise must prune first.
+    final wasSurprise =
+        previousSource == RotationSource.surprise.name ||
+        (previousSource == null &&
+            effectiveSource == RotationSource.surprise &&
+            removedCode == null &&
+            entries.length == surpriseQueueSize &&
+            _nextCatalogIndex(previous) >= surpriseQueueSize);
+    final List<Map<String, Object?>> kept;
+    if (effectiveSource == RotationSource.favorites && !wasSurprise) {
+      final codes = favoriteRotationRecipes(favorites)
+          .map((recipe) => recipe.toCode())
+          .toSet();
+      kept = entries.where((entry) => codes.contains(entry['recipe'])).toList();
+    } else if (effectiveSource == RotationSource.surprise && wasSurprise) {
+      kept = removedCode == null
+          ? entries
+          : entries.where((entry) => entry['recipe'] != removedCode).toList();
+    } else {
+      kept = const [];
+    }
+
+    final pruned = kept.length != entries.length;
+    final excluded = _surpriseExclusions(previous).toSet();
+    final exclusionsBefore = excluded.length;
+    if (pruned) {
+      final keptCodes = {for (final entry in kept) entry['recipe']};
+      excluded.addAll(
+        entries
+            .map((entry) => entry['recipe'])
+            .whereType<String>()
+            .where((code) => !keptCodes.contains(code)),
+      );
+    }
+    if (removedCode != null) excluded.add(removedCode);
+    if (!pruned && excluded.length == exclusionsBefore) return;
+    await _writeManifest(
+      _manifest,
+      utf8.encode(
+        jsonEncode({
+          ...previous,
+          'source': effectiveSource.name,
+          'queueRevision': _queueRevision(previous) + (pruned ? 1 : 0),
+          if (excluded.isNotEmpty) 'surpriseExclusions': excluded.toList(),
+          'entries': kept,
+        }),
+      ),
+      canPublish: () => !cancelled(),
+    );
+  });
+
+  static int _queueRevision(Map<String, Object?> manifest) =>
+      switch (manifest['queueRevision']) {
+        final int value => value,
+        _ => 0,
+      };
+
+  Future<bool> hasPublishedEntries() async {
+    final manifest = await _readManifest(_manifest);
+    final entries = manifest['entries'];
+    if (entries is! List<Object?> || entries.isEmpty) return false;
+    final first = entries.first;
+    if (first is! Map<String, Object?>) return false;
+    final name = first['file'];
+    if (name is! String || !RegExp(r'^[0-9a-f]{64}\.png$').hasMatch(name)) {
+      return false;
+    }
+    return File.fromUri(_queue.uri.resolve(name)).exists();
+  }
 
   Future<void> rebuild({
     required RotationSource source,
@@ -73,36 +190,27 @@ final class RotationQueue {
     required int width,
     required int height,
     required bool Function() cancelled,
+    void Function()? onPublished,
   }) async {
-    final manifest = File.fromUri(_queue.uri.resolve('manifest.json'));
+    final manifest = _manifest;
     final previous = await _readManifest(manifest);
     if (cancelled()) return;
 
-    final previousEntries = [
-      if (previous['entries'] case final List<Object?> entries)
-        ...entries.whereType<Map<String, Object?>>(),
-    ];
+    final previousEntries = _entries(previous);
     final cachedHashes = {
       for (final entry in previousEntries) entry['file']: entry['sha256'],
     };
-    var index = switch (previous['nextCatalogIndex']) {
-      final int value when value >= 0 => value,
-      _ => 0,
-    };
+    var index = _nextCatalogIndex(previous);
+    final surpriseExclusions = _surpriseExclusions(previous).toList();
     final List<Recipe> recipes;
-    if (source == RotationSource.favorites && favorites.isNotEmpty) {
+    final effectiveSource = _effectiveSource(source, favorites);
+    if (effectiveSource == RotationSource.favorites) {
       recipes = favoriteRotationRecipes(favorites);
     } else {
-      final result = await _surpriseRecipes(
-        _catalog,
-        index,
-        style,
-        family,
-        previousEntries
-            .map((entry) => entry['recipe'])
-            .whereType<String>()
-            .toSet(),
-      );
+      final result = await _surpriseRecipes(_catalog, index, style, family, {
+        ...previousEntries.map((entry) => entry['recipe']).whereType<String>(),
+        ...surpriseExclusions,
+      });
       (recipes, index) = result;
     }
 
@@ -133,20 +241,28 @@ final class RotationQueue {
         entries.add({'file': name, 'recipe': code, 'sha256': digest});
       }
 
-      if (cancelled()) return;
-      published = await _writeManifest(
-        manifest,
-        utf8.encode(
-          jsonEncode({
-            'width': width,
-            'height': height,
-            'nextCatalogIndex': index,
-            'entries': entries,
-          }),
-        ),
-        canPublish: () => !cancelled(),
-      );
+      await _updateManifest(() async {
+        if (cancelled()) return;
+        published = await _writeManifest(
+          manifest,
+          utf8.encode(
+            jsonEncode({
+              'width': width,
+              'height': height,
+              'nextCatalogIndex': index,
+              'source': effectiveSource.name,
+              'queueRevision': _queueRevision(previous),
+              if (effectiveSource == RotationSource.favorites &&
+                  surpriseExclusions.isNotEmpty)
+                'surpriseExclusions': surpriseExclusions,
+              'entries': entries,
+            }),
+          ),
+          canPublish: () => !cancelled(),
+        );
+      });
       if (!published) return;
+      onPublished?.call();
       final keep = {for (final entry in entries) entry['file']};
       await for (final file in _queue.list(followLinks: false)) {
         final name = file.uri.pathSegments.last;
@@ -167,7 +283,7 @@ final class RotationQueue {
     try {
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is Map<String, Object?>) return decoded;
-    } on FileSystemException {
+    } on PathNotFoundException {
       // The first refill has no manifest yet.
     } on FormatException {
       // Replace a damaged manifest after rebuilding the queue.

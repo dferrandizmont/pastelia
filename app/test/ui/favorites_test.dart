@@ -8,7 +8,6 @@ import 'package:pastelia/app/app_scope.dart';
 import 'package:pastelia/data/settings_store.dart';
 import 'package:pastelia/engine/recipe.dart';
 import 'package:pastelia/l10n/app_localizations.dart';
-import 'package:pastelia/ui/config.dart';
 import 'package:pastelia/ui/screens/detail_screen.dart';
 import 'package:pastelia/ui/screens/favorites_screen.dart';
 import 'package:pastelia/ui/theme/app_theme.dart';
@@ -78,12 +77,10 @@ void main() {
       find.text('Pastelia saves your favorites on your device.'),
       findsOneWidget,
     );
-    expect(find.text('Rotation'), findsNothing);
-    expect(kRotationEnabled, isFalse);
   });
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('enabled rotation is Android-only on ${platform.name}', (
+    testWidgets('default rotation visibility on ${platform.name}', (
       tester,
     ) async {
       usePhone(tester);
@@ -92,8 +89,19 @@ void main() {
       ))!;
       addTearDown(() => directory.deleteSync(recursive: true));
       const channel = MethodChannel('plugins.flutter.io/path_provider');
+      const wallpaperChannel = MethodChannel('es.pastelia.app/wallpaper');
       final messenger = tester.binding.defaultBinaryMessenger;
       var supportRequests = 0;
+      var wallpaperRequests = 0;
+      var wallpaper = 'both';
+      messenger.setMockMethodCallHandler(wallpaperChannel, (call) async {
+        expect(call.method, 'isRotationWallpaperActive');
+        wallpaperRequests++;
+        return wallpaper;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(wallpaperChannel, null),
+      );
       messenger.setMockMethodCallHandler(channel, (call) async {
         switch (call.method) {
           case 'getApplicationDocumentsDirectory':
@@ -112,7 +120,6 @@ void main() {
         settings.dispose();
         return AppServices.load(
           wallpaperApplier: FakeWallpaperApplier(),
-          rotationEnabled: true,
           platform: platform,
         );
       }))!;
@@ -141,6 +148,37 @@ void main() {
         android ? findsOneWidget : findsNothing,
       );
       expect(supportRequests, android ? greaterThan(0) : 0);
+      if (android) {
+        for (final (state, label) in [
+          ('none', 'The animated wallpaper is not set yet'),
+          ('unknown', 'Couldn’t confirm your wallpaper'),
+        ]) {
+          wallpaper = state;
+          for (final lifecycle in [
+            AppLifecycleState.inactive,
+            AppLifecycleState.hidden,
+            AppLifecycleState.paused,
+            AppLifecycleState.hidden,
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(lifecycle);
+          }
+          await tester.pumpAndSettle();
+          expect(find.text(label), findsOneWidget);
+          expect(find.text('Every day · 14 backgrounds'), findsNothing);
+        }
+        wallpaper = 'both';
+        await tester.tap(find.text('Rotation'));
+        await tester.pumpAndSettle();
+        expect(find.text('A wallpaper that changes by itself'), findsOneWidget);
+        wallpaper = 'home';
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        await tester.pumpAndSettle();
+        expect(find.text('Every day · 14 backgrounds'), findsOneWidget);
+      } else {
+        expect(wallpaperRequests, 0);
+      }
     });
   }
 
@@ -222,6 +260,56 @@ void main() {
     expect(find.byType(ThumbnailTile), findsOneWidget);
     semantics.dispose();
   });
+
+  testWidgets('the removal SnackBar closes within five seconds', (
+    tester,
+  ) async {
+    final harness = await openFavorites(tester, favorites: [Recipe(seed: 12)]);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.bySemanticsLabel('Remove wallpaper Mesh, seed 12, from favorites'),
+    );
+    await settleIo(tester, until: () => seeds(harness).isEmpty);
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  for (final toDetail in [false, true]) {
+    testWidgets(
+      'the removal SnackBar hides when opening ${toDetail ? 'Detail' : 'the gallery'}',
+      (tester) async {
+        final harness = await openFavorites(
+          tester,
+          favorites: [Recipe(seed: 12), Recipe(seed: 17)],
+        );
+        await tester.tap(find.text('Edit'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.bySemanticsLabel(
+            'Remove wallpaper Mesh, seed 12, from favorites',
+          ),
+        );
+        await settleIo(tester, until: () => seeds(harness).length == 1);
+        await tester.pumpAndSettle();
+        expect(find.text('Undo'), findsOneWidget);
+
+        if (toDetail) {
+          await tester.tap(find.text('Done'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(ThumbnailTile));
+        } else {
+          tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
+      },
+    );
+  }
 
   testWidgets('Undo goes away when another edit follows the removal', (
     tester,

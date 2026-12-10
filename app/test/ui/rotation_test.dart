@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +8,9 @@ import 'package:pastelia/catalog/color_family.dart';
 import 'package:pastelia/data/settings_store.dart';
 import 'package:pastelia/engine/recipe.dart';
 import 'package:pastelia/platform/wallpaper_applier.dart';
+import 'package:pastelia/rotation/rotation_queue.dart';
 import 'package:pastelia/ui/screens/rotation_screen.dart';
+import 'package:pastelia/ui/widgets/controls.dart';
 
 import 'harness.dart';
 
@@ -17,12 +21,14 @@ Future<Harness> openRotation(
   double textScale = 1,
   Future<bool> Function()? openWallpaperPicker,
   Future<RotationWallpaperState> Function()? getWallpaperState,
+  RotationPngRenderer? rotationRenderer,
 }) async {
   usePhone(tester, textScale: textScale);
   final harness = await openHarness(
     tester,
     settings: settings,
     favorites: favorites,
+    rotationRenderer: rotationRenderer,
   );
   await tester.pumpWidget(
     TestApp(
@@ -34,8 +40,30 @@ Future<Harness> openRotation(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (rotationRenderer == null) {
+    await tester.pumpAndSettle();
+  } else {
+    // While the first queue is being prepared the button shows a spinner that
+    // never stops on its own, so there is nothing to settle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+  }
   return harness;
+}
+
+Future<Uint8List> renderRotationPng(
+  Recipe recipe,
+  int width,
+  int height,
+) async => Uint8List(1);
+
+Future<void> waitForQueue(WidgetTester tester, Harness harness) async {
+  final controller = harness.services.rotation!;
+  await tester.runAsync(
+    () => controller.pending.timeout(const Duration(seconds: 30)),
+  );
+  await tester.pumpAndSettle();
+  expect(controller.firstQueuePublished.value, isTrue);
 }
 
 void main() {
@@ -249,10 +277,7 @@ void main() {
       getWallpaperState: () async => RotationWallpaperState.unknown,
     );
     expect(find.text('No se ha podido confirmar el fondo'), findsOneWidget);
-    expect(
-      find.textContaining('Mira en Inicio y en Bloqueo'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Mira en Inicio y en Bloqueo'), findsOneWidget);
     expect(find.text('Comprobando tu fondo'), findsNothing);
   });
 
@@ -349,36 +374,97 @@ void main() {
     expect(find.text('Set the animated wallpaper'), findsNothing);
   });
 
-  testWidgets('the wallpaper picker button opens the picker when tapped', (
+  testWidgets('the wallpaper picker button waits for the first queue', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     var calls = 0;
-    await openRotation(
+    final rendering = (await tester.runAsync(
+      () async => Completer<Uint8List>(),
+    ))!;
+    final harness = await openRotation(
       tester,
+      favorites: [Recipe(seed: 3)],
       settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+      rotationRenderer: (_, _, _) => rendering.future,
       openWallpaperPicker: () async {
         calls++;
         return true;
       },
     );
-    await tester.tap(find.text('Set the animated wallpaper'));
+    final preparing = find.text('Preparing your first backgrounds…');
+    final button = find.ancestor(of: preparing, matching: find.byType(PButton));
+    expect(preparing, findsOneWidget);
+    expect(find.text('Set the animated wallpaper'), findsNothing);
+    expect(tester.widget<PButton>(button).busy, isTrue);
+    expect(tester.widget<PButton>(button).onPressed, isNull);
+    expect(
+      find.descendant(
+        of: button,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    // The state is also spoken: a disabled button that names what it waits for.
+    final announced = tester.getSemantics(
+      find.bySemanticsLabel('Preparing your first backgrounds…'),
+    );
+    expect(announced.flagsCollection.isButton, isTrue);
+    expect(announced.flagsCollection.isEnabled, Tristate.isFalse);
+    semantics.dispose();
+    await tester.tap(preparing);
+    expect(calls, 0);
+
+    rendering.complete(Uint8List(1));
+    await waitForQueue(tester, harness);
+    final label = find.text('Set the animated wallpaper');
+    final ready = find.ancestor(of: label, matching: find.byType(PButton));
+    expect(preparing, findsNothing);
+    expect(tester.widget<PButton>(ready).busy, isFalse);
+    expect(tester.widget<PButton>(ready).onPressed, isNotNull);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(label);
     await tester.pumpAndSettle();
     expect(calls, 1);
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('the preparing state is in Spanish too', (tester) async {
+    final rendering = (await tester.runAsync(
+      () async => Completer<Uint8List>(),
+    ))!;
+    final harness = await openRotation(
+      tester,
+      favorites: [Recipe(seed: 3)],
+      settings: (s) => s.copyWith(
+        language: AppLanguage.es,
+        rotationMode: RotationMode.daily,
+      ),
+      rotationRenderer: (_, _, _) => rendering.future,
+    );
+    expect(find.text('Preparando tus primeros fondos…'), findsOneWidget);
+    expect(find.text('Poner el fondo animado'), findsNothing);
+
+    rendering.complete(Uint8List(1));
+    await waitForQueue(tester, harness);
+    expect(find.text('Preparando tus primeros fondos…'), findsNothing);
+    expect(find.text('Poner el fondo animado'), findsOneWidget);
   });
 
   testWidgets('shows a SnackBar when the wallpaper picker cannot open', (
     tester,
   ) async {
     var calls = 0;
-    await openRotation(
+    final harness = await openRotation(
       tester,
       settings: (s) => s.copyWith(rotationMode: RotationMode.onUnlock),
+      rotationRenderer: renderRotationPng,
       openWallpaperPicker: () async {
         calls++;
         return false;
       },
     );
+    await waitForQueue(tester, harness);
     await tester.tap(find.text('Set the animated wallpaper'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -390,14 +476,16 @@ void main() {
   testWidgets('shows the Spanish button and SnackBar when the picker fails', (
     tester,
   ) async {
-    await openRotation(
+    final harness = await openRotation(
       tester,
       settings: (s) => s.copyWith(
         language: AppLanguage.es,
         rotationMode: RotationMode.daily,
       ),
+      rotationRenderer: renderRotationPng,
       openWallpaperPicker: () async => throw StateError('unavailable'),
     );
+    await waitForQueue(tester, harness);
     expect(find.text('Poner el fondo animado'), findsOneWidget);
     await tester.tap(find.text('Poner el fondo animado'));
     await tester.pump();

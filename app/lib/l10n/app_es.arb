@@ -79,6 +79,7 @@
   "rotationStep1": "Elige abajo cuándo cambia y de dónde salen los fondos.",
   "rotationStep2": "Pon el fondo animado de Pastelia desde los ajustes de fondo de pantalla del móvil.",
   "rotationSetWallpaper": "Poner el fondo animado",
+  "rotationPreparing": "Preparando tus primeros fondos…",
   "rotationPickerFailed": "No se ha podido abrir el selector de fondos",
   "rotationStateOff": "La rotación está desactivada",
   "rotationStateOffBody": "Elige cuándo cambia para activarla.",

@@ -571,6 +571,12 @@ abstract class AppL10n {
   /// **'Set the animated wallpaper'**
   String get rotationSetWallpaper;
 
+  /// No description provided for @rotationPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your first backgrounds…'**
+  String get rotationPreparing;
+
   /// No description provided for @rotationPickerFailed.
   ///
   /// In en, this message translates to:

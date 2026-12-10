@@ -269,6 +269,9 @@ class AppL10nEs extends AppL10n {
   String get rotationSetWallpaper => 'Poner el fondo animado';
 
   @override
+  String get rotationPreparing => 'Preparando tus primeros fondos…';
+
+  @override
   String get rotationPickerFailed =>
       'No se ha podido abrir el selector de fondos';
 

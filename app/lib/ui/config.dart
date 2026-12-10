@@ -1,5 +1,5 @@
-/// Keep the rotation screen disabled until the background service is available.
-const kRotationEnabled = false;
+/// Feature flag for wallpaper rotation on Android.
+const kRotationEnabled = true;
 
 /// Optional source repository URL. A null value hides the GitHub row in Settings.
 const String? kSourceUrl = null;

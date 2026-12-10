@@ -137,15 +137,26 @@ abstract class VersionedStore<T> extends ChangeNotifier {
   String encode(T value);
 
   @protected
-  Future<void> commit(T Function(T current) change) {
+  Future<void> commit(
+    T Function(T current) change, {
+    Future<void> Function(T next, Future<void> Function() publish)? publishWith,
+  }) {
     if (_disposed) throw StateError('The store has been disposed');
     if (isReadOnly) return Future.error(StateError('The store is read-only'));
     final write = _pending.then((_) async {
       final next = change(_value);
       if (identical(next, _value)) return;
-      await writeAtomically(_file, utf8.encode(encode(next)));
-      _value = next;
-      if (!_disposed) notifyListeners();
+      Future<void> publish() async {
+        await writeAtomically(_file, utf8.encode(encode(next)));
+        _value = next;
+        if (!_disposed) notifyListeners();
+      }
+
+      if (publishWith == null) {
+        await publish();
+      } else {
+        await publishWith(next, publish);
+      }
     });
     // A failed mutation leaves the snapshot intact and allows later commits.
     _pending = write.then<void>((_) {}, onError: (Object _, StackTrace _) {});

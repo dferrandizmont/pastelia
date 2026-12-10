@@ -12,11 +12,19 @@ import java.nio.file.StandardCopyOption
 
 internal data class QueueEntry(val file: String, val recipe: String, val sha256: String)
 
+internal data class QueueManifest(val entries: List<QueueEntry> = emptyList(), val revision: Int = 0) {
+    // Surprise refills can replace every entry while the current wallpaper is
+    // still valid. Only an explicit prune changes the revision.
+    fun invalidates(frame: SavedFrame) =
+        frame.queueRevision != revision && entries.none { it.file == frame.file }
+}
+
 internal data class SavedFrame(
     val slot: Int,
     val position: Int,
     val file: String,
     val dailyDate: String?,
+    val queueRevision: Int,
 )
 
 internal enum class UnlockPhase { WAITING, LOCKED, PRESENT }
@@ -36,8 +44,9 @@ internal const val MAX_PENDING_UNLOCKS = 2
 
 internal class RotationFiles(filesDir: File) {
     private val modeFile = File(filesDir, "rotation-mode")
+    private val scaleFile = File(filesDir, "rotation-scale")
     private val directory = File(filesDir, "rotation").apply { mkdirs() }
-    private val queue = File(directory, "queue")
+    val queue = File(directory, "queue")
     private val state = AtomicFile(File(directory, "frame.json"))
     private val journal = File(directory, "events.jsonl")
 
@@ -47,15 +56,22 @@ internal class RotationFiles(filesDir: File) {
         "never"
     }
 
-    fun entries(): List<QueueEntry> = try {
-        val entries = JSONObject(File(queue, "manifest.json").readText()).getJSONArray("entries")
+    fun surfaceScaleOverride(): Float? = try {
+        scaleFile.readText().trim().toFloatOrNull()?.takeIf { it > 0f && it <= 1f }
+    } catch (_: IOException) {
+        null
+    }
+
+    fun readQueue(): QueueManifest = try {
+        val json = JSONObject(File(queue, "manifest.json").readText())
+        val entries = json.getJSONArray("entries")
         require(entries.length() <= 30)
-        parseEntries(entries)
+        QueueManifest(parseEntries(entries), json.optInt("queueRevision"))
     } catch (_: FileNotFoundException) {
-        emptyList()
+        QueueManifest()
     } catch (error: Exception) {
         Log.w(TAG, "Cannot read rotation queue", error)
-        emptyList()
+        QueueManifest()
     }
 
     private fun parseEntries(entries: JSONArray) = List(entries.length()) { index ->
@@ -82,6 +98,7 @@ internal class RotationFiles(filesDir: File) {
                 json.getInt("position"),
                 json.getString("file"),
                 json.optString("dailyDate").ifEmpty { null },
+                json.optInt("queueRevision"),
             )
         } else null
         val pending = json.optJSONArray("pendingUnlockIds")
@@ -139,6 +156,7 @@ internal class RotationFiles(filesDir: File) {
                 .put("position", it.position)
                 .put("file", it.file)
                 .put("dailyDate", it.dailyDate)
+                .put("queueRevision", it.queueRevision)
         }
         val bytes = json.toString().toByteArray()
         val staged = File(directory, "frame.json.new")

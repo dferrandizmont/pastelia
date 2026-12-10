@@ -16,6 +16,8 @@ import 'package:pastelia/platform/wallpaper_applier.dart';
 import 'package:pastelia/render/malla_renderer.dart';
 import 'package:pastelia/render/thumbnail_service.dart';
 import 'package:pastelia/review/review_service.dart';
+import 'package:pastelia/rotation/rotation_controller.dart';
+import 'package:pastelia/rotation/rotation_queue.dart';
 import 'package:pastelia/l10n/app_localizations.dart';
 import 'package:pastelia/ui/app.dart';
 import 'package:pastelia/ui/theme/app_theme.dart';
@@ -138,6 +140,7 @@ Future<Harness> openHarness(
   ScriptedPhotoColors? photos,
   Future<ReviewService> Function(Directory)? openReview,
   ReviewService? review,
+  RotationPngRenderer? rotationRenderer,
 }) async {
   late Directory directory;
   late SettingsStore settingsStore;
@@ -173,23 +176,42 @@ Future<Harness> openHarness(
   });
   final renders = <RenderCall>[];
   final photoSource = photos ?? ScriptedPhotoColors();
-  final services = AppServices(
-    catalog: Catalog(featured: featured),
-    thumbnails: ThumbnailService(
-      cacheDirectory: () async => throw MissingPluginException(),
-      render: (recipe, width, height) async {
-        renders.add((recipe: recipe, width: width, height: height));
-        return base.clone();
-      },
-    ),
-    favorites: favoritesStore,
-    settings: settingsStore,
-    wallpaperApplier: applier ?? FakeWallpaperApplier(),
-    review: review,
-    photoColors: photoSource,
-  );
-  // Tests start with no lifecycle state, which the services read as hidden.
-  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  final catalog = Catalog(featured: featured);
+  AppServices createServices() {
+    final services = AppServices(
+      catalog: catalog,
+      thumbnails: ThumbnailService(
+        cacheDirectory: () async => throw MissingPluginException(),
+        render: (recipe, width, height) async {
+          renders.add((recipe: recipe, width: width, height: height));
+          return base.clone();
+        },
+      ),
+      favorites: favoritesStore,
+      settings: settingsStore,
+      wallpaperApplier: applier ?? FakeWallpaperApplier(),
+      review: review,
+      photoColors: photoSource,
+      rotation: rotationRenderer == null
+          ? null
+          : RotationController(
+              catalog,
+              settingsStore,
+              favoritesStore,
+              supportDirectory: () async => directory,
+              createQueue: (files, catalog) =>
+                  RotationQueue(files, catalog, rotationRenderer),
+            ),
+    );
+    // Tests start with no lifecycle state, which the services read as hidden.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    return services;
+  }
+
+  // The rotation queue uses real timers and file streams between images.
+  final services = rotationRenderer == null
+      ? createServices()
+      : (await tester.runAsync(() async => createServices()))!;
   addTearDown(() {
     services.dispose();
     base.dispose();

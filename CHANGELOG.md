@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.2.0 · 2026-12-10
+
+- En Android, activa desde Favoritos un fondo animado que cambia al desbloquear o cada día, con tus favoritos o con Sorpresa.
+
 ## 1.1.1 · 2026-12-10
 
 - El enlace de donaciones de Ajustes (Android) ahora abre Buy Me a Coffee.

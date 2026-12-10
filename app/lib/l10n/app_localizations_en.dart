@@ -266,6 +266,9 @@ class AppL10nEn extends AppL10n {
   String get rotationSetWallpaper => 'Set the animated wallpaper';
 
   @override
+  String get rotationPreparing => 'Preparing your first backgrounds…';
+
+  @override
   String get rotationPickerFailed => 'Could not open the wallpaper picker';
 
   @override

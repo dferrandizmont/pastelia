@@ -116,6 +116,7 @@
   "rotationStep1": "Choose below when it changes and where the backgrounds come from.",
   "rotationStep2": "Set Pastelia's animated wallpaper from your phone's wallpaper settings.",
   "rotationSetWallpaper": "Set the animated wallpaper",
+  "rotationPreparing": "Preparing your first backgrounds…",
   "rotationPickerFailed": "Could not open the wallpaper picker",
   "rotationStateOff": "Rotation is off",
   "rotationStateOffBody": "Choose when it changes to turn it on.",

@@ -83,25 +83,42 @@ final class FavoritesStore extends VersionedStore<List<Favorite>> {
     return List.unmodifiable([...current, Favorite._(code, _clock().toUtc())]);
   });
 
-  Future<void> remove(Recipe recipe) => commit((current) {
-    final code = recipe.toCode();
-    final next = current.where((favorite) => favorite.code != code).toList();
-    return next.length == current.length ? current : List.unmodifiable(next);
-  });
+  Future<void> remove(Recipe recipe) async {
+    await removeByCode(recipe.toCode());
+  }
+
+  /// Publishes dependent state before the removal becomes visible.
+  Future<void> Function(
+    String code,
+    Iterable<Favorite> remaining,
+    Future<void> Function() publish,
+  )?
+  publishRemoval;
 
   /// Removes the favorite with [code] and returns the information needed to
   /// undo it, including its position among hidden entries of newer versions.
   Future<FavoriteRemoval?> removeByCode(String code) async {
     FavoriteRemoval? removed;
-    await commit((current) {
-      final index = current.indexWhere(
-        (favorite) => favorite is! _SkippedFavorite && favorite.code == code,
-      );
-      if (index < 0) return current;
-      final next = List<Favorite>.unmodifiable([...current]..removeAt(index));
-      removed = FavoriteRemoval._(current[index], index, next);
-      return next;
-    });
+    await commit(
+      (current) {
+        final index = current.indexWhere(
+          (favorite) => favorite is! _SkippedFavorite && favorite.code == code,
+        );
+        if (index < 0) return current;
+        final next = List<Favorite>.unmodifiable([...current]..removeAt(index));
+        removed = FavoriteRemoval._(current[index], index, next);
+        return next;
+      },
+      publishWith: (next, publish) {
+        final publishRemoval = this.publishRemoval;
+        if (publishRemoval == null) return publish();
+        return publishRemoval(
+          code,
+          next.where((favorite) => favorite is! _SkippedFavorite),
+          publish,
+        );
+      },
+    );
     return removed;
   }
 

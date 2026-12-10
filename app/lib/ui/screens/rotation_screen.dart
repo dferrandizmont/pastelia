@@ -86,6 +86,11 @@ class _RotationScreenState extends State<RotationScreen>
   }
 
   Future<void> _openPicker(BuildContext context) async {
+    final services = AppScope.of(context);
+    if (services.rotation?.firstQueuePublished.value != true ||
+        services.settings.value.rotationMode == RotationMode.never) {
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     final message = AppL10n.of(context).rotationPickerFailed;
     var opened = false;
@@ -130,7 +135,13 @@ class _RotationScreenState extends State<RotationScreen>
                 mode: settings.rotationMode,
                 wallpaperState: _wallpaperState,
                 summary: summary,
-                onOpenPicker: () => _openPicker(context),
+                preparing:
+                    services.rotation != null &&
+                    services.rotation!.firstQueuePublished.value != true,
+                onOpenPicker:
+                    services.rotation?.firstQueuePublished.value == true
+                    ? () => _openPicker(context)
+                    : null,
               ),
               const SizedBox(height: 14),
               PCardGroup(
@@ -220,6 +231,7 @@ class _IntroCard extends StatelessWidget {
     required this.mode,
     required this.wallpaperState,
     required this.summary,
+    required this.preparing,
     required this.onOpenPicker,
   });
 
@@ -227,7 +239,12 @@ class _IntroCard extends StatelessWidget {
 
   final RotationWallpaperState? wallpaperState;
   final RotationSummary summary;
-  final VoidCallback onOpenPicker;
+
+  /// The first queue of backgrounds is not published yet, so the picker
+  /// cannot open. The button says so, with a quiet spinner, instead of just
+  /// looking disabled.
+  final bool preparing;
+  final VoidCallback? onOpenPicker;
 
   @override
   Widget build(BuildContext context) {
@@ -273,11 +290,18 @@ class _IntroCard extends StatelessWidget {
                 if (mode != RotationMode.never &&
                     wallpaperState?.isApplied != true) ...[
                   const SizedBox(height: PasteliaSpace.sm),
-                  PButton(
-                    primary: false,
-                    height: kMinTarget,
-                    label: l10n.rotationSetWallpaper,
-                    onPressed: onOpenPicker,
+                  // A live region, so TalkBack announces when it is ready.
+                  Semantics(
+                    liveRegion: true,
+                    child: PButton(
+                      primary: false,
+                      height: kMinTarget,
+                      busy: preparing,
+                      label: preparing
+                          ? l10n.rotationPreparing
+                          : l10n.rotationSetWallpaper,
+                      onPressed: onOpenPicker,
+                    ),
                   ),
                 ],
               ],

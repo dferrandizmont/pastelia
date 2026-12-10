@@ -30,7 +30,7 @@ final class AppServices {
     this.showRotationSettings = false,
     ReviewService? review,
     PhotoColorSource? photoColors,
-    this._rotation,
+    this.rotation,
   }) : photoColors = photoColors ?? const ImagePickerPhotoColorSource(),
        review = review ?? ReviewService.disabled() {
     _lifecycle = AppLifecycleListener(onStateChange: _onStateChange);
@@ -43,7 +43,7 @@ final class AppServices {
   final SettingsStore settings;
   final WallpaperApplier wallpaperApplier;
   final bool showRotationSettings;
-  final RotationController? _rotation;
+  final RotationController? rotation;
 
   /// Asks the store for a review, when the person has used Pastelia enough
   /// and a wallpaper was just applied or saved.
@@ -53,7 +53,11 @@ final class AppServices {
   /// call a picker plugin themselves.
   final PhotoColorSource photoColors;
   bool get supportsSystemWallpaperColors => Platform.isAndroid;
-  late final Listenable _changes = Listenable.merge([favorites, settings]);
+  late final Listenable _changes = Listenable.merge([
+    favorites,
+    settings,
+    rotation?.firstQueuePublished,
+  ]);
   late final AppLifecycleListener _lifecycle;
 
   static Future<AppServices> load({
@@ -145,7 +149,7 @@ final class AppServices {
     final resumed = state == AppLifecycleState.resumed;
     final foreground = resumed || state == AppLifecycleState.inactive;
     thumbnails.setForeground(foreground);
-    _rotation?.setForeground(resumed);
+    rotation?.setForeground(resumed);
     review.inForeground = resumed;
     if (resumed) {
       // A day the app was opened: the review policy counts them.
@@ -156,7 +160,7 @@ final class AppServices {
   /// Called by the owner after removing the scope from the widget tree.
   void dispose() {
     _lifecycle.dispose();
-    _rotation?.dispose();
+    rotation?.dispose();
     thumbnails.dispose();
     favorites.dispose();
     settings.dispose();
