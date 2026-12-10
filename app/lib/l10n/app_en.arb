@@ -136,6 +136,8 @@
   },
   "rotationStateChecking": "Checking your wallpaper",
   "rotationStateCheckingBody": "Looking for Pastelia's animated wallpaper on your phone.",
+  "rotationStateUnknown": "Couldn’t confirm your wallpaper",
+  "rotationStateUnknownBody": "Check your Home and Lock screens to see if Pastelia’s animated wallpaper is still set. If it isn’t, choose it again.",
   "rotationCountFavorites": "{count, plural, =1{1 background from your favorites} other{{count} backgrounds from your favorites}}",
   "@rotationCountFavorites": {
     "placeholders": {
@@ -144,7 +146,7 @@
       }
     }
   },
-  "rotationCountFavoritesPadded": "{count} backgrounds: your favorites and other versions of them",
+  "rotationCountFavoritesPadded": "Up to {count} backgrounds: your favorites and other versions of them",
   "@rotationCountFavoritesPadded": {
     "placeholders": {
       "count": {
@@ -177,7 +179,7 @@
   "rotationOnUnlockDesc": "A new one each time you unlock your phone.",
   "rotationSource": "Where the backgrounds come from",
   "rotationSourceFavorites": "My favorites",
-  "rotationSourceFavoritesDesc": "Your favorites, in a loop. With 1 or 2, other versions of them fill it up to 3. With none, it uses Surprise.",
+  "rotationSourceFavoritesDesc": "Your favorites, in a loop. With 1 or 2, it adds other versions of them, if there are any, up to 3. With none, it uses Surprise.",
   "rotationSourceSurprise": "Surprise with your filters",
   "rotationSourceSurpriseDesc": "14 new backgrounds from the gallery, using the style and color filters you set there.",
   "rotationFiltersNow": "Right now: {filters}",

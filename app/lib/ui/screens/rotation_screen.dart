@@ -22,13 +22,12 @@ class RotationScreen extends StatefulWidget {
   const RotationScreen({
     super.key,
     this.openWallpaperPicker = openLiveWallpaperPicker,
-    this.isWallpaperActive = isRotationWallpaperActive,
+    this.getWallpaperState = getRotationWallpaperState,
   });
 
   final Future<bool> Function() openWallpaperPicker;
 
-  /// Asks Android whether Pastelia's animated wallpaper is the applied one.
-  final Future<bool> Function() isWallpaperActive;
+  final Future<RotationWallpaperState> Function() getWallpaperState;
 
   @override
   State<RotationScreen> createState() => _RotationScreenState();
@@ -36,9 +35,8 @@ class RotationScreen extends StatefulWidget {
 
 class _RotationScreenState extends State<RotationScreen>
     with WidgetsBindingObserver {
-  /// `null` until Android has answered. Only a `true` answer lets the screen
-  /// say the rotation is on.
-  bool? _wallpaperActive;
+  /// `null` until Android has answered.
+  RotationWallpaperState? _wallpaperState;
 
   @override
   void initState() {
@@ -60,17 +58,17 @@ class _RotationScreenState extends State<RotationScreen>
   }
 
   Future<void> _checkWallpaper() async {
-    var active = false;
+    var state = RotationWallpaperState.none;
     // The rotation is hidden on iOS, which has no animated wallpaper to ask.
     if (defaultTargetPlatform == TargetPlatform.android) {
       try {
-        active = await widget.isWallpaperActive();
+        state = await widget.getWallpaperState();
       } on Object {
-        active = false;
+        state = RotationWallpaperState.unknown;
       }
     }
-    if (mounted && _wallpaperActive != active) {
-      setState(() => _wallpaperActive = active);
+    if (mounted && _wallpaperState != state) {
+      setState(() => _wallpaperState = state);
     }
   }
 
@@ -130,7 +128,7 @@ class _RotationScreenState extends State<RotationScreen>
               const SizedBox(height: 14),
               _IntroCard(
                 mode: settings.rotationMode,
-                wallpaperActive: _wallpaperActive,
+                wallpaperState: _wallpaperState,
                 summary: summary,
                 onOpenPicker: () => _openPicker(context),
               ),
@@ -220,16 +218,14 @@ class _RotationScreenState extends State<RotationScreen>
 class _IntroCard extends StatelessWidget {
   const _IntroCard({
     required this.mode,
-    required this.wallpaperActive,
+    required this.wallpaperState,
     required this.summary,
     required this.onOpenPicker,
   });
 
   final RotationMode mode;
 
-  /// Whether Android confirmed Pastelia's animated wallpaper is applied;
-  /// `null` while it has not answered yet.
-  final bool? wallpaperActive;
+  final RotationWallpaperState? wallpaperState;
   final RotationSummary summary;
   final VoidCallback onOpenPicker;
 
@@ -274,7 +270,8 @@ class _IntroCard extends StatelessWidget {
                 _Step(number: 1, text: l10n.rotationStep1),
                 const SizedBox(height: PasteliaSpace.xs),
                 _Step(number: 2, text: l10n.rotationStep2),
-                if (mode != RotationMode.never && wallpaperActive != true) ...[
+                if (mode != RotationMode.never &&
+                    wallpaperState?.isApplied != true) ...[
                   const SizedBox(height: PasteliaSpace.sm),
                   PButton(
                     primary: false,
@@ -289,7 +286,7 @@ class _IntroCard extends StatelessWidget {
           Divider(height: 1, thickness: 1, color: t.line),
           _StateRow(
             mode: mode,
-            wallpaperActive: wallpaperActive,
+            wallpaperState: wallpaperState,
             summary: summary,
           ),
         ],
@@ -342,12 +339,12 @@ class _Step extends StatelessWidget {
 class _StateRow extends StatelessWidget {
   const _StateRow({
     required this.mode,
-    required this.wallpaperActive,
+    required this.wallpaperState,
     required this.summary,
   });
 
   final RotationMode mode;
-  final bool? wallpaperActive;
+  final RotationWallpaperState? wallpaperState;
   final RotationSummary summary;
 
   @override
@@ -359,21 +356,31 @@ class _StateRow extends StatelessWidget {
       RotationMode.onUnlock => l10n.rotationOnUnlock,
       RotationMode.never => '',
     };
-    final on = mode != RotationMode.never && wallpaperActive == true;
-    final (String title, String body) = switch ((mode, wallpaperActive)) {
+    final on = mode != RotationMode.never && wallpaperState?.isApplied == true;
+    final (String title, String body) = switch ((mode, wallpaperState)) {
       (RotationMode.never, _) => (
         l10n.rotationStateOff,
         l10n.rotationStateOffBody,
       ),
+      (_, RotationWallpaperState.unknown) => (
+        l10n.rotationStateUnknown,
+        l10n.rotationStateUnknownBody,
+      ),
       (_, null) => (l10n.rotationStateChecking, l10n.rotationStateCheckingBody),
-      (_, false) => (
+      (_, RotationWallpaperState.none) => (
         l10n.rotationStatePending,
         l10n.rotationStatePendingBody(frequency),
       ),
-      (_, true) => (
-        l10n.rotationStateOn,
-        l10n.rotationStateOnBody(frequency, rotationCountText(l10n, summary)),
-      ),
+      (
+        _,
+        RotationWallpaperState.home ||
+            RotationWallpaperState.lock ||
+            RotationWallpaperState.both,
+      ) =>
+        (
+          l10n.rotationStateOn,
+          l10n.rotationStateOnBody(frequency, rotationCountText(l10n, summary)),
+        ),
     };
     return Semantics(
       container: true,

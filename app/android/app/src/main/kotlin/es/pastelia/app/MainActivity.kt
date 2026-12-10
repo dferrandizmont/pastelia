@@ -54,7 +54,7 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
                 if (call.method == "isRotationWallpaperActive") {
-                    result.success(isRotationWallpaperActive(context))
+                    result.success(rotationWallpaperState(context))
                     return@setMethodCallHandler
                 }
                 if (call.method != "setWallpaper") {
@@ -186,16 +186,27 @@ class MainActivity : FlutterActivity() {
         return false
     }
 
-    /**
-     * True when the live wallpaper Android currently shows is Pastelia's
-     * rotation service. False in builds that omit the service (release) and on
-     * any failure reading the wallpaper.
-     */
-    private fun isRotationWallpaperActive(context: android.content.Context): Boolean = try {
-        val current = WallpaperManager.getInstance(context).wallpaperInfo?.component
-        current == ComponentName(context.packageName, ROTATION_WALLPAPER_SERVICE)
+    private fun rotationWallpaperState(context: android.content.Context): String = try {
+        val manager = WallpaperManager.getInstance(context)
+        val service = ComponentName(context.packageName, ROTATION_WALLPAPER_SERVICE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val home = manager.getWallpaperInfo(WallpaperManager.FLAG_SYSTEM)?.component == service
+            val lockInfo = manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK)
+            val lock = lockInfo?.component == service ||
+                (home && lockInfo == null && manager.getWallpaperId(WallpaperManager.FLAG_LOCK) < 0)
+            when {
+                home && lock -> "both"
+                home -> "home"
+                lock -> "lock"
+                else -> "none"
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            val home = manager.wallpaperInfo?.component == service
+            if (home) "home" else "none"
+        }
     } catch (_: RuntimeException) {
-        false
+        "unknown"
     }
 
     private fun hasWallpaperService(component: ComponentName): Boolean = try {

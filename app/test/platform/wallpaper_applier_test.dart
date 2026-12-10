@@ -257,28 +257,40 @@ void main() {
     expect(await openLiveWallpaperPicker(), isFalse);
   });
 
-  test('isRotationWallpaperActive reports what Android says', () async {
-    final calls = <MethodCall>[];
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      calls.add(call);
-      return true;
-    });
-    expect(await isRotationWallpaperActive(), isTrue);
-    expect(calls.single.method, 'isRotationWallpaperActive');
-    expect(calls.single.arguments, isNull);
+  for (final state in RotationWallpaperState.values) {
+    test(
+      'getRotationWallpaperState reads ${state.name} from Android',
+      () async {
+        final calls = <MethodCall>[];
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return state.name;
+        });
+        expect(await getRotationWallpaperState(), state);
+        expect(calls.single.method, 'isRotationWallpaperActive');
+        expect(calls.single.arguments, isNull);
+      },
+    );
+  }
 
-    messenger.setMockMethodCallHandler(channel, (_) async => false);
-    expect(await isRotationWallpaperActive(), isFalse);
+  test(
+    'getRotationWallpaperState reports unknown if the query fails',
+    () async {
+      for (final reply in [null, 'unrecognized', false]) {
+        messenger.setMockMethodCallHandler(channel, (_) async => reply);
+        expect(
+          await getRotationWallpaperState(),
+          RotationWallpaperState.unknown,
+        );
+      }
 
-    messenger.setMockMethodCallHandler(channel, (_) async => null);
-    expect(await isRotationWallpaperActive(), isFalse);
+      messenger.setMockMethodCallHandler(channel, (_) async {
+        throw PlatformException(code: 'UNAVAILABLE');
+      });
+      expect(await getRotationWallpaperState(), RotationWallpaperState.unknown);
 
-    messenger.setMockMethodCallHandler(channel, (_) async {
-      throw PlatformException(code: 'UNAVAILABLE');
-    });
-    expect(await isRotationWallpaperActive(), isFalse);
-
-    messenger.setMockMethodCallHandler(channel, null);
-    expect(await isRotationWallpaperActive(), isFalse);
-  });
+      messenger.setMockMethodCallHandler(channel, null);
+      expect(await getRotationWallpaperState(), RotationWallpaperState.unknown);
+    },
+  );
 }

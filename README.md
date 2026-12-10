@@ -19,15 +19,12 @@ Pastelia draws abstract pastel wallpapers on your device from a reproducible see
 
 <p>
   <a href="https://play.google.com/store/apps/details?id=es.pastelia.app"><img src="https://img.shields.io/badge/Google_Play-Download-414141?logo=googleplay&amp;style=for-the-badge" alt="Download on Google Play"></a>
-  <!-- Enable when the public repository opens (1.1.0) with a public APK in /releases/latest (also check the version and downloads badges above):
   <a href="https://github.com/dferrandizmont/pastelia/releases/latest"><img src="https://img.shields.io/badge/Available_on-GitHub-181717?logo=github&amp;style=for-the-badge" alt="Available on GitHub"></a>
-  -->
   <a href="https://apps.apple.com/app/id6844732031"><img src="https://img.shields.io/badge/App_Store-Download-0D96F6?logo=appstore&amp;style=for-the-badge" alt="Available on the App Store"></a>
 </p>
 
-Available for Android 10 or later on Google Play and for iPhone with iOS 16 or later on the App Store. Website: [pastelia.mainshai.com](https://pastelia.mainshai.com).
+Available for Android 10 or later on Google Play or as an APK from GitHub, and for iPhone with iOS 16 or later on the App Store. Website: [pastelia.mainshai.com](https://pastelia.mainshai.com).
 
-<!-- Enable when the public repository opens (1.1.0) with a public APK in /releases/latest:
 <details>
 <summary>Install the APK from GitHub</summary>
 
@@ -36,7 +33,6 @@ Available for Android 10 or later on Google Play and for iPhone with iOS 16 or l
 3. If Android asks, allow your browser or file manager to install apps from unknown sources, then confirm.
 
 </details>
--->
 
 ## Screenshots
 

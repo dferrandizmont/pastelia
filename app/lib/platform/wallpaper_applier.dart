@@ -11,6 +11,19 @@ export 'wallpaper_target.dart';
 
 enum WallpaperOutcome { applied, appliedButNotRecorded, saved }
 
+enum RotationWallpaperState {
+  none,
+  home,
+  lock,
+  both,
+  unknown;
+
+  bool get isApplied => switch (this) {
+    home || lock || both => true,
+    none || unknown => false,
+  };
+}
+
 enum WallpaperError {
   invalidArguments,
   unsupported,
@@ -109,19 +122,26 @@ Future<bool> openLiveWallpaperPicker({
   }
 }
 
-/// Whether Android reports Pastelia's animated wallpaper as the one currently
-/// applied. `false` when it is not, when the service is absent (release builds)
-/// or when the platform cannot say.
-Future<bool> isRotationWallpaperActive({
+/// Where Android confirms Pastelia's animated wallpaper is applied.
+/// Before API 34 Android only reports the home wallpaper.
+Future<RotationWallpaperState> getRotationWallpaperState({
   MethodChannel channel = _wallpaperChannel,
 }) async {
   try {
-    return await channel.invokeMethod<bool>('isRotationWallpaperActive') ??
-        false;
+    final state = await channel.invokeMethod<Object>(
+      'isRotationWallpaperActive',
+    );
+    return switch (state) {
+      'none' => RotationWallpaperState.none,
+      'home' => RotationWallpaperState.home,
+      'lock' => RotationWallpaperState.lock,
+      'both' => RotationWallpaperState.both,
+      _ => RotationWallpaperState.unknown,
+    };
   } on PlatformException {
-    return false;
+    return RotationWallpaperState.unknown;
   } on MissingPluginException {
-    return false;
+    return RotationWallpaperState.unknown;
   }
 }
 

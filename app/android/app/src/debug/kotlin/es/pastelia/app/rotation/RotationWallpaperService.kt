@@ -1,5 +1,6 @@
 package es.pastelia.app.rotation
 
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.Choreographer
@@ -34,6 +36,7 @@ class RotationWallpaperService : WallpaperService() {
     private val handler = Handler(Looper.getMainLooper())
     private val displays by lazy { getSystemService(DisplayManager::class.java) }
     private val power by lazy { getSystemService(PowerManager::class.java) }
+    private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
     private val files by lazy { RotationFiles(filesDir) }
     private val surfaces = mutableSetOf<RotationSurface>()
     private val memory = Debug.MemoryInfo()
@@ -42,20 +45,27 @@ class RotationWallpaperService : WallpaperService() {
     private var destroying = false
     private var screenOffBroadcast = false
     private var awake: Boolean? = null
-    private var restored = false
-    private var saved: SavedFrame? = null
+    private var unlockCycle = UnlockCycle()
+    private var cycleBeforeScreenOff: UnlockCycle? = null
+    private var lastKeyguardLocked: Boolean? = null
+    private var confirmedCycle: Long? = null
+    private var lastMode: String? = null
+    private var restoredBitmap = false
+    private lateinit var state: RotationState
+    private var persistedState: RotationState? = null
     private var bitmap: Bitmap? = null
     private var preview: Bitmap? = null
-    private var hadLiveEngine = false
-    private var pendingUnlock: Trigger? = null
+    private val pendingUnlocks = ArrayDeque<Trigger>()
+    private val deferredEvents = ArrayDeque<JSONObject>()
     private var active: Change? = null
     private var idleSample: Runnable? = null
+    private val retrySave = Runnable { update() }
 
     private class Trigger(
         val reason: String,
         var readyAt: Long? = null,
+        val id: String = UUID.randomUUID().toString(),
     ) {
-        val id = UUID.randomUUID().toString()
         var deferred = false
 
         fun markReady(at: Long) {
@@ -98,7 +108,8 @@ class RotationWallpaperService : WallpaperService() {
                 }
                 Intent.ACTION_USER_PRESENT -> {
                     Log.d(TAG, "Received ACTION_USER_PRESENT")
-                    receiveUnlock()
+                    // The service can receive this before a real engine attaches or the display wakes.
+                    update(userPresent = true)
                 }
             }
         }
@@ -137,8 +148,11 @@ class RotationWallpaperService : WallpaperService() {
         destroying = true
         unregisterReceiver(receiver)
         displays.unregisterDisplayListener(displayListener)
+        if (::state.isInitialized && screenOn()) {
+            val finished = active?.takeIf { it.duration != null }
+            if (finished == null) saveState() else finishChange(finished)
+        }
         active?.let { complete(it, "service_destroyed") }
-        pendingUnlock = null
         handler.removeCallbacksAndMessages(null)
         bitmap?.recycle()
         preview?.recycle()
@@ -155,7 +169,7 @@ class RotationWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             surfaces.add(this)
-            if (!isPreview) hadLiveEngine = true
+            if (!isPreview) update()
             Log.d(TAG, "Engine attached: preview=$isPreview, engines=${surfaces.size}")
         }
 
@@ -226,94 +240,185 @@ class RotationWallpaperService : WallpaperService() {
 
     private fun refreshScreenState(): Boolean {
         val on = screenOn()
+        val off = screenOffBroadcast || !power.isInteractive
+        if (off && cycleBeforeScreenOff == null) {
+            cycleBeforeScreenOff = unlockCycle
+            unlockCycle = unlockCycle.next(UnlockPhase.WAITING)
+            lastKeyguardLocked = null
+        } else if (!off) {
+            cycleBeforeScreenOff = null
+        }
         if (awake == on) return on
         if (!on && awake == true) {
-            deferUnlock(active?.trigger)
-            deferUnlock(pendingUnlock)
+            pendingUnlocks.forEach(::deferUnlock)
         }
         awake = on
-        files.record(event("screen").put("on", on))
+        record(event("screen").put("on", on))
         if (!on) {
             surfaces.forEach { it.presented = false }
             cancelIdleSample()
+            handler.removeCallbacks(retrySave)
             active?.let { interrupt(it, "screen_off") }
         }
         return on
     }
 
-    private fun deferUnlock(trigger: Trigger?) {
-        if (trigger == null || trigger.reason != "unlock" || trigger.deferred) return
+    private fun deferUnlock(trigger: Trigger) {
+        if (trigger.deferred) return
         trigger.deferred = true
-        files.record(event("unlock_deferred", trigger))
+        record(event("unlock_deferred", trigger))
     }
 
-    private fun receiveUnlock() {
-        val receivedAt = SystemClock.elapsedRealtime()
-        val readyAt = receivedAt.takeIf { screenOn() && surfaces.any { it.liveDrawable } }
-        val on = refreshScreenState()
-        val mode = files.mode()
-        val reason = when {
-            mode != "onUnlock" -> "mode_disabled"
-            !hadLiveEngine -> "no_live_engine"
-            else -> null
+    private fun restoreState() {
+        if (!screenOn()) return
+        val boot = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1)
+        if (!screenOn()) return
+        val restored = files.readState()
+        state = if (boot >= 0 && restored.unlockBoot == boot) {
+            restored
+        } else {
+            RotationState(frame = restored.frame, unlockBoot = boot)
         }
-        if (reason != null) {
-            Log.d(TAG, "receiveUnlock skipped: $reason, mode=$mode")
-            files.record(
-                event("unlock_ignored").put("reason", reason).put("mode", mode).put("screenOn", on),
-            )
+        persistedState = state
+        // Screen-off observations before the first read use IDs relative to the stored cycle.
+        val restoredCycle = state.unlockCycle
+        unlockCycle = if (unlockCycle.id == 0L) restoredCycle else
+            unlockCycle.copy(id = restoredCycle.id + unlockCycle.id)
+        confirmedCycle = confirmedCycle?.plus(restoredCycle.id)
+        state.pendingUnlockIds.forEach { pendingUnlocks.addLast(Trigger("unlock", id = it)) }
+    }
+
+    private fun observeKeyguard(): Boolean {
+        val locked = keyguard.isKeyguardLocked
+        if (locked && lastKeyguardLocked != true) {
+            unlockCycle = when {
+                unlockCycle.phase == UnlockPhase.WAITING -> unlockCycle.copy(phase = UnlockPhase.LOCKED)
+                // A restored LOCKED cycle already includes the first keyguard observation.
+                unlockCycle.phase == UnlockPhase.LOCKED && lastKeyguardLocked == null -> unlockCycle
+                else -> unlockCycle.next(UnlockPhase.LOCKED)
+            }
+        }
+        lastKeyguardLocked = locked
+        return locked
+    }
+
+    private fun observeUnlock(mode: String?, userPresent: Boolean) {
+        if (mode != null && mode != "onUnlock") {
+            confirmedCycle = null
+            lastKeyguardLocked = null
+            pendingUnlocks.clear()
+            unlockCycle = unlockCycle.copy(phase = unlockCycle.phase.takeIf { it == UnlockPhase.PRESENT })
+            state = state.copy(unlockCycle = state.unlockCycle.copy(
+                phase = state.unlockCycle.phase.takeIf { it == UnlockPhase.PRESENT },
+            ))
+            active?.takeIf { it.trigger.reason == "unlock" && it.duration == null }
+                ?.let { complete(it, "mode_changed") }
             return
         }
-
-        // A paused unlock fade can resume on Home after Lock loses its surface.
-        val existing = pendingUnlock ?: active?.trigger?.takeIf {
-            readyAt == null && it.reason == "unlock"
+        // Even before attachment, a new lock invalidates any retained signal from an older cycle.
+        val locked = observeKeyguard()
+        if (userPresent) confirmedCycle = unlockCycle.id
+        if (mode == null) return
+        // An already unlocked phone after recreation supplies no evidence of a new cycle.
+        val inferred = !locked && (unlockCycle.phase == UnlockPhase.LOCKED ||
+            (unlockCycle.phase == UnlockPhase.WAITING && !keyguard.isKeyguardSecure))
+        if (confirmedCycle == unlockCycle.id || inferred) {
+            unlockCycle = countUnlock(unlockCycle, on = true)
         }
-        if (existing != null) {
-            readyAt?.let(existing::markReady)
-            files.record(event("unlock_coalesced", existing).put("screenOn", on))
-        } else {
-            val trigger = Trigger("unlock", readyAt).apply { deferred = !on }
-            pendingUnlock = trigger
-            files.record(event("unlock", trigger).put("screenOn", on))
-        }
-        update()
+        confirmedCycle = null
+        state = state.copy(unlockCycle = unlockCycle)
     }
 
-    private fun update(redraw: RotationSurface? = null) {
+    private fun countUnlock(cycle: UnlockCycle, on: Boolean): UnlockCycle {
+        if (cycle.phase == UnlockPhase.PRESENT) return cycle
+        // Keep the first two advances even across a paused fade. Further cycles
+        // while both are outstanding are skipped to avoid an escalating backlog.
+        if (pendingUnlocks.size < MAX_PENDING_UNLOCKS) {
+            val trigger = Trigger("unlock")
+            trigger.deferred = !on
+            pendingUnlocks.addLast(trigger)
+            record(event("unlock", trigger).put("screenOn", on))
+        } else {
+            record(event("unlock_ignored").put("reason", "pending_limit").put("screenOn", on))
+        }
+        return cycle.copy(phase = UnlockPhase.PRESENT)
+    }
+
+    private fun saveState(change: Change? = null): Boolean {
+        val next = state.copy(
+            frame = change?.next ?: state.frame,
+            pendingUnlockIds = pendingUnlocks.filter { it !== change?.trigger }.map { it.id },
+        )
+        if (persistedState == next) return true
+        if (!screenOn()) return false
+        return try {
+            files.publish(next)
+            persistedState = next
+            state = next
+            handler.removeCallbacks(retrySave)
+            true
+        } catch (error: IOException) {
+            Log.w(TAG, "Cannot publish wallpaper state", error)
+            if (!destroying && screenOn() && !handler.hasCallbacks(retrySave)) {
+                handler.postDelayed(retrySave, SAVE_RETRY_MS)
+            }
+            false
+        }
+    }
+
+    private fun update(redraw: RotationSurface? = null, userPresent: Boolean = false) {
         if (destroying) return skipUpdate("service_destroyed")
         val readyAt = SystemClock.elapsedRealtime()
-        if (!refreshScreenState()) {
+        val on = refreshScreenState()
+        val attached = surfaces.any { !it.isPreview }
+        if (!on) {
+            if (userPresent) {
+                // A delivery during sleep belongs to the cycle that just ended.
+                val beforeOff = cycleBeforeScreenOff
+                val cycle = beforeOff ?: unlockCycle
+                if (attached && lastMode == "onUnlock") {
+                    val counted = countUnlock(cycle, on = false)
+                    if (beforeOff == null) unlockCycle = counted else cycleBeforeScreenOff = counted
+                    confirmedCycle = null
+                } else {
+                    confirmedCycle = cycle.id
+                }
+            }
             val displayState = displays.getDisplay(Display.DEFAULT_DISPLAY)?.state
             return skipUpdate(
                 "screen_not_ready: offBroadcast=$screenOffBroadcast, " +
                     "interactive=${power.isInteractive}, displayState=$displayState",
             )
         }
+        flushEvents()
+        if (!screenOn()) return skipUpdate("screen_off_before_state")
+        if (!::state.isInitialized) restoreState()
+        if (!::state.isInitialized || !screenOn()) return skipUpdate("screen_off_after_state")
+        val mode = if (attached) files.mode() else null
+        lastMode = mode
+        observeUnlock(mode, userPresent)
+        val finished = active?.takeIf { it.duration != null }
+        val saved = if (finished == null) saveState() else finishChange(finished)
+
         val showing = surfaces.filter { it.drawable }
         val live = showing.filterNot { it.isPreview }
         if (live.isEmpty()) {
             active?.let { interrupt(it, "hidden") }
         } else {
-            pendingUnlock?.markReady(readyAt)
+            pendingUnlocks.firstOrNull()?.markReady(readyAt)
         }
         if (showing.isEmpty()) return skipUpdate("no_drawable_surface")
 
-        if (!restored) {
-            saved = files.savedFrame()
-            bitmap = saved?.let { decode(files.savedPng(it.slot)) }
-            restored = true
+        if (!screenOn()) return skipUpdate("screen_off_before_restore")
+        if (!restoredBitmap) {
+            bitmap = state.frame?.let { decode(files.savedPng(it.slot)) }
+            restoredBitmap = bitmap != null || screenOn()
         }
         if (!refreshScreenState()) return skipUpdate("screen_off_after_restore")
         if (live.isNotEmpty()) {
             releasePreview()
         } else if (bitmap == null && preview == null) {
             preview = files.entries().firstOrNull()?.let { decode(files.queuedPng(it)) }
-        }
-        val mode = if (live.isNotEmpty()) files.mode() else null
-        if (mode != null && mode != "onUnlock") {
-            pendingUnlock = null
-            active?.takeIf { it.trigger.reason == "unlock" }?.let { complete(it, "mode_changed") }
         }
         val change = active.takeIf { live.isNotEmpty() }
         val elapsed = change?.elapsedFade() ?: 0L
@@ -325,10 +430,13 @@ class RotationWallpaperService : WallpaperService() {
             val posted = if (surface.isPreview) surface.draw() else surface.draw(change?.image, alpha)
             if (posted) {
                 surface.presented = true
-                if (!surface.isPreview && change != null) markFramePosted(change, elapsed)
+                if (!surface.isPreview && change != null && change.duration == null) {
+                    markFramePosted(change, elapsed)
+                    if (alpha == 255) change.duration = elapsed
+                }
                 if (first && !surface.isPreview) {
                     arrived = true
-                    files.record(
+                    record(
                         event("visible")
                             .put("savedFrameMs", SystemClock.elapsedRealtime() - readyAt)
                             .put("hasPng", bitmap != null)
@@ -339,7 +447,11 @@ class RotationWallpaperService : WallpaperService() {
         }
         if (!refreshScreenState()) return skipUpdate("screen_off_after_draw")
         if (change != null) {
-            scheduleFade()
+            if (change.duration == null) {
+                scheduleFade()
+            } else if (finished == null && finishChange(change) && pendingUnlocks.isNotEmpty()) {
+                update()
+            }
             return skipUpdate("fade_already_active")
         }
         if (live.isEmpty()) return skipUpdate("preview_only")
@@ -348,9 +460,10 @@ class RotationWallpaperService : WallpaperService() {
         val date = LocalDate.now().toString()
         val trigger = when {
             mode != "daily" && mode != "onUnlock" -> null
-            mode == "onUnlock" && pendingUnlock != null -> pendingUnlock
+            mode == "onUnlock" && !saved -> null
+            mode == "onUnlock" && pendingUnlocks.isNotEmpty() -> pendingUnlocks.first()
             arrived && bitmap == null -> Trigger("bootstrap", readyAt)
-            arrived && mode == "daily" && files.savedFrame()?.dailyDate != date ->
+            arrived && mode == "daily" && files.readState().frame?.dailyDate != date ->
                 Trigger("day", readyAt)
             else -> null
         } ?: return skipUpdate("no_change_due: mode=$mode")
@@ -358,14 +471,14 @@ class RotationWallpaperService : WallpaperService() {
     }
 
     private fun skipUpdate(reason: String) {
-        Log.d(TAG, "update skipped: $reason, engines=${surfaces.size}, pendingUnlock=${pendingUnlock != null}")
+        Log.d(TAG, "update skipped: $reason, engines=${surfaces.size}, pendingUnlocks=${pendingUnlocks.size}")
     }
 
     private fun begin(trigger: Trigger, date: String) {
         if (!screenOn()) return skipUpdate("screen_off_before_change")
         val entries = files.entries()
         if (entries.isEmpty()) return skipUpdate("empty_queue")
-        val previous = saved
+        val previous = state.frame
         val savedPosition = previous?.position ?: -1
         val previousPosition = if (previous != null && entries.getOrNull(savedPosition)?.file != previous.file) {
             entries.indexOfFirst { it.file == previous.file }
@@ -389,7 +502,6 @@ class RotationWallpaperService : WallpaperService() {
             cancelIdleSample()
             val next = SavedFrame(slot, position, entry.file, date)
             active = Change(trigger, next, entry, image)
-            if (pendingUnlock === trigger) pendingUnlock = null
             scheduleFade()
             return
         }
@@ -397,7 +509,7 @@ class RotationWallpaperService : WallpaperService() {
     }
 
     private fun decode(file: File): Bitmap? {
-        if (!file.isFile || !screenOn()) return null
+        if (!screenOn() || !file.isFile) return null
         try {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_HARDWARE
@@ -438,7 +550,7 @@ class RotationWallpaperService : WallpaperService() {
 
     private fun interrupt(change: Change, status: String) {
         // Lock and Home can leave a gap with no drawable surface during unlock.
-        if (change.trigger.reason == "unlock") {
+        if (change.trigger.reason == "unlock" || change.duration != null) {
             change.fadeClockAt = null
             stopFadeCallbacks()
         } else {
@@ -464,6 +576,7 @@ class RotationWallpaperService : WallpaperService() {
         for (surface in surfaces) {
             if (!surface.isPreview && surface.draw(change.image, alpha)) posted = true
         }
+        if (posted && alpha == 255) change.duration = elapsed
         if (!refreshScreenState()) return
         if (!posted) {
             if (surfaces.none { it.liveDrawable }) {
@@ -482,20 +595,18 @@ class RotationWallpaperService : WallpaperService() {
             return
         }
 
-        change.duration = change.elapsedFade()
-        if (!refreshScreenState()) return
-        try {
-            files.publish(change.next)
-            saved = change.next
-            bitmap?.recycle()
-            bitmap = change.image
-            complete(change, "ok")
-            if (pendingUnlock != null) update()
-        } catch (error: IOException) {
-            Log.w(TAG, "Cannot save rotation position", error)
-            if (change.trigger.reason == "unlock" && pendingUnlock == null) pendingUnlock = change.trigger
-            complete(change, "storage_error")
-        }
+        if (finishChange(change) && pendingUnlocks.isNotEmpty()) update()
+    }
+
+    private fun finishChange(change: Change): Boolean {
+        // Keep the posted image and its trigger until the frame and the remaining IDs commit together.
+        stopFadeCallbacks()
+        if (!saveState(change)) return false
+        if (pendingUnlocks.firstOrNull() === change.trigger) pendingUnlocks.removeFirst()
+        bitmap?.recycle()
+        bitmap = change.image
+        complete(change, "ok")
+        return true
     }
 
     private val samplePeak = object : Runnable {
@@ -517,7 +628,7 @@ class RotationWallpaperService : WallpaperService() {
         stopFadeCallbacks()
         val on = screenOn()
         if (on) change.peakPssKiB = maxOf(change.peakPssKiB, pssKiB())
-        files.record(
+        record(
             event("change", change.trigger)
                 .put("status", status)
                 .put("position", change.next.position)
@@ -534,7 +645,7 @@ class RotationWallpaperService : WallpaperService() {
             val sample = Runnable {
                 idleSample = null
                 if (screenOn() && active == null) {
-                    files.record(
+                    record(
                         event("idle", change.trigger).put("idlePssKiB", pssKiB()).put("screenOn", true),
                     )
                 }
@@ -552,6 +663,18 @@ class RotationWallpaperService : WallpaperService() {
     private fun cancelIdleSample() {
         idleSample?.let(handler::removeCallbacks)
         idleSample = null
+    }
+
+    private fun record(event: JSONObject) {
+        if (deferredEvents.size == MAX_DEFERRED_EVENTS) deferredEvents.removeFirst()
+        deferredEvents.addLast(event)
+        flushEvents()
+    }
+
+    private fun flushEvents() {
+        while (deferredEvents.isNotEmpty() && screenOn()) {
+            files.record(deferredEvents.removeFirst())
+        }
     }
 
     private fun releasePreview() {
@@ -575,6 +698,8 @@ class RotationWallpaperService : WallpaperService() {
     private companion object {
         const val TAG = "PasteliaRotation"
         const val FADE_MS = 1_000L
+        const val SAVE_RETRY_MS = 1_000L
         const val MAX_FRAME_RETRIES = 3
+        const val MAX_DEFERRED_EVENTS = 32
     }
 }

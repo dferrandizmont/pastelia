@@ -298,6 +298,13 @@ class AppL10nEn extends AppL10n {
       'Looking for Pastelia\'s animated wallpaper on your phone.';
 
   @override
+  String get rotationStateUnknown => 'Couldn’t confirm your wallpaper';
+
+  @override
+  String get rotationStateUnknownBody =>
+      'Check your Home and Lock screens to see if Pastelia’s animated wallpaper is still set. If it isn’t, choose it again.';
+
+  @override
   String rotationCountFavorites(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -310,7 +317,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String rotationCountFavoritesPadded(int count) {
-    return '$count backgrounds: your favorites and other versions of them';
+    return 'Up to $count backgrounds: your favorites and other versions of them';
   }
 
   @override
@@ -353,7 +360,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get rotationSourceFavoritesDesc =>
-      'Your favorites, in a loop. With 1 or 2, other versions of them fill it up to 3. With none, it uses Surprise.';
+      'Your favorites, in a loop. With 1 or 2, it adds other versions of them, if there are any, up to 3. With none, it uses Surprise.';
 
   @override
   String get rotationSourceSurprise => 'Surprise with your filters';

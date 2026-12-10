@@ -625,6 +625,18 @@ abstract class AppL10n {
   /// **'Looking for Pastelia\'s animated wallpaper on your phone.'**
   String get rotationStateCheckingBody;
 
+  /// No description provided for @rotationStateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm your wallpaper'**
+  String get rotationStateUnknown;
+
+  /// No description provided for @rotationStateUnknownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your Home and Lock screens to see if Pastelia’s animated wallpaper is still set. If it isn’t, choose it again.'**
+  String get rotationStateUnknownBody;
+
   /// No description provided for @rotationCountFavorites.
   ///
   /// In en, this message translates to:
@@ -634,7 +646,7 @@ abstract class AppL10n {
   /// No description provided for @rotationCountFavoritesPadded.
   ///
   /// In en, this message translates to:
-  /// **'{count} backgrounds: your favorites and other versions of them'**
+  /// **'Up to {count} backgrounds: your favorites and other versions of them'**
   String rotationCountFavoritesPadded(int count);
 
   /// No description provided for @rotationCountSurprise.
@@ -706,7 +718,7 @@ abstract class AppL10n {
   /// No description provided for @rotationSourceFavoritesDesc.
   ///
   /// In en, this message translates to:
-  /// **'Your favorites, in a loop. With 1 or 2, other versions of them fill it up to 3. With none, it uses Surprise.'**
+  /// **'Your favorites, in a loop. With 1 or 2, it adds other versions of them, if there are any, up to 3. With none, it uses Surprise.'**
   String get rotationSourceFavoritesDesc;
 
   /// No description provided for @rotationSourceSurprise.

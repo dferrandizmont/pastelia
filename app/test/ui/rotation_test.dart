@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pastelia/catalog/color_family.dart';
 import 'package:pastelia/data/settings_store.dart';
 import 'package:pastelia/engine/recipe.dart';
+import 'package:pastelia/platform/wallpaper_applier.dart';
 import 'package:pastelia/ui/screens/rotation_screen.dart';
 
 import 'harness.dart';
@@ -15,7 +16,7 @@ Future<Harness> openRotation(
   Iterable<Recipe> favorites = const [],
   double textScale = 1,
   Future<bool> Function()? openWallpaperPicker,
-  Future<bool> Function()? isWallpaperActive,
+  Future<RotationWallpaperState> Function()? getWallpaperState,
 }) async {
   usePhone(tester, textScale: textScale);
   final harness = await openHarness(
@@ -28,7 +29,8 @@ Future<Harness> openRotation(
       harness: harness,
       home: RotationScreen(
         openWallpaperPicker: openWallpaperPicker ?? () async => true,
-        isWallpaperActive: isWallpaperActive ?? () async => false,
+        getWallpaperState:
+            getWallpaperState ?? () async => RotationWallpaperState.none,
       ),
     ),
   );
@@ -58,7 +60,10 @@ void main() {
     expect(find.text('Every unlock'), findsOneWidget);
     expect(find.text('Where the backgrounds come from'), findsOneWidget);
     expect(find.text('My favorites'), findsOneWidget);
-    expect(find.textContaining('With 1 or 2, other versions'), findsOneWidget);
+    expect(
+      find.textContaining('With 1 or 2, it adds other versions'),
+      findsOneWidget,
+    );
     expect(find.text('Surprise with your filters'), findsOneWidget);
     expect(find.textContaining('14 new backgrounds'), findsOneWidget);
   });
@@ -95,7 +100,7 @@ void main() {
       await openRotation(
         tester,
         favorites: [for (var i = 0; i < favorites; i++) Recipe(seed: i + 1)],
-        isWallpaperActive: () async => true,
+        getWallpaperState: () async => RotationWallpaperState.home,
         settings: (s) => s.copyWith(
           rotationMode: RotationMode.daily,
           rotationSource: source,
@@ -110,7 +115,7 @@ void main() {
       favorites: 0,
     );
     await check(
-      '3 backgrounds: your favorites and other versions of them',
+      'Up to 3 backgrounds: your favorites and other versions of them',
       favorites: 2,
     );
     await check('5 backgrounds from your favorites', favorites: 5);
@@ -124,7 +129,7 @@ void main() {
   testWidgets('mode and source are saved in the settings', (tester) async {
     final harness = await openRotation(
       tester,
-      isWallpaperActive: () async => true,
+      getWallpaperState: () async => RotationWallpaperState.home,
     );
     final settings = harness.services.settings;
     expect(settings.value.rotationMode, RotationMode.never);
@@ -191,17 +196,17 @@ void main() {
   testWidgets('does not say the rotation is on until Android confirms it', (
     tester,
   ) async {
-    final answer = Completer<bool>();
+    final answer = Completer<RotationWallpaperState>();
     await openRotation(
       tester,
       settings: (s) => s.copyWith(rotationMode: RotationMode.onUnlock),
-      isWallpaperActive: () => answer.future,
+      getWallpaperState: () => answer.future,
     );
     expect(find.text('Checking your wallpaper'), findsOneWidget);
     expect(find.text('Rotation is on'), findsNothing);
     expect(find.text('Set the animated wallpaper'), findsOneWidget);
 
-    answer.complete(false);
+    answer.complete(RotationWallpaperState.none);
     await tester.pumpAndSettle();
     expect(find.text('The animated wallpaper is not set yet'), findsOneWidget);
     expect(find.textContaining('Every unlock.'), findsOneWidget);
@@ -209,46 +214,84 @@ void main() {
     expect(find.text('Set the animated wallpaper'), findsOneWidget);
   });
 
-  testWidgets('an error asking Android counts as not set', (tester) async {
-    await openRotation(
+  final unknownResults = <String, Future<RotationWallpaperState> Function()>{
+    'an unknown response': () async => RotationWallpaperState.unknown,
+    'a query error': () async => throw StateError('unavailable'),
+  };
+  for (final entry in unknownResults.entries) {
+    testWidgets('does not claim the wallpaper is missing after ${entry.key}', (
       tester,
-      settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
-      isWallpaperActive: () async => throw StateError('unavailable'),
-    );
-    expect(find.text('The animated wallpaper is not set yet'), findsOneWidget);
-    expect(find.text('Rotation is on'), findsNothing);
-  });
+    ) async {
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        getWallpaperState: entry.value,
+      );
+      expect(find.text('Couldn’t confirm your wallpaper'), findsOneWidget);
+      expect(
+        find.textContaining('animated wallpaper is still set'),
+        findsOneWidget,
+      );
+      expect(find.text('Checking your wallpaper'), findsNothing);
+      expect(find.text('The animated wallpaper is not set yet'), findsNothing);
+      expect(find.text('Rotation is on'), findsNothing);
+      expect(find.text('Set the animated wallpaper'), findsOneWidget);
+    });
+  }
 
-  testWidgets('says it is on, with the frequency, once the wallpaper is set', (
-    tester,
-  ) async {
+  testWidgets('the unconfirmed state is in Spanish too', (tester) async {
     await openRotation(
       tester,
-      favorites: [Recipe(seed: 1), Recipe(seed: 2), Recipe(seed: 3)],
-      settings: (s) => s.copyWith(rotationMode: RotationMode.onUnlock),
-      isWallpaperActive: () async => true,
+      settings: (s) => s.copyWith(
+        language: AppLanguage.es,
+        rotationMode: RotationMode.daily,
+      ),
+      getWallpaperState: () async => RotationWallpaperState.unknown,
     );
-    expect(find.text('Rotation is on'), findsOneWidget);
+    expect(find.text('No se ha podido confirmar el fondo'), findsOneWidget);
     expect(
-      find.text('Every unlock · 3 backgrounds from your favorites'),
+      find.textContaining('Mira en Inicio y en Bloqueo'),
       findsOneWidget,
     );
-    expect(find.text('The animated wallpaper is not set yet'), findsNothing);
-    expect(find.text('Set the animated wallpaper'), findsNothing);
+    expect(find.text('Comprobando tu fondo'), findsNothing);
   });
+
+  for (final state in [
+    RotationWallpaperState.home,
+    RotationWallpaperState.lock,
+    RotationWallpaperState.both,
+  ]) {
+    testWidgets('shows the active state and frequency for ${state.name}', (
+      tester,
+    ) async {
+      await openRotation(
+        tester,
+        favorites: [Recipe(seed: 1), Recipe(seed: 2), Recipe(seed: 3)],
+        settings: (s) => s.copyWith(rotationMode: RotationMode.onUnlock),
+        getWallpaperState: () async => state,
+      );
+      expect(find.text('Rotation is on'), findsOneWidget);
+      expect(
+        find.text('Every unlock · 3 backgrounds from your favorites'),
+        findsOneWidget,
+      );
+      expect(find.text('The animated wallpaper is not set yet'), findsNothing);
+      expect(find.text('Set the animated wallpaper'), findsNothing);
+    });
+  }
 
   testWidgets('checks again when the app comes back to the foreground', (
     tester,
   ) async {
-    var active = false;
+    var wallpaper = RotationWallpaperState.none;
     await openRotation(
       tester,
       settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
-      isWallpaperActive: () async => active,
+      getWallpaperState: () async => wallpaper,
     );
     expect(find.text('The animated wallpaper is not set yet'), findsOneWidget);
 
-    active = true;
+    wallpaper = RotationWallpaperState.lock;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -265,9 +308,9 @@ void main() {
     await openRotation(
       tester,
       settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
-      isWallpaperActive: () async {
+      getWallpaperState: () async {
         calls++;
-        return true;
+        return RotationWallpaperState.home;
       },
     );
     expect(calls, 0);

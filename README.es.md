@@ -19,15 +19,12 @@ Pastelia dibuja en tu dispositivo fondos de pantalla pastel abstractos a partir 
 
 <p>
   <a href="https://play.google.com/store/apps/details?id=es.pastelia.app"><img src="https://img.shields.io/badge/Google_Play-Descargar-414141?logo=googleplay&amp;style=for-the-badge" alt="Descargar en Google Play"></a>
-  <!-- Activar cuando el repositorio sea público (1.1.0) con un .apk en /releases/latest (comprobar entonces también las insignias de versión y descargas):
   <a href="https://github.com/dferrandizmont/pastelia/releases/latest"><img src="https://img.shields.io/badge/Disponible_en-GitHub-181717?logo=github&amp;style=for-the-badge" alt="Disponible en GitHub"></a>
-  -->
   <a href="https://apps.apple.com/app/id6844732031"><img src="https://img.shields.io/badge/App_Store-Descargar-0D96F6?logo=appstore&amp;style=for-the-badge" alt="Disponible en el App Store"></a>
 </p>
 
-Disponible para Android 10 o posterior en Google Play y para iPhone con iOS 16 o posterior en el App Store. Web: [pastelia.mainshai.com](https://pastelia.mainshai.com).
+Disponible para Android 10 o posterior en Google Play o como APK desde GitHub, y para iPhone con iOS 16 o posterior en el App Store. Web: [pastelia.mainshai.com](https://pastelia.mainshai.com).
 
-<!-- Activar cuando el repositorio sea público (1.1.0) con un .apk en /releases/latest:
 <details>
 <summary>Instala el APK desde GitHub</summary>
 
@@ -36,7 +33,6 @@ Disponible para Android 10 o posterior en Google Play y para iPhone con iOS 16 o
 3. Si Android te lo pide, permite a tu navegador o gestor de archivos instalar aplicaciones de fuentes desconocidas y confirma.
 
 </details>
--->
 
 ## Capturas
 

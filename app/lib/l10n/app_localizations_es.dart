@@ -302,6 +302,13 @@ class AppL10nEs extends AppL10n {
       'Buscando el fondo animado de Pastelia en tu móvil.';
 
   @override
+  String get rotationStateUnknown => 'No se ha podido confirmar el fondo';
+
+  @override
+  String get rotationStateUnknownBody =>
+      'Mira en Inicio y en Bloqueo si sigue puesto el fondo animado de Pastelia. Si no está, vuelve a elegirlo.';
+
+  @override
   String rotationCountFavorites(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -314,7 +321,7 @@ class AppL10nEs extends AppL10n {
 
   @override
   String rotationCountFavoritesPadded(int count) {
-    return '$count fondos: tus favoritos y otras versiones suyas';
+    return 'Hasta $count fondos: tus favoritos y otras versiones suyas';
   }
 
   @override
@@ -357,7 +364,7 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get rotationSourceFavoritesDesc =>
-      'Tus favoritos, en bucle. Con 1 o 2, se completa hasta 3 con otras versiones suyas. Sin favoritos, usa Sorpresa.';
+      'Tus favoritos, en bucle. Con 1 o 2, se completa hasta 3 con otras versiones suyas, si las hay. Sin favoritos, usa Sorpresa.';
 
   @override
   String get rotationSourceSurprise => 'Sorpresa con tus filtros';

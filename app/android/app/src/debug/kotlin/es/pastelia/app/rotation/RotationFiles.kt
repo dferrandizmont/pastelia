@@ -8,6 +8,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 internal data class QueueEntry(val file: String, val recipe: String, val sha256: String)
 
@@ -17,6 +18,21 @@ internal data class SavedFrame(
     val file: String,
     val dailyDate: String?,
 )
+
+internal enum class UnlockPhase { WAITING, LOCKED, PRESENT }
+
+internal data class UnlockCycle(val id: Long = 0, val phase: UnlockPhase? = null) {
+    fun next(phase: UnlockPhase) = UnlockCycle(id + 1, phase)
+}
+
+internal data class RotationState(
+    val frame: SavedFrame? = null,
+    val unlockBoot: Int = -1,
+    val unlockCycle: UnlockCycle = UnlockCycle(),
+    val pendingUnlockIds: List<String> = emptyList(),
+)
+
+internal const val MAX_PENDING_UNLOCKS = 2
 
 internal class RotationFiles(filesDir: File) {
     private val modeFile = File(filesDir, "rotation-mode")
@@ -56,21 +72,40 @@ internal class RotationFiles(filesDir: File) {
 
     fun savedPng(slot: Int) = File(directory, "frame-$slot.png")
 
-    fun savedFrame(): SavedFrame? = try {
+    fun readState(): RotationState = try {
         val json = JSONObject(String(state.readFully(), Charsets.UTF_8))
-        val slot = json.getInt("slot")
-        require(slot in 0..1)
-        SavedFrame(
-            slot,
-            json.getInt("position"),
-            json.getString("file"),
-            json.optString("dailyDate").ifEmpty { null },
+        val frame = if (json.has("slot")) {
+            val slot = json.getInt("slot")
+            require(slot in 0..1)
+            SavedFrame(
+                slot,
+                json.getInt("position"),
+                json.getString("file"),
+                json.optString("dailyDate").ifEmpty { null },
+            )
+        } else null
+        val pending = json.optJSONArray("pendingUnlockIds")
+        val phase = UnlockPhase.entries.firstOrNull { it.name == json.optString("unlockPhase") }
+        RotationState(
+            frame,
+            json.optInt("unlockBoot", -1),
+            UnlockCycle(
+                json.optLong("unlockCycle", 0),
+                // Older WAITING states were also saved at initial attachment, without a wake.
+                phase.takeUnless { it == UnlockPhase.WAITING && pending == null },
+            ),
+            if (pending == null) {
+                listOfNotNull(json.optString("pendingUnlockId").ifEmpty { null })
+            } else {
+                (0 until minOf(pending.length(), MAX_PENDING_UNLOCKS))
+                    .map { pending.optString(it) }.filter { it.isNotEmpty() }.distinct()
+            },
         )
     } catch (_: FileNotFoundException) {
-        null
+        RotationState()
     } catch (error: Exception) {
         Log.w(TAG, "Cannot read saved wallpaper state", error)
-        null
+        RotationState()
     }
 
     fun stage(entry: QueueEntry, slot: Int): File {
@@ -93,20 +128,29 @@ internal class RotationFiles(filesDir: File) {
         }
     }
 
-    fun publish(frame: SavedFrame) {
-        val bytes = JSONObject()
-            .put("slot", frame.slot)
-            .put("position", frame.position)
-            .put("file", frame.file)
-            .put("dailyDate", frame.dailyDate)
-            .toString().toByteArray()
-        val stream = state.startWrite()
+    fun publish(rotation: RotationState) {
+        val json = JSONObject()
+            .put("unlockBoot", rotation.unlockBoot)
+            .put("unlockCycle", rotation.unlockCycle.id)
+            .put("unlockPhase", rotation.unlockCycle.phase?.name)
+            .put("pendingUnlockIds", JSONArray(rotation.pendingUnlockIds))
+        rotation.frame?.let {
+            json.put("slot", it.slot)
+                .put("position", it.position)
+                .put("file", it.file)
+                .put("dailyDate", it.dailyDate)
+        }
+        val bytes = json.toString().toByteArray()
+        val staged = File(directory, "frame.json.new")
         try {
-            stream.write(bytes)
-            state.finishWrite(stream)
-        } catch (error: IOException) {
-            state.failWrite(stream)
-            throw error
+            staged.outputStream().use { stream ->
+                stream.write(bytes)
+                stream.fd.sync()
+            }
+            // AtomicFile.finishWrite logs rename failures instead of reporting them to the caller.
+            Files.move(staged.toPath(), state.baseFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            staged.delete()
         }
     }
 
