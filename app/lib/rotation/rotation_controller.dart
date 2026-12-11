@@ -232,7 +232,9 @@ final class RotationController {
           count: options.count,
           regeneration: regeneration,
           cancelled: renderCancelled,
-          retainInterruptedRenders: () => pauses != _pauses,
+          // A pause or a new count keeps the PNGs drawn so far: the next
+          // batch starts with the same backgrounds and reuses them.
+          retainInterruptedRenders: () => pauses != _pauses || _resize != null,
           onProgress: (done, total) {
             if (!renderCancelled()) {
               _progress.value = (done: done, total: total, isGenerating: true);

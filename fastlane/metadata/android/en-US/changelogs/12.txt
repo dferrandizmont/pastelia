@@ -1,0 +1,1 @@
+Rotation: when you raise the number of backgrounds, the bar counts the whole set (for example, 15 of 20), and backgrounds already made are kept even if you change the number while they are being made.

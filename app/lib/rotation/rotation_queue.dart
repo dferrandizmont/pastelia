@@ -332,7 +332,9 @@ final class RotationQueue {
       final generation = !isSurprise && favoriteGeneration > 0
           ? ':$favoriteGeneration'
           : '';
-      var total = 0;
+      // The bar counts the whole set: frames already on disk are done, so
+      // growing 15 to 20 shows 15 of 20 rather than 0 of 5.
+      var missing = 0;
       var done = 0;
       for (final recipe in recipes) {
         if (cancelled()) return;
@@ -344,13 +346,13 @@ final class RotationQueue {
             (regeneration == null || _stagedHashes.containsKey(name)) &&
             await file.exists();
         planned.add((recipe: recipe, code: code, file: file, exists: exists));
-        if (!exists) {
-          total++;
-        } else if (_stagedHashes.containsKey(name)) {
-          total++;
+        if (exists) {
           done++;
+        } else {
+          missing++;
         }
       }
+      final total = planned.length;
 
       if (cancelled()) return;
       await _deleteUnusedPngs({
@@ -358,7 +360,7 @@ final class RotationQueue {
         for (final frame in planned) frame.file.uri.pathSegments.last,
       });
       if (cancelled()) return;
-      if (total > 0) onProgress?.call(done, total);
+      if (missing > 0) onProgress?.call(done, total);
       final entries = <Map<String, String>>[];
       for (final frame in planned) {
         // Give lifecycle events and the UI a turn between PNGs.

@@ -402,8 +402,8 @@ void main() {
       expect(rendered.map((call) => call.$1), codes(expanded).skip(5));
       expect((await readManifest())['nextCatalogIndex'], 50);
       expect(progress, [
-        for (var i = 0; i <= 45; i++) (done: i, total: 45, isGenerating: true),
-        (done: 45, total: 45, isGenerating: false),
+        for (var i = 5; i <= 50; i++) (done: i, total: 50, isGenerating: true),
+        (done: 50, total: 50, isGenerating: false),
       ]);
 
       rendered.clear();
@@ -521,6 +521,78 @@ void main() {
       expect((await readManifest())['source'], RotationSource.surprise.name);
       expect(await entries(), hasLength(8));
       expect(controller.firstQueuePublished.value, isTrue);
+    },
+  );
+
+  test(
+    'a count change while drawing keeps the drawn PNGs and counts the set',
+    () async {
+      final settings = await SettingsStore.open(files);
+      final favorites = await FavoritesStore.open(files);
+      addTearDown(settings.dispose);
+      addTearDown(favorites.dispose);
+      await settings.update(
+        (value) => value.copyWith(
+          rotationMode: RotationMode.onUnlock,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 15,
+        ),
+      );
+      final blocked = Completer<void>();
+      final resume = Completer<void>();
+      final controller = RotationController(
+        catalog,
+        settings,
+        favorites,
+        supportDirectory: () async => files,
+        createQueue: (files, catalog) => RotationQueue(
+          files,
+          catalog,
+          (recipe, width, height) async {
+            if (!blocked.isCompleted &&
+                recipe.toCode() == catalog.recipeAt(4).toCode()) {
+              blocked.complete();
+              await resume.future;
+            }
+            return render(recipe, width, height);
+          },
+        ),
+      );
+      addTearDown(controller.dispose);
+      final progress = <RotationProgress>[];
+      controller.progress.addListener(
+        () => progress.add(controller.progress.value),
+      );
+
+      controller.setForeground(true);
+      await blocked.future;
+      expect(controller.progress.value, (
+        done: 4,
+        total: 15,
+        isGenerating: true,
+      ));
+      await settings.update((value) => value.copyWith(rotationCount: 20));
+      resume.complete();
+      await controller.pending;
+
+      final expected = [
+        for (var i = 0; i < 20; i++) catalog.recipeAt(i).toCode(),
+      ];
+      expect(codes(await entries()), expected);
+      // Each background is drawn once: the four finished before the change
+      // are reused, and the one in flight is the only extra draw.
+      final drawn = rendered.map((call) => call.$1).toList();
+      expect(drawn.toSet(), expected.toSet());
+      expect(drawn.length, lessThanOrEqualTo(21));
+      expect(
+        progress.where((value) => value.isGenerating).last,
+        (done: 20, total: 20, isGenerating: true),
+      );
+      expect(
+        progress.firstWhere((value) => value.total == 20).done,
+        greaterThanOrEqualTo(4),
+      );
+      expect(controller.progress.value.isGenerating, isFalse);
     },
   );
 

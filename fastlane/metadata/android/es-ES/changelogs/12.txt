@@ -1,0 +1,1 @@
+Rotación: al subir el número de fondos, la barra cuenta el total (por ejemplo, 15 de 20) y los fondos ya hechos se conservan aunque cambies el número mientras se generan.

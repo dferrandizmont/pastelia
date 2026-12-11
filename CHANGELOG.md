@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.2.2 · 2026-12-11
+
+- Al subir el número de fondos de la rotación, la barra cuenta el total (por ejemplo, 15 de 20) y se conservan los fondos ya hechos aunque cambies el número mientras se generan.
+
 ## 1.2.1 · 2026-12-11
 
 - Rotación: elige cuántos fondos se generan (de 5 a 50) y genera una tanda nueva cuando te canses de los actuales.

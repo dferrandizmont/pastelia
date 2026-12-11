@@ -9,7 +9,7 @@ free = true
 repo_url = "https://github.com/dferrandizmont/pastelia"
 contact_email = "pastelia@mainshai.com"
 # Published version for the hub.
-version = "1.2.1"
+version = "1.2.2"
 privacy_omit_title = true
 privacy_omit_date = true
 # Interface D «Pase» (0.2.0). Until the real captures exist, docs/readme/{es,en}/NN-d-*.png are labelled placeholders
