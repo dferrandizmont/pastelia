@@ -182,7 +182,46 @@
   "rotationSourceFavorites": "My favorites",
   "rotationSourceFavoritesDesc": "Your favorites, in a loop. With 1 or 2, it adds other versions of them, if there are any, up to 3. With none, it uses Surprise.",
   "rotationSourceSurprise": "Surprise with your filters",
-  "rotationSourceSurpriseDesc": "14 new backgrounds from the gallery, using the style and color filters you set there.",
+  "rotationSourceSurpriseDesc": "{count} new backgrounds from the gallery, using the style and color filters you set there.",
+  "@rotationSourceSurpriseDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationCountTitle": "Number of backgrounds",
+  "rotationCountValue": "{count, plural, =1{1 background} other{{count} backgrounds}}",
+  "@rotationCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationCountHint": "More backgrounds give more variety, but they take longer to make and use more space.",
+  "rotationCountNoFavoritesNote": "Used while you have no favorites.",
+  "rotationGenerateTitle": "Backgrounds",
+  "rotationGenerate": "Generate new backgrounds",
+  "rotationGenerateDesc": "Replaces every background made so far with a new set.",
+  "rotationGenerateNeedsRotation": "Choose when it changes to generate backgrounds.",
+  "rotationGenerateConfirmTitle": "Generate new backgrounds?",
+  "rotationGenerateConfirmBody": "Every background made so far will be discarded and a new set will be made. It can take a little while.",
+  "rotationGenerateConfirm": "Generate",
+  "rotationProgressTitle": "Making your backgrounds",
+  "rotationProgressCount": "{done} of {total}",
+  "@rotationProgressCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationHint": "You can rotate your favorites as your wallpaper",
+  "rotationHintAction": "Set up",
   "rotationFiltersNow": "Right now: {filters}",
   "@rotationFiltersNow": {
     "placeholders": {

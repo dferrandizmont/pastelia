@@ -369,8 +369,69 @@ class AppL10nEn extends AppL10n {
   String get rotationSourceSurprise => 'Surprise with your filters';
 
   @override
-  String get rotationSourceSurpriseDesc =>
-      '14 new backgrounds from the gallery, using the style and color filters you set there.';
+  String rotationSourceSurpriseDesc(int count) {
+    return '$count new backgrounds from the gallery, using the style and color filters you set there.';
+  }
+
+  @override
+  String get rotationCountTitle => 'Number of backgrounds';
+
+  @override
+  String rotationCountValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count backgrounds',
+      one: '1 background',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rotationCountHint =>
+      'More backgrounds give more variety, but they take longer to make and use more space.';
+
+  @override
+  String get rotationCountNoFavoritesNote =>
+      'Used while you have no favorites.';
+
+  @override
+  String get rotationGenerateTitle => 'Backgrounds';
+
+  @override
+  String get rotationGenerate => 'Generate new backgrounds';
+
+  @override
+  String get rotationGenerateDesc =>
+      'Replaces every background made so far with a new set.';
+
+  @override
+  String get rotationGenerateNeedsRotation =>
+      'Choose when it changes to generate backgrounds.';
+
+  @override
+  String get rotationGenerateConfirmTitle => 'Generate new backgrounds?';
+
+  @override
+  String get rotationGenerateConfirmBody =>
+      'Every background made so far will be discarded and a new set will be made. It can take a little while.';
+
+  @override
+  String get rotationGenerateConfirm => 'Generate';
+
+  @override
+  String get rotationProgressTitle => 'Making your backgrounds';
+
+  @override
+  String rotationProgressCount(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get rotationHint => 'You can rotate your favorites as your wallpaper';
+
+  @override
+  String get rotationHintAction => 'Set up';
 
   @override
   String rotationFiltersNow(String filters) {

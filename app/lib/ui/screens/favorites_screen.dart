@@ -6,16 +6,14 @@ import 'package:flutter/semantics.dart';
 
 import '../../app/app_scope.dart';
 import '../../data/favorites_store.dart';
-import '../../data/settings_store.dart';
 import '../../engine/recipe.dart';
 import '../../l10n/app_localizations.dart';
-import '../../platform/wallpaper_applier.dart';
 import '../labels.dart';
-import '../rotation_summary.dart';
 import '../theme/tokens.dart';
 import '../widgets/controls.dart';
 import '../widgets/dashed_border.dart';
 import '../widgets/icons.dart';
+import '../widgets/rotation_entry.dart';
 import '../widgets/thumbnail_tile.dart';
 import 'detail_screen.dart';
 import 'rotation_screen.dart';
@@ -27,53 +25,22 @@ class FavoritesScreen extends StatefulWidget {
   State<FavoritesScreen> createState() => _FavoritesScreenState();
 }
 
-class _FavoritesScreenState extends State<FavoritesScreen>
-    with WidgetsBindingObserver {
+class _FavoritesScreenState extends State<FavoritesScreen> {
   final _scroll = ScrollController();
   final _recipes = <String, Recipe>{};
   var _editing = false;
   var _dragging = false;
 
   ScaffoldMessengerState? _messenger;
-  RotationWallpaperState? _wallpaperState;
-  var _showingRotation = false;
-  var _wallpaperRequest = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _messenger = ScaffoldMessenger.maybeOf(context);
-    final showing =
-        AppScope.of(context).showRotationSettings &&
-        (ModalRoute.isCurrentOf(context) ?? true);
-    if (showing && !_showingRotation) unawaited(_checkWallpaper());
-    _showingRotation = showing;
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _showingRotation) {
-      unawaited(_checkWallpaper());
-    }
-  }
-
-  Future<void> _checkWallpaper() async {
-    final request = ++_wallpaperRequest;
-    final state = await getRotationWallpaperState();
-    if (mounted && request == _wallpaperRequest && state != _wallpaperState) {
-      setState(() => _wallpaperState = state);
-    }
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _dismissUndo();
     _scroll.dispose();
     super.dispose();
@@ -228,14 +195,13 @@ class _FavoritesScreenState extends State<FavoritesScreen>
       PScreenHeader(title: l10n.favoritesTitle),
       if (services.showRotationSettings) ...[
         const SizedBox(height: 14),
-        _RotationRow(
-          settings: services.settings.value,
+        RotationEntry(
           favorites: items.map(_recipeOf),
-          wallpaperState: _wallpaperState,
           onTap: () {
             _dismissUndo();
-            Navigator.of(context)
-                .push(fadeRoute((_) => const RotationScreen()));
+            Navigator.of(
+              context,
+            ).push(fadeRoute((_) => const RotationScreen()));
           },
         ),
       ],
@@ -609,77 +575,6 @@ class _EmptyState extends StatelessWidget {
           child: PButton(label: l10n.goToGallery, onPressed: onBrowse),
         ),
       ],
-    );
-  }
-}
-
-class _RotationRow extends StatelessWidget {
-  const _RotationRow({
-    required this.settings,
-    required this.favorites,
-    required this.wallpaperState,
-    required this.onTap,
-  });
-
-  final AppSettings settings;
-  final Iterable<Recipe> favorites;
-  final RotationWallpaperState? wallpaperState;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppL10n.of(context);
-    final t = PasteliaTokens.of(context);
-    int count() => rotationSummary(settings, favorites).count;
-    final mode = switch ((settings.rotationMode, wallpaperState)) {
-      (RotationMode.never, _) => l10n.rotationRowOff,
-      (_, RotationWallpaperState.none) => l10n.rotationStatePending,
-      (_, RotationWallpaperState.unknown) => l10n.rotationStateUnknown,
-      (_, null) => l10n.rotationStateChecking,
-      (RotationMode.daily, _) => l10n.rotationRowDaily(count()),
-      (RotationMode.onUnlock, _) => l10n.rotationRowOnUnlock(count()),
-    };
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(PasteliaRadius.card),
-      side: BorderSide(color: t.line),
-    );
-    return Semantics(
-      container: true,
-      button: true,
-      excludeSemantics: true,
-      label: '${l10n.rotationTitle}, $mode',
-      onTap: onTap,
-      child: Material(
-        color: t.surface,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                PIconTile(PIcons.repeat, size: 44),
-                const SizedBox(width: PasteliaSpace.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.rotationTitle,
-                        style: PasteliaText.rowStrong(t),
-                      ),
-                      Text(mode, style: PasteliaText.caption(t)),
-                    ],
-                  ),
-                ),
-                PIcon(PIcons.chevron, size: 18, color: t.inkSecondary),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

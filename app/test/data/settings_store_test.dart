@@ -24,6 +24,8 @@ void main() {
       expect(store.value.welcomeSeen, isFalse);
       expect(store.value.rotationMode, RotationMode.never);
       expect(store.value.rotationSource, RotationSource.favorites);
+      expect(store.value.rotationCount, 14);
+      expect(store.value.rotationHintSeen, isFalse);
       expect(store.value.lastApplied, isNull);
       expect(store.value.galleryPosition, (
         index: 0,
@@ -49,6 +51,8 @@ void main() {
             welcomeSeen: true,
             rotationMode: RotationMode.onUnlock,
             rotationSource: RotationSource.surprise,
+            rotationCount: 27,
+            rotationHintSeen: true,
             galleryPosition: position,
           ),
         ),
@@ -63,11 +67,33 @@ void main() {
       expect(reopened.value.welcomeSeen, isTrue);
       expect(reopened.value.rotationMode, RotationMode.onUnlock);
       expect(reopened.value.rotationSource, RotationSource.surprise);
+      expect(reopened.value.rotationCount, 27);
+      expect(reopened.value.rotationHintSeen, isTrue);
       expect(reopened.value.lastApplied?.target, WallpaperTarget.lock);
       expect(reopened.value.lastApplied?.recipe.toCode(), recipe.toCode());
       expect(reopened.value.galleryPosition, position);
     },
   );
+
+  test('rotation count clamps on update and when reopening settings', () async {
+    final file = File.fromUri(directory.uri.resolve('settings.json'));
+    var store = await SettingsStore.open(directory);
+    for (final (input, expected) in [(0, 5), (99, 50)]) {
+      await store.update((settings) => settings.copyWith(rotationCount: input));
+      expect(store.value.rotationCount, expected);
+      final saved =
+          jsonDecode(await file.readAsString()) as Map<String, Object?>;
+      expect(saved['rotationCount'], expected);
+      store.dispose();
+
+      saved['rotationCount'] = input;
+      await file.writeAsString(jsonEncode(saved));
+      store = await SettingsStore.open(directory);
+      expect(store.recoveredFromCorruption, isFalse);
+      expect(store.value.rotationCount, expected);
+    }
+    store.dispose();
+  });
 
   for (final legacy in ['selectedStyles', 'all']) {
     test(
@@ -111,6 +137,7 @@ void main() {
       initial.encode(initial.value.copyWith(theme: AppTheme.dark)),
     ) as Map<String, Object?>;
     oldSettings.remove('galleryPosition');
+    oldSettings.remove('rotationCount');
     oldSettings['systemColorsFollowWallpaper'] = true;
     initial.dispose();
     await file.writeAsString(jsonEncode(oldSettings));
@@ -119,6 +146,7 @@ void main() {
     addTearDown(reopened.dispose);
     expect(reopened.recoveredFromCorruption, isFalse);
     expect(reopened.value.theme, AppTheme.dark);
+    expect(reopened.value.rotationCount, 14);
     expect(reopened.value.galleryPosition, (
       index: 0,
       style: null,

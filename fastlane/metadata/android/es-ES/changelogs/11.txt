@@ -1,0 +1,1 @@
+Rotación: elige cuántos fondos se generan (de 5 a 50), genera una tanda nueva cuando quieras y mira el progreso. Ahora también está en Ajustes.

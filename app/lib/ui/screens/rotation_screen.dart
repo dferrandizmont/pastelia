@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import '../../app/app_scope.dart';
 import '../../data/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/wallpaper_applier.dart';
+import '../../rotation/rotation_controller.dart';
 import '../labels.dart';
 import '../rotation_summary.dart';
 import '../theme/tokens.dart';
@@ -38,6 +40,18 @@ class _RotationScreenState extends State<RotationScreen>
   /// `null` until Android has answered.
   RotationWallpaperState? _wallpaperState;
 
+  final _scroll = ScrollController();
+  SettingsStore? _store;
+
+  /// The count of the slider while it moves, until it is saved. Saving on
+  /// every step would restart the rendering of the backgrounds each time.
+  int? _draftCount;
+  var _adjusting = false;
+  Timer? _countTimer;
+
+  /// A regeneration was asked for and has not ended yet.
+  var _regenerating = false;
+
   @override
   void initState() {
     super.initState();
@@ -46,8 +60,19 @@ class _RotationScreenState extends State<RotationScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _store = AppScope.of(context).settings;
+  }
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    // A step made with the keyboard or a screen reader is not lost if the
+    // screen closes before the pause that saves it.
+    if (_countTimer?.isActive ?? false) _commitCount();
+    _countTimer?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -85,6 +110,78 @@ class _RotationScreenState extends State<RotationScreen>
     }
   }
 
+  void _countChanged(double value) {
+    setState(() => _draftCount = value.round());
+    // Dragging saves when the finger lifts. A step with the keyboard or a
+    // screen reader has no end event, so it saves after a short pause.
+    if (!_adjusting) {
+      _countTimer?.cancel();
+      _countTimer = Timer(const Duration(milliseconds: 600), _commitCount);
+    }
+  }
+
+  void _countStarted(double _) {
+    _adjusting = true;
+    _countTimer?.cancel();
+  }
+
+  void _countEnded(double _) {
+    _adjusting = false;
+    _commitCount();
+  }
+
+  Future<void> _commitCount() async {
+    _countTimer?.cancel();
+    final count = _draftCount;
+    final store = _store;
+    if (count == null || store == null) return;
+    if (count == store.value.rotationCount) {
+      if (mounted) setState(() => _draftCount = null);
+      return;
+    }
+    if (mounted) {
+      await _save(context, (s) => s.copyWith(rotationCount: count));
+    } else {
+      // The screen is gone: save without a message to show.
+      unawaited(
+        store
+            .update((s) => s.copyWith(rotationCount: count))
+            .then<void>((_) {}, onError: (Object _) {}),
+      );
+      return;
+    }
+    // Stored, or refused by a read-only store: the slider follows the store.
+    if (mounted && _draftCount == count) setState(() => _draftCount = null);
+  }
+
+  Future<void> _regenerate() async {
+    final rotation = AppScope.of(context).rotation;
+    if (rotation == null || _regenerating) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _RegenerateDialog(),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _regenerating = true);
+    // The progress shows at the top, where the person was not looking.
+    if (_scroll.hasClients) {
+      unawaited(
+        _scroll.animateTo(
+          0,
+          duration: shortDuration(context, 300),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
+    try {
+      await rotation.regenerate();
+    } on Object {
+      // The controller logs its own failures.
+    } finally {
+      if (mounted) setState(() => _regenerating = false);
+    }
+  }
+
   Future<void> _openPicker(BuildContext context) async {
     final services = AppScope.of(context);
     if (services.rotation?.firstQueuePublished.value != true ||
@@ -115,11 +212,19 @@ class _RotationScreenState extends State<RotationScreen>
       settings,
       services.favorites.value.map((favorite) => favorite.recipe),
     );
+    final rotation = services.rotation;
+    final shownCount = _draftCount ?? settings.rotationCount;
+    // The count only matters where the backgrounds are new: Surprise, or
+    // Favorites while there are none to rotate.
+    final usesCount =
+        summary.origin == RotationOrigin.surprise ||
+        summary.origin == RotationOrigin.surpriseNoFavorites;
     final media = MediaQuery.of(context);
     final top = math.max(media.padding.top, 20.0) + 8;
     return PStatusScrim(
       child: Scaffold(
         body: SingleChildScrollView(
+          controller: _scroll,
           padding: EdgeInsets.fromLTRB(
             PasteliaSpace.lg,
             top,
@@ -138,6 +243,7 @@ class _RotationScreenState extends State<RotationScreen>
                 preparing:
                     services.rotation != null &&
                     services.rotation!.firstQueuePublished.value != true,
+                progress: rotation?.progress,
                 onOpenPicker:
                     services.rotation?.firstQueuePublished.value == true
                     ? () => _openPicker(context)
@@ -194,7 +300,7 @@ class _RotationScreenState extends State<RotationScreen>
                   PRadioRow(
                     label: l10n.rotationSourceSurprise,
                     description:
-                        '${l10n.rotationSourceSurpriseDesc}\n'
+                        '${l10n.rotationSourceSurpriseDesc(shownCount)}\n'
                         '${_filtersNow(l10n, settings.galleryPosition)}',
                     selected:
                         settings.rotationSource == RotationSource.surprise,
@@ -204,8 +310,41 @@ class _RotationScreenState extends State<RotationScreen>
                           s.copyWith(rotationSource: RotationSource.surprise),
                     ),
                   ),
+                  if (usesCount)
+                    _CountRow(
+                      count: shownCount,
+                      selected:
+                          settings.rotationSource == RotationSource.surprise,
+                      noFavorites:
+                          summary.origin ==
+                              RotationOrigin.surpriseNoFavorites &&
+                          settings.rotationSource == RotationSource.favorites,
+                      onChangeStart: _countStarted,
+                      onChanged: _countChanged,
+                      onChangeEnd: _countEnded,
+                    ),
                 ],
               ),
+              if (rotation != null) ...[
+                const SizedBox(height: 14),
+                PCardGroup(
+                  title: l10n.rotationGenerateTitle,
+                  children: [
+                    ValueListenableBuilder<RotationProgress>(
+                      valueListenable: rotation.progress,
+                      builder: (context, progress, _) {
+                        final busy = _regenerating || progress.isGenerating;
+                        final on = settings.rotationMode != RotationMode.never;
+                        return _GenerateRow(
+                          busy: busy,
+                          rotationOn: on,
+                          onPressed: on && !busy ? _regenerate : null,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -232,6 +371,7 @@ class _IntroCard extends StatelessWidget {
     required this.wallpaperState,
     required this.summary,
     required this.preparing,
+    required this.progress,
     required this.onOpenPicker,
   });
 
@@ -244,6 +384,9 @@ class _IntroCard extends StatelessWidget {
   /// cannot open. The button says so, with a quiet spinner, instead of just
   /// looking disabled.
   final bool preparing;
+
+  /// The rendering of the backgrounds, when the app can render them.
+  final ValueListenable<RotationProgress>? progress;
   final VoidCallback? onOpenPicker;
 
   @override
@@ -313,8 +456,260 @@ class _IntroCard extends StatelessWidget {
             wallpaperState: wallpaperState,
             summary: summary,
           ),
+          if (progress case final progress?)
+            ValueListenableBuilder<RotationProgress>(
+              valueListenable: progress,
+              builder: (context, value, _) => AnimatedSize(
+                duration: shortDuration(context, 200),
+                alignment: Alignment.topCenter,
+                child: value.isGenerating
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Divider(height: 1, thickness: 1, color: t.line),
+                          _ProgressRow(progress: value),
+                        ],
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+            ),
         ],
       ),
+    );
+  }
+}
+
+/// «N of M» backgrounds made so far, with a bar. It shows while a batch is
+/// rendering: the first one, a new count or a regeneration.
+class _ProgressRow extends StatelessWidget {
+  const _ProgressRow({required this.progress});
+
+  final RotationProgress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final t = PasteliaTokens.of(context);
+    final known = progress.total > 0;
+    final count = known
+        ? l10n.rotationProgressCount(progress.done, progress.total)
+        : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: PasteliaSpace.md,
+        vertical: PasteliaSpace.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                // Announced once, when the bar appears. The count is not live:
+                // it would be read out again for every background.
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.rotationProgressTitle,
+                    style: PasteliaText.rowStrong(t),
+                  ),
+                ),
+              ),
+              if (count != null) ...[
+                const SizedBox(width: PasteliaSpace.sm),
+                Text(
+                  count,
+                  style: PasteliaText.style(
+                    14,
+                    22,
+                    600,
+                    t.inkSecondary,
+                    tabularFigures: true,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: PasteliaSpace.xs),
+          ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(PasteliaRadius.thumb),
+              child: LinearProgressIndicator(
+                value: known ? progress.done / progress.total : null,
+                minHeight: 6,
+                color: t.ink,
+                backgroundColor: t.track,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How many new backgrounds to make, under the Surprise option it belongs to.
+class _CountRow extends StatelessWidget {
+  const _CountRow({
+    required this.count,
+    required this.selected,
+    required this.noFavorites,
+    required this.onChangeStart,
+    required this.onChanged,
+    required this.onChangeEnd,
+  });
+
+  final int count;
+
+  /// Surprise is the chosen source, so the row shares its fill.
+  final bool selected;
+
+  /// Favorites is chosen but empty: the count still applies, and it says so.
+  final bool noFavorites;
+  final ValueChanged<double> onChangeStart;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double> onChangeEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final t = PasteliaTokens.of(context);
+    return Container(
+      color: selected ? t.selectedFill : null,
+      padding: const EdgeInsets.fromLTRB(
+        PasteliaSpace.md,
+        PasteliaSpace.sm,
+        PasteliaSpace.md,
+        PasteliaSpace.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.rotationCountTitle,
+                    style: PasteliaText.style(16, 22, 500, t.ink),
+                  ),
+                ),
+                const SizedBox(width: PasteliaSpace.sm),
+                Text(
+                  '$count',
+                  style: PasteliaText.style(
+                    16,
+                    22,
+                    700,
+                    t.ink,
+                    tabularFigures: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Semantics(
+            label: l10n.rotationCountTitle,
+            child: SliderTheme(
+              // The track starts under the text above it, not 22 px inside.
+              data: SliderTheme.of(context).copyWith(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 14,
+                ),
+              ),
+              child: Slider(
+                value: count.toDouble(),
+                min: minRotationCount.toDouble(),
+                max: maxRotationCount.toDouble(),
+                divisions: maxRotationCount - minRotationCount,
+                onChangeStart: onChangeStart,
+                onChanged: onChanged,
+                onChangeEnd: onChangeEnd,
+                semanticFormatterCallback: (value) =>
+                    l10n.rotationCountValue(value.round()),
+              ),
+            ),
+          ),
+          Text(
+            [
+              if (noFavorites) l10n.rotationCountNoFavoritesNote,
+              l10n.rotationCountHint,
+            ].join(' '),
+            style: PasteliaText.caption(t),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «Generar fondos nuevos», with what it does and why it may be off.
+class _GenerateRow extends StatelessWidget {
+  const _GenerateRow({
+    required this.busy,
+    required this.rotationOn,
+    required this.onPressed,
+  });
+
+  final bool busy;
+  final bool rotationOn;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final t = PasteliaTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(PasteliaSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.rotationGenerateDesc, style: PasteliaText.caption(t)),
+          const SizedBox(height: PasteliaSpace.sm),
+          PButton(
+            primary: false,
+            height: 48,
+            icon: PIcons.refresh,
+            busy: busy,
+            label: l10n.rotationGenerate,
+            onPressed: onPressed,
+          ),
+          if (!rotationOn) ...[
+            const SizedBox(height: PasteliaSpace.xs),
+            Text(
+              l10n.rotationGenerateNeedsRotation,
+              style: PasteliaText.caption(t),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks before the backgrounds made so far are thrown away.
+class _RegenerateDialog extends StatelessWidget {
+  const _RegenerateDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    return AlertDialog(
+      title: Text(l10n.rotationGenerateConfirmTitle),
+      content: Text(l10n.rotationGenerateConfirmBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.rotationGenerateConfirm),
+        ),
+      ],
     );
   }
 }

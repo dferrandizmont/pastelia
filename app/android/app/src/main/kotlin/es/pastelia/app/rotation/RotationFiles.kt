@@ -10,13 +10,23 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-internal data class QueueEntry(val file: String, val recipe: String, val sha256: String)
+internal data class QueueEntry(
+    val file: String,
+    val recipe: String,
+    val sha256: String,
+    val legacyFile: String?,
+) {
+    fun matches(frame: SavedFrame?) = frame != null &&
+        (file == frame.file || if (frame.recipe != null) recipe == frame.recipe else legacyFile == frame.file)
+}
 
 internal data class QueueManifest(val entries: List<QueueEntry> = emptyList(), val revision: Int = 0) {
+    fun positionOf(frame: SavedFrame?) = entries.indexOfFirst { it.matches(frame) }
+
     // Surprise refills can replace every entry while the current wallpaper is
     // still valid. Only an explicit prune changes the revision.
     fun invalidates(frame: SavedFrame) =
-        frame.queueRevision != revision && entries.none { it.file == frame.file }
+        frame.queueRevision != revision && positionOf(frame) == -1
 }
 
 internal data class SavedFrame(
@@ -25,6 +35,7 @@ internal data class SavedFrame(
     val file: String,
     val dailyDate: String?,
     val queueRevision: Int,
+    val recipe: String?,
 )
 
 internal enum class UnlockPhase { WAITING, LOCKED, PRESENT }
@@ -65,7 +76,7 @@ internal class RotationFiles(filesDir: File) {
     fun readQueue(): QueueManifest = try {
         val json = JSONObject(File(queue, "manifest.json").readText())
         val entries = json.getJSONArray("entries")
-        require(entries.length() <= 30)
+        require(entries.length() <= 50)
         QueueManifest(parseEntries(entries), json.optInt("queueRevision"))
     } catch (_: FileNotFoundException) {
         QueueManifest()
@@ -81,7 +92,10 @@ internal class RotationFiles(filesDir: File) {
         val digest = item.getString("sha256")
         require(file.endsWith(".png") && digestPattern.matches(file.removeSuffix(".png")))
         require(recipe.isNotBlank() && digestPattern.matches(digest))
-        QueueEntry(file, recipe, digest)
+        val legacyFile = item.optString("legacyFile").takeIf {
+            it.endsWith(".png") && digestPattern.matches(it.removeSuffix(".png"))
+        }
+        QueueEntry(file, recipe, digest, legacyFile)
     }
 
     fun queuedPng(entry: QueueEntry) = File(queue, entry.file)
@@ -99,6 +113,7 @@ internal class RotationFiles(filesDir: File) {
                 json.getString("file"),
                 json.optString("dailyDate").ifEmpty { null },
                 json.optInt("queueRevision"),
+                json.optString("recipe").ifEmpty { null },
             )
         } else null
         val pending = json.optJSONArray("pendingUnlockIds")
@@ -157,6 +172,7 @@ internal class RotationFiles(filesDir: File) {
                 .put("file", it.file)
                 .put("dailyDate", it.dailyDate)
                 .put("queueRevision", it.queueRevision)
+                .put("recipe", it.recipe)
         }
         val bytes = json.toString().toByteArray()
         val staged = File(directory, "frame.json.new")

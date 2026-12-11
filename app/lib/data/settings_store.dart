@@ -14,6 +14,10 @@ enum RotationMode { never, daily, onUnlock }
 
 enum RotationSource { favorites, surprise }
 
+const minRotationCount = 5;
+const maxRotationCount = 50;
+const defaultRotationCount = 14;
+
 typedef LastApplied = ({Recipe recipe, WallpaperTarget target});
 typedef GalleryPosition = ({
   int index,
@@ -29,15 +33,21 @@ final class AppSettings {
     this.welcomeSeen = false,
     this.rotationMode = RotationMode.never,
     this.rotationSource = RotationSource.favorites,
+    int rotationCount = defaultRotationCount,
+    this.rotationHintSeen = false,
     this.lastApplied,
     this.galleryPosition = (index: 0, style: null, family: null, code: null),
-  });
+  }) : rotationCount = rotationCount.clamp(minRotationCount, maxRotationCount);
 
   final AppTheme theme;
   final AppLanguage language;
   final bool welcomeSeen;
   final RotationMode rotationMode;
   final RotationSource rotationSource;
+  final int rotationCount;
+
+  /// The «rotate your favorites» hint after the first favorite was shown.
+  final bool rotationHintSeen;
   final LastApplied? lastApplied;
   final GalleryPosition galleryPosition;
 
@@ -47,6 +57,8 @@ final class AppSettings {
     bool? welcomeSeen,
     RotationMode? rotationMode,
     RotationSource? rotationSource,
+    int? rotationCount,
+    bool? rotationHintSeen,
     LastApplied? lastApplied,
     GalleryPosition? galleryPosition,
   }) => AppSettings(
@@ -55,6 +67,8 @@ final class AppSettings {
     welcomeSeen: welcomeSeen ?? this.welcomeSeen,
     rotationMode: rotationMode ?? this.rotationMode,
     rotationSource: rotationSource ?? this.rotationSource,
+    rotationCount: rotationCount ?? this.rotationCount,
+    rotationHintSeen: rotationHintSeen ?? this.rotationHintSeen,
     lastApplied: lastApplied ?? this.lastApplied,
     galleryPosition: galleryPosition ?? this.galleryPosition,
   );
@@ -90,6 +104,8 @@ final class SettingsStore extends VersionedStore<AppSettings> {
     'welcomeSeen': settings.welcomeSeen,
     'rotationMode': settings.rotationMode.name,
     'rotationSource': settings.rotationSource.name,
+    'rotationCount': settings.rotationCount,
+    'rotationHintSeen': settings.rotationHintSeen,
     'galleryPosition': {
       'index': settings.galleryPosition.index,
       'style': settings.galleryPosition.style,
@@ -123,6 +139,11 @@ final class SettingsStore extends VersionedStore<AppSettings> {
         'surprise' || 'selectedStyles' || 'all' => RotationSource.surprise,
         final source => _readEnum(RotationSource.values, source),
       },
+      rotationCount: switch (json['rotationCount']) {
+        final int count => count,
+        _ => defaultRotationCount,
+      },
+      rotationHintSeen: json['rotationHintSeen'] == true,
       galleryPosition: _readGalleryPosition(json['galleryPosition']),
       lastApplied: applied == null
           ? null

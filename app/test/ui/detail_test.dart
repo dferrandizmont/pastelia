@@ -33,6 +33,8 @@ Future<Harness> openDetail(
   Iterable<Recipe> favorites = const [],
   List<registry.Style>? styles,
   Future<ReviewService> Function(Directory)? openReview,
+  bool showRotationSettings = false,
+  AppSettings Function(AppSettings)? settings,
 }) async {
   usePhone(tester);
   final harness = await openHarness(
@@ -40,6 +42,8 @@ Future<Harness> openDetail(
     applier: applier,
     favorites: favorites,
     openReview: openReview,
+    showRotationSettings: showRotationSettings,
+    settings: settings,
   );
   await tester.pumpWidget(
     TestApp(
@@ -220,10 +224,7 @@ void main() {
         await tester.tap(find.bySemanticsLabel('Your colors'));
         await tester.pumpAndSettle();
         expect(find.byType(ColorsScreen), findsOneWidget);
-        expect(
-          find.byType(DetailScreen, skipOffstage: false),
-          findsOneWidget,
-        );
+        expect(find.byType(DetailScreen, skipOffstage: false), findsOneWidget);
         await settleIo(tester);
 
         delay.complete();
@@ -307,6 +308,139 @@ void main() {
       );
       expect(node.flagsCollection.isEnabled, ui.Tristate.isFalse);
       semantics.dispose();
+    });
+
+    group('the rotation hint after the first favorite', () {
+      const hint = 'You can rotate your favorites as your wallpaper';
+
+      /// Saves the favorite, then lets the hint, if there is one, appear.
+      Future<void> favorite(
+        WidgetTester tester,
+        Harness harness, {
+        bool hint = true,
+      }) async {
+        final favorites = harness.services.favorites;
+        final count = favorites.value.length;
+        await tester.tap(find.bySemanticsLabel('Add to favorites'));
+        await settleIo(tester, until: () => favorites.value.length > count);
+        await settleIo(
+          tester,
+          until: hint
+              ? () => harness.services.settings.value.rotationHintSeen
+              : () => true,
+        );
+      }
+
+      testWidgets('shows once, with an action, and closes by itself', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        final harness = await openDetail(
+          tester,
+          Recipe(seed: 12),
+          showRotationSettings: true,
+        );
+        await favorite(tester, harness);
+        expect(find.text(hint), findsOneWidget);
+        expect(find.text('Set up'), findsOneWidget);
+        expect(harness.services.settings.value.rotationHintSeen, isTrue);
+        final bar = tester.widget<SnackBar>(find.byType(SnackBar));
+        expect(bar.persist, isFalse);
+        expect(bar.duration, const Duration(seconds: 10));
+
+        // It leaves on its own, even though it has an action.
+        await tester.pump(const Duration(seconds: 11));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text(hint), findsNothing);
+
+        // Not again: not for the next favorite, nor after removing the first.
+        await tester.tap(find.bySemanticsLabel('Remove from favorites'));
+        await settleIo(
+          tester,
+          until: () => harness.services.favorites.value.isEmpty,
+        );
+        await favorite(tester, harness, hint: false);
+        expect(find.text(hint), findsNothing);
+        semantics.dispose();
+      });
+
+      testWidgets('its action opens rotation after nine seconds', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final harness = await openDetail(
+          tester,
+          Recipe(seed: 12),
+          showRotationSettings: true,
+        );
+        await favorite(tester, harness);
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 9));
+        final action = find.text('Set up').hitTestable();
+        expect(action, findsOneWidget);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(find.text('A wallpaper that changes by itself'), findsOneWidget);
+        semantics.dispose();
+      });
+
+      testWidgets('is in Spanish too', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final harness = await openDetail(
+          tester,
+          Recipe(seed: 12),
+          showRotationSettings: true,
+          settings: (s) => s.copyWith(language: AppLanguage.es),
+        );
+        await tester.tap(find.bySemanticsLabel('Añadir a favoritos'));
+        await settleIo(
+          tester,
+          until: () => harness.services.settings.value.rotationHintSeen,
+        );
+        expect(
+          find.text('Puedes rotar tus favoritos como fondo'),
+          findsOneWidget,
+        );
+        expect(find.text('Configurar'), findsOneWidget);
+        semantics.dispose();
+      });
+
+      testWidgets('stays quiet when the rotation is already on', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        final harness = await openDetail(
+          tester,
+          Recipe(seed: 12),
+          showRotationSettings: true,
+          settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        );
+        await favorite(tester, harness, hint: false);
+        expect(find.text(hint), findsNothing);
+        expect(harness.services.settings.value.rotationHintSeen, isFalse);
+        semantics.dispose();
+      });
+
+      testWidgets(
+        'stays quiet for a second favorite and where there is no rotation',
+        (tester) async {
+          final semantics = tester.ensureSemantics();
+          final harness = await openDetail(
+            tester,
+            Recipe(seed: 12),
+            showRotationSettings: true,
+            favorites: [Recipe(seed: 3)],
+          );
+          await favorite(tester, harness, hint: false);
+          expect(find.text(hint), findsNothing);
+          semantics.dispose();
+
+          final ios = await openDetail(tester, Recipe(seed: 12));
+          final other = tester.ensureSemantics();
+          await favorite(tester, ios, hint: false);
+          expect(find.text(hint), findsNothing);
+          expect(ios.services.settings.value.rotationHintSeen, isFalse);
+          other.dispose();
+        },
+      );
     });
 
     testWidgets('the heart adds and removes the favorite', (tester) async {

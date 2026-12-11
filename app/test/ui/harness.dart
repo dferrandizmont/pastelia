@@ -141,6 +141,7 @@ Future<Harness> openHarness(
   Future<ReviewService> Function(Directory)? openReview,
   ReviewService? review,
   RotationPngRenderer? rotationRenderer,
+  bool showRotationSettings = false,
 }) async {
   late Directory directory;
   late SettingsStore settingsStore;
@@ -151,8 +152,9 @@ Future<Harness> openHarness(
     directory = await Directory.systemTemp.createTemp('pastelia-ui-');
     review ??= await openReview?.call(directory);
     if (corruptFavorites != null) {
-      await File.fromUri(directory.uri.resolve('favorites.json'))
-          .writeAsString(corruptFavorites);
+      await File.fromUri(
+        directory.uri.resolve('favorites.json'),
+      ).writeAsString(corruptFavorites);
     }
     if (readOnly) {
       final error = StateError('read-only for the test');
@@ -192,6 +194,7 @@ Future<Harness> openHarness(
       wallpaperApplier: applier ?? FakeWallpaperApplier(),
       review: review,
       photoColors: photoSource,
+      showRotationSettings: showRotationSettings,
       rotation: rotationRenderer == null
           ? null
           : RotationController(

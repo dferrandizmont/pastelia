@@ -17,7 +17,9 @@ import '../config.dart';
 import '../theme/tokens.dart';
 import '../widgets/controls.dart';
 import '../widgets/icons.dart';
+import '../widgets/rotation_entry.dart';
 import 'detail_screen.dart';
+import 'rotation_screen.dart';
 
 /// Opens a link outside the app. Replaced in tests.
 Future<bool> Function(Uri uri) openExternalLink = (uri) =>
@@ -274,6 +276,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 PStatusLine(message: l10n.storageReadOnly, isError: true),
               ],
               const SizedBox(height: PasteliaSpace.lg),
+              // Android only: iOS has no animated wallpaper to rotate.
+              if (services.showRotationSettings) ...[
+                RotationEntry(
+                  favorites: services.favorites.value.map(
+                    (favorite) => favorite.recipe,
+                  ),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(fadeRoute((_) => const RotationScreen())),
+                ),
+                const SizedBox(height: PasteliaSpace.md),
+              ],
               PCard(
                 bordered: true,
                 child: Column(
@@ -298,9 +312,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _Row(
                       title: l10n.settingsLanguage,
                       trailing: _languageName(l10n, settings.language),
-                      onTap: () =>
-                          Navigator.of(context)
-                              .push(fadeRoute((_) => const _LanguageScreen())),
+                      onTap: () => Navigator.of(
+                        context,
+                      ).push(fadeRoute((_) => const _LanguageScreen())),
                     ),
                   ],
                 ),

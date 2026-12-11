@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.2.1 · 2026-12-11
+
+- Rotación: elige cuántos fondos se generan (de 5 a 50) y genera una tanda nueva cuando te canses de los actuales.
+- Una barra muestra cuántos fondos lleva y cuántos faltan mientras se generan.
+- La rotación también está en Ajustes, y al guardar tu primer favorito la app te avisa de que puedes rotarlos.
+
 ## 1.2.0 · 2026-12-10
 
 - En Android, activa desde Favoritos un fondo animado que cambia al desbloquear o cada día, con tus favoritos o con Sorpresa.

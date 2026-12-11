@@ -58,7 +58,11 @@ void main() {
     String? style,
     ColorFamily? family,
     int width = 1080,
+    int count = defaultRotationCount,
     bool Function()? cancelled,
+    Object? regeneration,
+    bool Function()? retainInterruptedRenders,
+    void Function(int done, int total)? onProgress,
   }) => generator.rebuild(
     source: source,
     favorites: favorites,
@@ -66,7 +70,11 @@ void main() {
     family: family,
     width: width,
     height: 2400,
+    count: count,
     cancelled: cancelled ?? () => false,
+    regeneration: regeneration,
+    retainInterruptedRenders: retainInterruptedRenders,
+    onProgress: onProgress,
   );
 
   setUp(() async {
@@ -232,7 +240,7 @@ void main() {
   });
 
   test(
-    'surprise advances across reopenings and switches to favorites',
+    'surprise continues from the cursor after switching back from favorites',
     () async {
       await rebuild([first], source: RotationSource.surprise);
       final initial = codes(await entries());
@@ -245,6 +253,580 @@ void main() {
       ]);
       expect(initial.toSet().intersection(next.toSet()), isEmpty);
       expect((await readManifest())['nextCatalogIndex'], 28);
+    },
+  );
+
+  for (final (source, hasFavorites, effectiveSource) in [
+    (RotationSource.surprise, true, RotationSource.surprise),
+    (RotationSource.favorites, false, RotationSource.surprise),
+    (RotationSource.favorites, true, RotationSource.favorites),
+  ]) {
+    test(
+      'resume keeps a full ${effectiveSource.name} queue '
+      'with ${source.name} selected and ${hasFavorites ? 'a favorite' : 'no favorites'}',
+      () async {
+        final settings = await SettingsStore.open(files);
+        final favorites = await FavoritesStore.open(files);
+        addTearDown(settings.dispose);
+        addTearDown(favorites.dispose);
+        if (hasFavorites) await favorites.add(first);
+        await settings.update(
+          (value) => value.copyWith(
+            rotationMode: RotationMode.onUnlock,
+            rotationSource: source,
+            rotationCount: 5,
+            galleryPosition: (
+              index: 0,
+              style: 'seda',
+              family: ColorFamily.lilac,
+              code: null,
+            ),
+          ),
+        );
+        final controller = RotationController(
+          catalog,
+          settings,
+          favorites,
+          supportDirectory: () async => files,
+          createQueue: (_, _) => generator,
+        );
+        addTearDown(controller.dispose);
+        controller.setForeground(true);
+        await controller.pending;
+        final original = await readManifest();
+        final count = effectiveSource == RotationSource.surprise ? 5 : 3;
+        expect(original['source'], effectiveSource.name);
+        expect(original['entries'], hasLength(count));
+        expect(rendered, hasLength(count));
+
+        controller.setForeground(false);
+        final frame = File.fromUri(queue.uri.resolve('../frame.json'));
+        final current = (await entries())[1];
+        final frameState = jsonEncode({
+          'slot': 0,
+          'position': 1,
+          'file': current['file'],
+          'recipe': current['recipe'],
+          'queueRevision': original['queueRevision'],
+        });
+        await frame.writeAsString(frameState);
+        rendered.clear();
+        final progress = <RotationProgress>[];
+        controller.progress.addListener(
+          () => progress.add(controller.progress.value),
+        );
+
+        controller.setForeground(true);
+        await controller.pending;
+
+        expect(rendered, isEmpty);
+        expect(progress, isEmpty);
+        expect(await readManifest(), original);
+        expect(await frame.readAsString(), frameState);
+      },
+    );
+  }
+
+  test(
+    'selecting Surprise replaces the fallback batch with no favorites',
+    () async {
+      await rebuild([], count: 5);
+      final fallback = await readManifest();
+      expect(fallback['source'], RotationSource.surprise.name);
+      expect(fallback['nextCatalogIndex'], 5);
+      rendered.clear();
+
+      generator = RotationQueue(files, catalog, render);
+      await rebuild([], source: RotationSource.surprise, count: 5);
+
+      final expected = [
+        for (var i = 5; i < 10; i++) catalog.recipeAt(i).toCode(),
+      ];
+      expect(codes(await entries()), expected);
+      expect(rendered.map((call) => call.$1), expected);
+      expect((await readManifest())['nextCatalogIndex'], 10);
+    },
+  );
+
+  test(
+    'count changes render only extra PNGs and trim without rendering',
+    () async {
+      final settings = await SettingsStore.open(files);
+      final favorites = await FavoritesStore.open(files);
+      addTearDown(settings.dispose);
+      addTearDown(favorites.dispose);
+      await settings.update(
+        (value) => value.copyWith(
+          rotationMode: RotationMode.daily,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+        ),
+      );
+      final controller = RotationController(
+        catalog,
+        settings,
+        favorites,
+        supportDirectory: () async => files,
+        createQueue: (_, _) => generator,
+      );
+      addTearDown(controller.dispose);
+      final progress = <RotationProgress>[];
+      controller.progress.addListener(
+        () => progress.add(controller.progress.value),
+      );
+
+      controller.setForeground(true);
+      await controller.pending;
+      final initial = await entries();
+      expect(initial, hasLength(5));
+      expect(progress, [
+        for (var i = 0; i <= 5; i++) (done: i, total: 5, isGenerating: true),
+        (done: 5, total: 5, isGenerating: false),
+      ]);
+
+      rendered.clear();
+      progress.clear();
+      await settings.update((value) => value.copyWith(rotationCount: 50));
+      await controller.pending;
+      final expanded = await entries();
+      expect(expanded, hasLength(50));
+      expect(rotationSummary(settings.value, []).count, 50);
+      expect(
+        rotationSummary(
+          settings.value.copyWith(rotationSource: RotationSource.favorites),
+          [],
+        ).count,
+        50,
+      );
+      expect(expanded.take(5), initial);
+      expect(rendered.map((call) => call.$1), codes(expanded).skip(5));
+      expect((await readManifest())['nextCatalogIndex'], 50);
+      expect(progress, [
+        for (var i = 0; i <= 45; i++) (done: i, total: 45, isGenerating: true),
+        (done: 45, total: 45, isGenerating: false),
+      ]);
+
+      rendered.clear();
+      progress.clear();
+      await settings.update((value) => value.copyWith(rotationCount: 6));
+      await controller.pending;
+      expect(await entries(), expanded.take(6));
+      expect(await queue.list().length, 7);
+      expect((await readManifest())['nextCatalogIndex'], 50);
+      expect(rendered, isEmpty);
+      expect(progress, isEmpty);
+
+      await settings.update((value) => value.copyWith(rotationCount: 7));
+      await controller.pending;
+      expect(codes(await entries()), [
+        ...codes(expanded).take(6),
+        catalog.recipeAt(50).toCode(),
+      ]);
+      expect(rendered, hasLength(1));
+    },
+  );
+
+  test('clearing a legacy Surprise filter refreshes the batch once', () async {
+    await rebuild([], source: RotationSource.surprise, style: 'seda');
+    final oldCodes = codes(await entries()).toSet();
+    final legacy = await readManifest()
+      ..remove('selectedSource')
+      ..remove('style')
+      ..remove('family');
+    await manifest.writeAsString(jsonEncode(legacy));
+    rendered.clear();
+
+    await rebuild([], source: RotationSource.surprise);
+
+    final refreshed = await readManifest();
+    final newCodes = codes(await entries());
+    expect(newCodes, hasLength(defaultRotationCount));
+    expect(newCodes.toSet().intersection(oldCodes), isEmpty);
+    expect(rendered.map((call) => call.$1), newCodes);
+    expect(
+      refreshed['nextCatalogIndex'],
+      greaterThan(legacy['nextCatalogIndex'] as int),
+    );
+
+    rendered.clear();
+    await rebuild([], source: RotationSource.surprise);
+    expect(rendered, isEmpty);
+    expect(await readManifest(), refreshed);
+  });
+
+  test(
+    'changing source and count keeps the old queue through a pause',
+    () async {
+      final settings = await SettingsStore.open(files);
+      final favorites = await FavoritesStore.open(files);
+      addTearDown(settings.dispose);
+      addTearDown(favorites.dispose);
+      for (final recipe in [first, second, third]) {
+        await favorites.add(recipe);
+      }
+      await settings.update(
+        (value) => value.copyWith(
+          rotationMode: RotationMode.onUnlock,
+          rotationCount: 5,
+        ),
+      );
+      final blocked = Completer<void>();
+      final resume = Completer<void>();
+      final firstSurprise = catalog.recipeAt(0).toCode();
+      final controller = RotationController(
+        catalog,
+        settings,
+        favorites,
+        supportDirectory: () async => files,
+        createQueue: (_, _) =>
+            RotationQueue(files, catalog, (recipe, width, height) async {
+              if (!blocked.isCompleted && recipe.toCode() == firstSurprise) {
+                blocked.complete();
+                await resume.future;
+              }
+              return render(recipe, width, height);
+            }),
+      );
+      addTearDown(controller.dispose);
+      controller.setForeground(true);
+      await controller.pending;
+      final original = await readManifest();
+      expect(original['source'], RotationSource.favorites.name);
+      expect(original['entries'], hasLength(3));
+
+      await settings.update(
+        (value) => value.copyWith(
+          rotationSource: RotationSource.surprise,
+          rotationCount: 8,
+        ),
+      );
+      final attempt = controller.pending;
+      try {
+        await Future.any([
+          blocked.future,
+          attempt.then((_) => throw StateError('Resize did not render')),
+        ]);
+        expect(await readManifest(), original);
+        expect(controller.firstQueuePublished.value, isTrue);
+        controller.setForeground(false);
+      } finally {
+        resume.complete();
+        await attempt;
+      }
+      expect(await readManifest(), original);
+      expect(await queue.list().length, 4);
+
+      controller.setForeground(true);
+      await controller.pending;
+      expect((await readManifest())['source'], RotationSource.surprise.name);
+      expect(await entries(), hasLength(8));
+      expect(controller.firstQueuePublished.value, isTrue);
+    },
+  );
+
+  test(
+    'regenerate keeps the live queue and resumes interrupted progress',
+    () async {
+      final settings = await SettingsStore.open(files);
+      final favorites = await FavoritesStore.open(files);
+      addTearDown(settings.dispose);
+      addTearDown(favorites.dispose);
+      await settings.update(
+        (value) => value.copyWith(
+          rotationMode: RotationMode.onUnlock,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+        ),
+      );
+      final blocked = Completer<void>();
+      final resume = Completer<void>();
+      final publications = <List<Object?>>[];
+      final controller = RotationController(
+        catalog,
+        settings,
+        favorites,
+        supportDirectory: () async => files,
+        createQueue: (files, catalog) => RotationQueue(
+          files,
+          catalog,
+          (recipe, width, height) async {
+            if (!blocked.isCompleted &&
+                recipe.toCode() == catalog.recipeAt(7).toCode()) {
+              blocked.complete();
+              await resume.future;
+            }
+            return render(recipe, width, height);
+          },
+          writeManifest: (destination, bytes, {required canPublish}) async {
+            final next = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+            publications.add(next['entries'] as List<Object?>);
+            return writeAtomically(destination, bytes, canPublish: canPublish);
+          },
+        ),
+      );
+      addTearDown(controller.dispose);
+      controller.setForeground(true);
+      await controller.pending;
+      final original = await manifest.readAsString();
+      final originalEntries = await entries();
+      final progress = <RotationProgress>[];
+      controller.progress.addListener(
+        () => progress.add(controller.progress.value),
+      );
+
+      rendered.clear();
+      final attempt = controller.regenerate();
+      try {
+        await Future.any([
+          blocked.future,
+          attempt.then((_) => throw StateError('Regeneration did not render')),
+        ]);
+        expect(await manifest.readAsString(), original);
+        expect(controller.firstQueuePublished.value, isTrue);
+        controller.setForeground(false);
+      } finally {
+        resume.complete();
+        await attempt;
+      }
+      expect(controller.progress.value, (
+        done: 2,
+        total: 5,
+        isGenerating: false,
+      ));
+      expect(await manifest.readAsString(), original);
+      for (final entry in originalEntries) {
+        expect(
+          File.fromUri(queue.uri.resolve(entry['file'] as String)).existsSync(),
+          isTrue,
+        );
+      }
+
+      controller.setForeground(true);
+      await controller.pending;
+      expect(progress, [
+        (done: 0, total: 5, isGenerating: true),
+        (done: 1, total: 5, isGenerating: true),
+        (done: 2, total: 5, isGenerating: true),
+        (done: 2, total: 5, isGenerating: false),
+        for (var i = 2; i <= 5; i++) (done: i, total: 5, isGenerating: true),
+        (done: 5, total: 5, isGenerating: false),
+      ]);
+      expect(codes(await entries()), [
+        for (var i = 5; i < 10; i++) catalog.recipeAt(i).toCode(),
+      ]);
+      expect((await readManifest())['nextCatalogIndex'], 10);
+      expect(
+        rendered.where((call) => call.$1 == catalog.recipeAt(5).toCode()),
+        hasLength(1),
+      );
+      expect(
+        rendered.where((call) => call.$1 == catalog.recipeAt(6).toCode()),
+        hasLength(1),
+      );
+      expect(publications.map((batch) => batch.length), [5, 5]);
+      for (final entry in originalEntries) {
+        expect(
+          File.fromUri(queue.uri.resolve(entry['file'] as String)).existsSync(),
+          isFalse,
+        );
+      }
+    },
+  );
+
+  test(
+    'regenerating Favorites rerenders originals and reseeds variants',
+    () async {
+      final settings = await SettingsStore.open(files);
+      final favorites = await FavoritesStore.open(files);
+      addTearDown(settings.dispose);
+      addTearDown(favorites.dispose);
+      await settings.update(
+        (value) =>
+            value.copyWith(rotationMode: RotationMode.daily, rotationCount: 50),
+      );
+      await favorites.add(first);
+      final controller = RotationController(
+        catalog,
+        settings,
+        favorites,
+        supportDirectory: () async => files,
+        createQueue: (_, _) => generator,
+      );
+      addTearDown(controller.dispose);
+      controller.setForeground(true);
+      await controller.pending;
+      final original = await entries();
+
+      rendered.clear();
+      await controller.regenerate();
+      final regenerated = await entries();
+      expect(regenerated, hasLength(3));
+      expect(codes(regenerated).first, first.toCode());
+      expect(regenerated.first['file'], isNot(original.first['file']));
+      expect(
+        codes(regenerated)
+            .skip(1)
+            .map(Recipe.fromCode)
+            .map((recipe) => recipe.seed),
+        everyElement(isNot(first.seed)),
+      );
+      expect(rendered.map((call) => call.$1), codes(regenerated));
+      expect(await queue.list().length, 4);
+
+      rendered.clear();
+      controller.setForeground(false);
+      controller.setForeground(true);
+      await controller.pending;
+      expect(await entries(), regenerated);
+      expect(rendered, isEmpty);
+      controller.setForeground(false);
+      await favorites.remove(first);
+      expect(await entries(), isEmpty);
+      expect((await readManifest())['surpriseExclusions'], codes(regenerated));
+      controller.setForeground(true);
+      await controller.pending;
+      expect(await entries(), hasLength(50));
+    },
+  );
+
+  test(
+    'regenerated Favorites retain the filenames used by legacy saved frames',
+    () async {
+      await rebuild([first, second, third]);
+      final original = await entries();
+      final originalFiles = {
+        for (final entry in original) entry['recipe']: entry['file'],
+      };
+
+      for (final order in [
+        [second, first, third],
+        [third, first, second],
+      ]) {
+        await rebuild(order, regeneration: Object());
+        final refreshed = await entries();
+        expect(codes(refreshed), order.map((recipe) => recipe.toCode()));
+        for (final entry in refreshed) {
+          expect(entry['legacyFile'], originalFiles[entry['recipe']]);
+          expect(entry['file'], isNot(entry['legacyFile']));
+          expect(
+            File.fromUri(queue.uri.resolve(entry['legacyFile'] as String))
+                .existsSync(),
+            isFalse,
+          );
+        }
+      }
+      expect(await queue.list().length, 4);
+    },
+  );
+
+  test(
+    'resuming a changed render plan removes only obsolete staged PNGs',
+    () async {
+      await rebuild([first, second, third]);
+      final original = await entries();
+      final publishedFiles = {
+        for (final entry in original) entry['file'] as String,
+      };
+      final added = Recipe(seed: 88, style: 'malla');
+      final regeneration = Object();
+
+      Future<Set<String>> interrupt(List<Recipe> recipes, int width) async {
+        var cancelled = false;
+        await rebuild(
+          recipes,
+          width: width,
+          regeneration: regeneration,
+          cancelled: () => cancelled,
+          retainInterruptedRenders: () => true,
+          onProgress: (done, _) {
+            if (done == 2) cancelled = true;
+          },
+        );
+        expect(await entries(), original);
+        final pngs = (await queue.list().toList())
+            .whereType<File>()
+            .map((file) => file.uri.pathSegments.last)
+            .where((name) => name.endsWith('.png'))
+            .toSet();
+        expect(pngs, containsAll(publishedFiles));
+        final staged = pngs.difference(publishedFiles);
+        expect(staged, hasLength(2));
+        return staged;
+      }
+
+      final firstAttempt = await interrupt([first, second, third], 1080);
+      rendered.clear();
+      final secondAttempt = await interrupt([third, first, added], 1080);
+      expect(secondAttempt.intersection(firstAttempt), hasLength(1));
+      expect(rendered, [(third.toCode(), 1080, 2400)]);
+
+      rendered.clear();
+      final thirdAttempt = await interrupt([third, first, added], 1440);
+      expect(thirdAttempt.intersection(secondAttempt), isEmpty);
+      expect(rendered, [
+        (third.toCode(), 1440, 2400),
+        (first.toCode(), 1440, 2400),
+      ]);
+    },
+  );
+
+  test(
+    'switching to Favorites during regeneration carries Surprise exclusions',
+    () async {
+      final settings = await SettingsStore.open(files);
+      final favorites = await FavoritesStore.open(files);
+      addTearDown(settings.dispose);
+      addTearDown(favorites.dispose);
+      await favorites.add(first);
+      final style = Catalog.styles[5];
+      await settings.update(
+        (value) => value.copyWith(
+          rotationMode: RotationMode.daily,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+          galleryPosition: (index: 0, style: style, family: null, code: null),
+        ),
+      );
+      final controller = RotationController(
+        catalog,
+        settings,
+        favorites,
+        supportDirectory: () async => files,
+        createQueue: (_, _) => generator,
+      );
+      addTearDown(controller.dispose);
+      controller.setForeground(true);
+      await controller.pending;
+      final surprise = await entries();
+      expect(surprise, hasLength(5));
+      final outgoing = codes(surprise);
+      expect(catalog.recipeAt(5).toCode(), outgoing.first);
+
+      controller.setForeground(false);
+      await controller.regenerate();
+      await settings.update(
+        (value) => value.copyWith(rotationSource: RotationSource.favorites),
+      );
+      await controller.pending;
+      expect(await entries(), surprise);
+
+      controller.setForeground(true);
+      await controller.pending;
+      expect((await readManifest())['source'], RotationSource.favorites.name);
+      expect((await readManifest())['surpriseExclusions'], outgoing);
+      expect(codes(await entries()).first, first.toCode());
+
+      await settings.update(
+        (value) => value.copyWith(
+          rotationSource: RotationSource.surprise,
+          galleryPosition: (index: 0, style: null, family: null, code: null),
+        ),
+      );
+      await controller.pending;
+      final replacement = codes(await entries());
+      expect(replacement, hasLength(5));
+      expect(replacement.first, catalog.recipeAt(6).toCode());
+      expect(replacement.toSet().intersection(outgoing.toSet()), isEmpty);
     },
   );
 
@@ -344,6 +926,7 @@ void main() {
       await rebuild(
         [],
         source: RotationSource.surprise,
+        regeneration: Object(),
         cancelled: () {
           final pending = stagedManifest();
           if (pending == null) return false;
@@ -427,6 +1010,49 @@ void main() {
       expect(notifications, [true]);
     },
   );
+
+  test('removing a favorite from Surprise replaces only that PNG', () async {
+    final settings = await SettingsStore.open(files);
+    final favorites = await FavoritesStore.open(files);
+    addTearDown(settings.dispose);
+    addTearDown(favorites.dispose);
+    final removed = catalog.recipeAt(1);
+    await favorites.add(removed);
+    await settings.update(
+      (value) => value.copyWith(
+        rotationMode: RotationMode.onUnlock,
+        rotationSource: RotationSource.surprise,
+        rotationCount: 5,
+      ),
+    );
+    final controller = RotationController(
+      catalog,
+      settings,
+      favorites,
+      supportDirectory: () async => files,
+      createQueue: (_, _) => generator,
+    );
+    addTearDown(controller.dispose);
+    controller.setForeground(true);
+    await controller.pending;
+    final original = await entries();
+    expect(codes(original)[1], removed.toCode());
+
+    controller.setForeground(false);
+    rendered.clear();
+    await favorites.remove(removed);
+    final kept = [original.first, ...original.skip(2)];
+    expect(await entries(), kept);
+
+    controller.setForeground(true);
+    await controller.pending;
+    final refreshed = await entries();
+    final replacement = catalog.recipeAt(5).toCode();
+    expect(refreshed.take(4), kept);
+    expect(codes(refreshed), [...codes(kept), replacement]);
+    expect(rendered.map((call) => call.$1), [replacement]);
+    expect((await readManifest())['nextCatalogIndex'], 6);
+  });
 
   test('last favorite removal publishes the prune before notifying and survives reopening', () async {
     catalog = Catalog.fromFeaturedJson(
@@ -516,7 +1142,7 @@ void main() {
     addTearDown(reopened.dispose);
     reopened.setForeground(true);
     await reopened.pending;
-    expect(await entries(), hasLength(surpriseQueueSize));
+    expect(await entries(), hasLength(defaultRotationCount));
     expect((await readManifest())['queueRevision'], 1);
     expect((await readManifest()).containsKey('surpriseExclusions'), isFalse);
     expect(
@@ -533,7 +1159,7 @@ void main() {
 
   for (final source in RotationSource.values) {
     test(
-      'legacy daily Surprise keeps its frame revision with ${source.name}',
+      'legacy daily Surprise keeps its entries and revision with ${source.name}',
       () async {
         await rebuild([], source: source);
         final oldEntries = await entries();
@@ -548,12 +1174,14 @@ void main() {
         );
         expect(await readManifest(), legacy);
 
+        rendered.clear();
         await rebuild([], source: source);
-        expect((await readManifest())['queueRevision'], 0);
-        expect(
-          codes(await entries()),
-          isNot(contains(codes(oldEntries).first)),
-        );
+        final migrated = await readManifest();
+        expect(migrated['source'], RotationSource.surprise.name);
+        expect(migrated['queueRevision'], 0);
+        expect(migrated['nextCatalogIndex'], legacy['nextCatalogIndex']);
+        expect(await entries(), oldEntries);
+        expect(rendered, isEmpty);
       },
     );
   }

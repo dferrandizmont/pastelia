@@ -16,9 +16,12 @@ import 'rotation_queue.dart';
 typedef _Options = ({
   RotationMode mode,
   RotationSource source,
+  int count,
   String? style,
   ColorFamily? family,
 });
+
+typedef RotationProgress = ({int done, int total, bool isGenerating});
 
 /// Keeps the Android service's mode and queue in sync with the app's stores.
 final class RotationController {
@@ -43,15 +46,36 @@ final class RotationController {
   late _Options _options;
   RotationMode? _writtenMode;
   bool _foreground = false;
+  int _pauses = 0;
   int _revision = 0;
+  Object? _regeneration;
+  Object? _resize;
   Directory? _files;
   RotationQueue? _queue;
   Future<void> _synchronizing = Future.value();
   Future<void> _pending = Future.value();
   final _firstQueuePublished = ValueNotifier(false);
+  final _progress = ValueNotifier<RotationProgress>((
+    done: 0,
+    total: 0,
+    isGenerating: false,
+  ));
 
   /// Whether a queue with a usable first entry has been published on disk.
   ValueListenable<bool> get firstQueuePublished => _firstQueuePublished;
+
+  /// PNGs rendered and needed for the current batch, including renders
+  /// retained when the app returns to the foreground.
+  ValueListenable<RotationProgress> get progress => _progress;
+
+  /// Requests a fresh queue. Rendering runs while rotation is enabled and the
+  /// app is in the foreground. The future represents this attempt. If rendering
+  /// is deferred or interrupted, the request remains pending until resume.
+  Future<void> regenerate() {
+    _regeneration = Object();
+    _schedule();
+    return _pending;
+  }
 
   @visibleForTesting
   Future<void> get pending => _pending;
@@ -64,6 +88,9 @@ final class RotationController {
     _foreground = foreground;
     if (foreground) {
       _schedule();
+    } else {
+      _pauses++;
+      _stopProgress();
     }
   }
 
@@ -73,6 +100,7 @@ final class RotationController {
     return (
       mode: settings.rotationMode,
       source: settings.rotationSource,
+      count: settings.rotationCount,
       style: Catalog.styles.contains(gallery.style) ? gallery.style : null,
       family: gallery.family,
     );
@@ -84,12 +112,15 @@ final class RotationController {
     _options = next;
     final filtersChanged =
         next.style != previous.style || next.family != previous.family;
+    final drawsFromSurprise =
+        next.source == RotationSource.surprise || _favorites.value.isEmpty;
+    final countChanged = next.count != previous.count;
+    if (drawsFromSurprise && countChanged) _resize = Object();
     if (next.mode != previous.mode ||
         next.source != previous.source ||
         (next.mode != RotationMode.never &&
-            filtersChanged &&
-            (next.source == RotationSource.surprise ||
-                _favorites.value.isEmpty))) {
+            drawsFromSurprise &&
+            (filtersChanged || countChanged))) {
       _schedule();
     }
   }
@@ -119,7 +150,7 @@ final class RotationController {
             .take(30)
             .map((favorite) => favorite.recipe)
             .toList(),
-        removedCode: source == RotationSource.favorites ? code : null,
+        removedCode: code,
         cancelled: () => false,
       );
       await publish();
@@ -128,6 +159,7 @@ final class RotationController {
       (_) {},
       onError: (Object _, StackTrace _) {},
     );
+    _stopProgress();
     return removal;
   }
 
@@ -153,6 +185,7 @@ final class RotationController {
           source: options.source,
           favorites: favorites,
           cancelled: cancelled,
+          preserveNonEmpty: _regeneration != null || _resize != null,
         );
         if (cancelled()) return null;
         if (_writtenMode != options.mode) {
@@ -185,6 +218,10 @@ final class RotationController {
       try {
         final (width, height) = PngExporter.screenDimensions();
         if (width <= 0 || height <= 0) return;
+        final regeneration = _regeneration;
+        final resize = _resize;
+        final pauses = _pauses;
+        bool renderCancelled() => cancelled() || pauses != _pauses;
         await queue.rebuild(
           source: options.source,
           favorites: favorites,
@@ -192,15 +229,35 @@ final class RotationController {
           family: options.family,
           width: width,
           height: height,
-          cancelled: () => cancelled() || !_foreground,
+          count: options.count,
+          regeneration: regeneration,
+          cancelled: renderCancelled,
+          retainInterruptedRenders: () => pauses != _pauses,
+          onProgress: (done, total) {
+            if (!renderCancelled()) {
+              _progress.value = (done: done, total: total, isGenerating: true);
+            }
+          },
           onPublished: () {
+            if (identical(regeneration, _regeneration)) _regeneration = null;
+            if (identical(resize, _resize)) _resize = null;
             if (!cancelled()) _firstQueuePublished.value = true;
           },
         );
       } catch (error, stackTrace) {
         _logRefreshError(error, stackTrace);
+      } finally {
+        if (!cancelled()) _stopProgress();
       }
     });
+    _stopProgress();
+  }
+
+  void _stopProgress() {
+    final (:done, :total, :isGenerating) = _progress.value;
+    if (isGenerating) {
+      _progress.value = (done: done, total: total, isGenerating: false);
+    }
   }
 
   void _logRefreshError(Object error, StackTrace stackTrace) {
@@ -219,5 +276,6 @@ final class RotationController {
       _favorites.publishRemoval = null;
     }
     _firstQueuePublished.dispose();
+    _progress.dispose();
   }
 }

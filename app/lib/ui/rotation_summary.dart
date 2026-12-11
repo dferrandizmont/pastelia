@@ -28,12 +28,12 @@ RotationSummary rotationSummary(
   Iterable<Recipe> favorites,
 ) {
   if (settings.rotationSource == RotationSource.surprise) {
-    return (count: surpriseQueueSize, origin: RotationOrigin.surprise);
+    return (count: settings.rotationCount, origin: RotationOrigin.surprise);
   }
   final count = favoriteRotationRecipes(favorites).length;
   if (count == 0) {
     return (
-      count: surpriseQueueSize,
+      count: settings.rotationCount,
       origin: RotationOrigin.surpriseNoFavorites,
     );
   }

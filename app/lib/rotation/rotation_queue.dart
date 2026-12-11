@@ -10,14 +10,19 @@ import '../catalog/color_family.dart';
 import '../data/atomic_file.dart';
 import '../data/settings_store.dart';
 import '../engine/recipe.dart';
+import '../engine/rng.dart';
 
-const surpriseQueueSize = 14;
+const _legacySurpriseQueueSize = 14;
 
 /// Selects the favorite recipes in queue order, adding variants when available.
-List<Recipe> favoriteRotationRecipes(Iterable<Recipe> favorites) {
+List<Recipe> favoriteRotationRecipes(Iterable<Recipe> favorites) =>
+    _favoriteRecipes(favorites, 0);
+
+List<Recipe> _favoriteRecipes(Iterable<Recipe> favorites, int generation) {
   final recipes = favorites.take(30).toList();
   if (recipes.length >= 3) return recipes;
 
+  final originalCount = recipes.length;
   final codes = recipes.map((recipe) => recipe.toCode()).toSet();
   final variants = recipes.toList();
   var i = 0;
@@ -35,7 +40,31 @@ List<Recipe> favoriteRotationRecipes(Iterable<Recipe> favorites) {
     }
     if (i == variants.length) i = 0;
   }
-  return recipes;
+  if (generation == 0) return recipes;
+
+  final refreshed = recipes.take(originalCount).toList();
+  for (final recipe in recipes.skip(originalCount)) {
+    final rng = Rng(
+      recipe.seed ^ Rng(recipe.variant ^ generation).nextUint32(),
+    );
+    final palette = recipe.effectivePalette;
+    for (var attempt = 0; attempt < 64; attempt++) {
+      final seed = rng.nextUint32();
+      if (seed == recipe.seed) continue;
+      final variant = recipe
+          .copyWith(
+            seed: seed,
+            paletteOverride: palette,
+            organicoAccent: recipe.effectiveOrganicoAccent,
+          )
+          .anotherVersion(recipe.variant);
+      if (variant != null && codes.add(variant.toCode())) {
+        refreshed.add(variant);
+        break;
+      }
+    }
+  }
+  return refreshed;
 }
 
 typedef RotationPngRenderer = Future<Uint8List> Function(
@@ -65,6 +94,9 @@ final class RotationQueue {
   final RotationPngRenderer _render;
   final RotationManifestWriter _writeManifest;
   Future<void> _manifestUpdates = Future.value();
+  // Completed PNGs can survive a pause, even before the manifest commits.
+  final _stagedHashes = <String, String>{};
+  Object? _stagedRegeneration;
 
   File get _manifest => File.fromUri(_queue.uri.resolve('manifest.json'));
 
@@ -90,6 +122,25 @@ final class RotationQueue {
         _ => 0,
       };
 
+  static int _favoriteGeneration(Map<String, Object?> manifest) =>
+      switch (manifest['favoriteGeneration']) {
+        final int value when value > 0 => value,
+        _ => 0,
+      };
+
+  static bool _wasSurprise(
+    Map<String, Object?> manifest,
+    int entryCount, {
+    required bool allowLegacy,
+  }) {
+    final source = manifest['source'];
+    return source == RotationSource.surprise.name ||
+        (source == null &&
+            allowLegacy &&
+            entryCount == _legacySurpriseQueueSize &&
+            _nextCatalogIndex(manifest) >= _legacySurpriseQueueSize);
+  }
+
   Future<void> _updateManifest(Future<void> Function() update) {
     final write = _manifestUpdates.then((_) => update());
     _manifestUpdates = write.then<void>(
@@ -105,26 +156,26 @@ final class RotationQueue {
     required List<Recipe> favorites,
     required bool Function() cancelled,
     String? removedCode,
+    bool preserveNonEmpty = false,
   }) => _updateManifest(() async {
     if (cancelled()) return;
     final previous = await _readManifest(_manifest);
     final entries = _entries(previous);
     final effectiveSource = _effectiveSource(source, favorites);
-    final previousSource = previous['source'];
     // Legacy Surprise batches always had 14 entries and advanced the cursor.
     // A removal that switches from Favorites to Surprise must prune first.
-    final wasSurprise =
-        previousSource == RotationSource.surprise.name ||
-        (previousSource == null &&
-            effectiveSource == RotationSource.surprise &&
-            removedCode == null &&
-            entries.length == surpriseQueueSize &&
-            _nextCatalogIndex(previous) >= surpriseQueueSize);
+    final wasSurprise = _wasSurprise(
+      previous,
+      entries.length,
+      allowLegacy:
+          effectiveSource == RotationSource.surprise && removedCode == null,
+    );
     final List<Map<String, Object?>> kept;
     if (effectiveSource == RotationSource.favorites && !wasSurprise) {
-      final codes = favoriteRotationRecipes(favorites)
-          .map((recipe) => recipe.toCode())
-          .toSet();
+      final codes = _favoriteRecipes(
+        favorites,
+        _favoriteGeneration(previous),
+      ).map((recipe) => recipe.toCode()).toSet();
       kept = entries.where((entry) => codes.contains(entry['recipe'])).toList();
     } else if (effectiveSource == RotationSource.surprise && wasSurprise) {
       kept = removedCode == null
@@ -135,6 +186,7 @@ final class RotationQueue {
     }
 
     final pruned = kept.length != entries.length;
+    if (preserveNonEmpty && pruned && kept.isEmpty) return;
     final excluded = _surpriseExclusions(previous).toSet();
     final exclusionsBefore = excluded.length;
     if (pruned) {
@@ -190,71 +242,176 @@ final class RotationQueue {
     required int width,
     required int height,
     required bool Function() cancelled,
+    int count = defaultRotationCount,
+    Object? regeneration,
+    bool Function()? retainInterruptedRenders,
+    void Function(int done, int total)? onProgress,
     void Function()? onPublished,
   }) async {
-    final manifest = _manifest;
-    final previous = await _readManifest(manifest);
-    if (cancelled()) return;
-
-    final previousEntries = _entries(previous);
-    final cachedHashes = {
-      for (final entry in previousEntries) entry['file']: entry['sha256'],
-    };
-    var index = _nextCatalogIndex(previous);
-    final surpriseExclusions = _surpriseExclusions(previous).toList();
-    final List<Recipe> recipes;
-    final effectiveSource = _effectiveSource(source, favorites);
-    if (effectiveSource == RotationSource.favorites) {
-      recipes = favoriteRotationRecipes(favorites);
-    } else {
-      final result = await _surpriseRecipes(_catalog, index, style, family, {
-        ...previousEntries.map((entry) => entry['recipe']).whereType<String>(),
-        ...surpriseExclusions,
-      });
-      (recipes, index) = result;
-    }
-
-    final entries = <Map<String, String>>[];
-    final created = <File>[];
     var published = false;
     try {
+      if (!identical(_stagedRegeneration, regeneration)) {
+        await _discardStaged();
+        _stagedRegeneration = regeneration;
+      }
+      final previous = await _readManifest(_manifest);
+      if (cancelled()) return;
+
+      final previousEntries = _entries(previous);
+      final previousCodes = previousEntries
+          .map((entry) => entry['recipe'])
+          .whereType<String>()
+          .toList();
+      final cachedHashes = {
+        for (final entry in previousEntries) entry['file']: entry['sha256'],
+        ..._stagedHashes,
+      };
+      final startIndex = _nextCatalogIndex(previous);
+      var index = startIndex;
+      var favoriteGeneration = _favoriteGeneration(previous);
+      final surpriseExclusions = _surpriseExclusions(previous).toSet();
+      final effectiveSource = _effectiveSource(source, favorites);
+      final isSurprise = effectiveSource == RotationSource.surprise;
+      final wasSurprise = _wasSurprise(
+        previous,
+        previousEntries.length,
+        allowLegacy: true,
+      );
+      final List<Recipe> recipes;
+      if (isSurprise) {
+        final size = count.clamp(minRotationCount, maxRotationCount);
+        // A legacy manifest without saved filters needs one fresh batch.
+        final canKeep =
+            regeneration == null &&
+            wasSurprise &&
+            previous['selectedSource'] == source.name &&
+            previous.containsKey('style') &&
+            previous.containsKey('family') &&
+            previous['style'] == style &&
+            previous['family'] == family?.name;
+        final kept = canKeep
+            ? previousCodes
+                  .map(_decodeRecipe)
+                  .whereType<Recipe>()
+                  .take(size)
+                  .toList()
+            : <Recipe>[];
+        recipes = kept;
+        if (kept.length < size) {
+          final (added, nextIndex) = await _surpriseRecipes(
+            _catalog,
+            index,
+            style,
+            family,
+            size - kept.length,
+            {...previousCodes, ...surpriseExclusions},
+          );
+          recipes.addAll(added);
+          index = nextIndex;
+        }
+      } else {
+        // A deferred prune leaves the outgoing Surprise batch published
+        // until this manifest can carry its exclusions.
+        if (wasSurprise) surpriseExclusions.addAll(previousCodes);
+        var selected = _favoriteRecipes(favorites, favoriteGeneration);
+        if (regeneration != null) {
+          do {
+            selected = _favoriteRecipes(favorites, ++favoriteGeneration);
+          } while (selected
+              .skip(favorites.length)
+              .any((recipe) => previousCodes.contains(recipe.toCode())));
+        }
+        recipes = selected;
+      }
+
+      final planned =
+          <({Recipe recipe, String code, File file, bool exists})>[];
+      final previousByCode = {
+        for (final entry in previousEntries) entry['recipe']: entry,
+      };
+      final generation = !isSurprise && favoriteGeneration > 0
+          ? ':$favoriteGeneration'
+          : '';
+      var total = 0;
+      var done = 0;
       for (final recipe in recipes) {
-        // Give the UI a turn between PNGs, including batches with cache hits.
-        await Future<void>.delayed(Duration.zero);
         if (cancelled()) return;
         final code = recipe.toCode();
         final name =
-            '${sha256.convert(utf8.encode('$width:$height:$code'))}.png';
+            '${sha256.convert(utf8.encode('$width:$height:$code$generation'))}.png';
         final file = File.fromUri(_queue.uri.resolve(name));
-        final exists = await file.exists();
-        if (cancelled()) return;
+        final exists =
+            (regeneration == null || _stagedHashes.containsKey(name)) &&
+            await file.exists();
+        planned.add((recipe: recipe, code: code, file: file, exists: exists));
         if (!exists) {
-          final png = await _render(recipe, width, height);
-          if (cancelled()) return;
-          await writeAtomically(file, png);
-          created.add(file);
+          total++;
+        } else if (_stagedHashes.containsKey(name)) {
+          total++;
+          done++;
         }
-        final cached = exists ? cachedHashes[name] : null;
-        final digest = cached is String
-            ? cached
-            : (await sha256.bind(file.openRead()).first).toString();
-        entries.add({'file': name, 'recipe': code, 'sha256': digest});
+      }
+
+      if (cancelled()) return;
+      await _deleteUnusedPngs({
+        for (final entry in previousEntries) entry['file'],
+        for (final frame in planned) frame.file.uri.pathSegments.last,
+      });
+      if (cancelled()) return;
+      if (total > 0) onProgress?.call(done, total);
+      final entries = <Map<String, String>>[];
+      for (final frame in planned) {
+        // Give lifecycle events and the UI a turn between PNGs.
+        await Future<void>.delayed(Duration.zero);
+        if (cancelled()) return;
+        final name = frame.file.uri.pathSegments.last;
+        final String digest;
+        if (frame.exists) {
+          final cached = cachedHashes[name];
+          digest = cached is String
+              ? cached
+              : (await sha256.bind(frame.file.openRead()).first).toString();
+        } else {
+          final png = await _render(frame.recipe, width, height);
+          if (cancelled()) return;
+          await writeAtomically(frame.file, png);
+          digest = _stagedHashes[name] = sha256.convert(png).toString();
+          done++;
+          if (!cancelled()) onProgress?.call(done, total);
+        }
+        final previousEntry = previousByCode[frame.code];
+        // Older saved frames only identify the wallpaper by its original
+        // filename. Keep that alias across repeated Favorites regenerations.
+        final legacyFile =
+            previousEntry?['legacyFile'] ?? previousEntry?['file'];
+        entries.add({
+          'file': name,
+          'recipe': frame.code,
+          'sha256': digest,
+          if (!isSurprise && legacyFile is String && legacyFile != name)
+            'legacyFile': legacyFile,
+        });
       }
 
       await _updateManifest(() async {
         if (cancelled()) return;
         published = await _writeManifest(
-          manifest,
+          _manifest,
           utf8.encode(
             jsonEncode({
               'width': width,
               'height': height,
               'nextCatalogIndex': index,
               'source': effectiveSource.name,
+              'selectedSource': source.name,
+              if (isSurprise) 'style': style,
+              if (isSurprise) 'family': family?.name,
+              if (favoriteGeneration > 0)
+                'favoriteGeneration': favoriteGeneration,
               'queueRevision': _queueRevision(previous),
-              if (effectiveSource == RotationSource.favorites &&
+              if ((!isSurprise || index == startIndex) &&
                   surpriseExclusions.isNotEmpty)
-                'surpriseExclusions': surpriseExclusions,
+                'surpriseExclusions': surpriseExclusions.toList(),
               'entries': entries,
             }),
           ),
@@ -262,21 +419,50 @@ final class RotationQueue {
         );
       });
       if (!published) return;
+      _stagedHashes.clear();
       onPublished?.call();
-      final keep = {for (final entry in entries) entry['file']};
+      await _deleteUnusedPngs({for (final entry in entries) entry['file']});
+    } finally {
+      if (!published && retainInterruptedRenders?.call() != true) {
+        await _discardStaged();
+      }
+    }
+  }
+
+  static Recipe? _decodeRecipe(String code) {
+    try {
+      return Recipe.fromCode(code);
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
+  }
+
+  Future<void> _deleteUnusedPngs(Set<Object?> keep) async {
+    if (await _queue.exists()) {
       await for (final file in _queue.list(followLinks: false)) {
         final name = file.uri.pathSegments.last;
         if (file is File && name.endsWith('.png') && !keep.contains(name)) {
           await _delete(file);
         }
       }
-    } finally {
-      if (!published) {
-        for (final file in created) {
-          await _delete(file);
-        }
+    }
+    _stagedHashes.removeWhere((name, _) => !keep.contains(name));
+  }
+
+  Future<void> _discardStaged() async {
+    if (_stagedHashes.isEmpty) return;
+    final published = {
+      for (final entry in _entries(await _readManifest(_manifest)))
+        entry['file'],
+    };
+    for (final name in _stagedHashes.keys) {
+      if (!published.contains(name)) {
+        await _delete(File.fromUri(_queue.uri.resolve(name)));
       }
     }
+    _stagedHashes.clear();
   }
 
   static Future<Map<String, Object?>> _readManifest(File file) async {
@@ -305,10 +491,11 @@ Future<(List<Recipe>, int)> _surpriseRecipes(
   int index,
   String? style,
   ColorFamily? family,
+  int count,
   Set<String> seen,
 ) => Isolate.run(() {
   final recipes = <Recipe>[];
-  while (recipes.length < surpriseQueueSize) {
+  while (recipes.length < count) {
     final recipe = catalog.recipeAt(index++, style: style, family: family);
     if (seen.add(recipe.toCode())) recipes.add(recipe);
   }

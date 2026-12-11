@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -328,19 +328,23 @@ void main() {
     expect(find.text('The animated wallpaper is not set yet'), findsNothing);
   });
 
-  testWidgets('never asks Android on iOS', (tester) async {
-    var calls = 0;
-    await openRotation(
-      tester,
-      settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
-      getWallpaperState: () async {
-        calls++;
-        return RotationWallpaperState.home;
-      },
-    );
-    expect(calls, 0);
-    expect(find.text('Rotation is on'), findsNothing);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  testWidgets(
+    'never asks Android on iOS',
+    (tester) async {
+      var calls = 0;
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        getWallpaperState: () async {
+          calls++;
+          return RotationWallpaperState.home;
+        },
+      );
+      expect(calls, 0);
+      expect(find.text('Rotation is on'), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 
   testWidgets('the wallpaper picker button only shows when rotation is on', (
     tester,
@@ -496,6 +500,346 @@ void main() {
       findsOneWidget,
     );
   });
+
+  group('number of backgrounds', () {
+    final slider = find.byType(Slider);
+
+    testWidgets('the slider saves the count and Surprise says it', (
+      tester,
+    ) async {
+      final harness = await openRotation(
+        tester,
+        settings: (s) => s.copyWith(rotationSource: RotationSource.surprise),
+      );
+      final settings = harness.services.settings;
+      expect(find.text('Number of backgrounds'), findsOneWidget);
+      expect(tester.widget<Slider>(slider).value, 14);
+      expect(tester.widget<Slider>(slider).min, minRotationCount);
+      expect(tester.widget<Slider>(slider).max, maxRotationCount);
+      expect(
+        find.textContaining('14 new backgrounds from the gallery'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(slider);
+      await tester.drag(slider, const Offset(-1000, 0));
+      await tester.pump();
+      // While it moves the screen follows it, and nothing is saved yet.
+      expect(
+        find.textContaining('5 new backgrounds from the gallery'),
+        findsOneWidget,
+      );
+      await settleIo(tester, until: () => settings.value.rotationCount == 5);
+      expect(settings.value.rotationCount, 5);
+      expect(
+        find.textContaining('5 new backgrounds from the gallery'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('14 new backgrounds'), findsNothing);
+
+      await tester.drag(slider, const Offset(1000, 0));
+      await settleIo(tester, until: () => settings.value.rotationCount == 50);
+      expect(settings.value.rotationCount, 50);
+      expect(
+        find.textContaining('50 new backgrounds from the gallery'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a step from a screen reader is saved after a pause', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final harness = await openRotation(
+        tester,
+        settings: (s) => s.copyWith(rotationSource: RotationSource.surprise),
+      );
+      final settings = harness.services.settings;
+      await tester.ensureVisible(slider);
+      await tester.pumpAndSettle();
+      tester.semantics.increase(
+        find.semantics.byAction(SemanticsAction.increase),
+      );
+      await tester.pump();
+      expect(settings.value.rotationCount, 14);
+      await tester.pump(const Duration(milliseconds: 700));
+      await settleIo(tester, until: () => settings.value.rotationCount == 15);
+      expect(settings.value.rotationCount, 15);
+      expect(find.textContaining('15 new backgrounds'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets(
+      'it follows the source: shown for Surprise, hidden for favorites',
+      (tester) async {
+        await openRotation(
+          tester,
+          favorites: [Recipe(seed: 1), Recipe(seed: 2), Recipe(seed: 3)],
+        );
+        expect(slider, findsNothing);
+
+        await tester.ensureVisible(find.text('Surprise with your filters'));
+        await tester.tap(find.text('Surprise with your filters'));
+        await tester.pumpAndSettle();
+        await settleIo(tester, until: () => slider.evaluate().isNotEmpty);
+        expect(slider, findsOneWidget);
+      },
+    );
+
+    testWidgets('with Favorites and none saved it still applies, and says so', (
+      tester,
+    ) async {
+      await openRotation(tester);
+      expect(slider, findsOneWidget);
+      expect(
+        find.textContaining('Used while you have no favorites.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is in Spanish too', (tester) async {
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(
+          language: AppLanguage.es,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 20,
+        ),
+      );
+      expect(find.text('Número de fondos'), findsOneWidget);
+      expect(
+        find.textContaining('20 fondos nuevos de la galería'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('generate new backgrounds', () {
+    testWidgets('asks first, and only generates once confirmed', (
+      tester,
+    ) async {
+      var renders = 0;
+      final harness = await openRotation(
+        tester,
+        favorites: [Recipe(seed: 3)],
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        getWallpaperState: () async => RotationWallpaperState.home,
+        rotationRenderer: (_, _, _) async {
+          renders++;
+          return Uint8List(1);
+        },
+      );
+      await waitForQueue(tester, harness);
+      final before = renders;
+      expect(before, greaterThan(0));
+
+      final button = find.text('Generate new backgrounds');
+      await tester.ensureVisible(button);
+      // The controller's futures belong to the zone that asks for them, and
+      // its files are read for real: the taps that reach it run there too.
+      await tester.runAsync(() => tester.tap(button));
+      await tester.pumpAndSettle();
+      expect(find.text('Generate new backgrounds?'), findsOneWidget);
+      expect(
+        find.textContaining('Every background made so far will be discarded'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => harness.services.rotation!.pending.timeout(
+          const Duration(seconds: 30),
+        ),
+      );
+      expect(find.text('Generate new backgrounds?'), findsNothing);
+      expect(renders, before);
+
+      await tester.runAsync(() => tester.tap(button));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => tester.tap(find.text('Generate')));
+      await tester.pump();
+      await tester.runAsync(
+        () => harness.services.rotation!.pending.timeout(
+          const Duration(seconds: 30),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(renders, greaterThan(before));
+    });
+
+    testWidgets('is off while the rotation is off', (tester) async {
+      await openRotation(tester, rotationRenderer: renderRotationPng);
+      final button = find.ancestor(
+        of: find.text('Generate new backgrounds'),
+        matching: find.byType(PButton),
+      );
+      await tester.ensureVisible(button);
+      expect(tester.widget<PButton>(button).onPressed, isNull);
+      expect(
+        find.text('Choose when it changes to generate backgrounds.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is off while a batch is being made', (tester) async {
+      final rendering = (await tester.runAsync(
+        () async => Completer<Uint8List>(),
+      ))!;
+      final harness = await openRotation(
+        tester,
+        favorites: [Recipe(seed: 3)],
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        rotationRenderer: (_, _, _) => rendering.future,
+      );
+      await settleIo(
+        tester,
+        until: () => harness.services.rotation!.progress.value.isGenerating,
+      );
+      final button = find.ancestor(
+        of: find.text('Generate new backgrounds'),
+        matching: find.byType(PButton),
+      );
+      await tester.ensureVisible(button);
+      expect(tester.widget<PButton>(button).busy, isTrue);
+      expect(tester.widget<PButton>(button).onPressed, isNull);
+      rendering.complete(Uint8List(1));
+    });
+
+    testWidgets('is in Spanish too', (tester) async {
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(language: AppLanguage.es),
+        rotationRenderer: renderRotationPng,
+      );
+      expect(find.text('Generar fondos nuevos'), findsOneWidget);
+      expect(
+        find.text('Elige cuándo cambia para poder generar fondos.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is not offered where the app cannot render', (tester) async {
+      await openRotation(tester);
+      expect(find.text('Generate new backgrounds'), findsNothing);
+    });
+  });
+
+  group('progress', () {
+    testWidgets('shows N of M while a batch is made and hides when done', (
+      tester,
+    ) async {
+      final gates = <Completer<Uint8List>>[];
+      final harness = await openRotation(
+        tester,
+        settings: (s) => s.copyWith(
+          rotationMode: RotationMode.daily,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+        ),
+        rotationRenderer: (_, _, _) {
+          final gate = Completer<Uint8List>();
+          gates.add(gate);
+          return gate.future;
+        },
+      );
+      final controller = harness.services.rotation!;
+      await settleIo(tester, until: () => gates.isNotEmpty);
+      expect(find.text('Making your backgrounds'), findsOneWidget);
+      expect(find.text('0 of 5'), findsOneWidget);
+      var bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.value, 0);
+      // The button of the first setup is still there, with its spinner.
+      expect(find.text('Preparing your first backgrounds…'), findsOneWidget);
+
+      gates.removeAt(0).complete(Uint8List(1));
+      await settleIo(tester, until: () => controller.progress.value.done == 1);
+      expect(find.text('1 of 5'), findsOneWidget);
+      bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.value, closeTo(0.2, 0.001));
+
+      // The rest, one at a time as the queue asks for them.
+      for (var done = 2; done <= 5; done++) {
+        await settleIo(tester, until: () => gates.isNotEmpty);
+        gates.removeAt(0).complete(Uint8List(1));
+        await settleIo(
+          tester,
+          until: () =>
+              controller.progress.value.done == done ||
+              !controller.progress.value.isGenerating,
+        );
+      }
+      await waitForQueue(tester, harness);
+      expect(find.text('Making your backgrounds'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('is in Spanish too', (tester) async {
+      final gates = <Completer<Uint8List>>[];
+      final harness = await openRotation(
+        tester,
+        settings: (s) => s.copyWith(
+          language: AppLanguage.es,
+          rotationMode: RotationMode.daily,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+        ),
+        rotationRenderer: (_, _, _) {
+          final gate = Completer<Uint8List>();
+          gates.add(gate);
+          return gate.future;
+        },
+      );
+      await settleIo(tester, until: () => gates.isNotEmpty);
+      expect(find.text('Preparando tus fondos'), findsOneWidget);
+      expect(find.text('0 de 5'), findsOneWidget);
+      // Let the queue finish so nothing is left rendering at the end.
+      while (!harness.services.rotation!.firstQueuePublished.value) {
+        for (final gate in gates.toList()) {
+          gates.remove(gate);
+          gate.complete(Uint8List(1));
+        }
+        await settleIo(tester, until: () => gates.isNotEmpty);
+        if (gates.isEmpty) break;
+      }
+    });
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'the count and generate rows at 200% in Spanish fit, ${dark ? 'dark' : 'light'}',
+      (tester) async {
+        if (dark) {
+          tester.platformDispatcher.platformBrightnessTestValue =
+              Brightness.dark;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+        }
+        await openRotation(
+          tester,
+          textScale: 2,
+          settings: (s) => s.copyWith(
+            language: AppLanguage.es,
+            rotationMode: RotationMode.daily,
+            rotationSource: RotationSource.surprise,
+          ),
+          rotationRenderer: renderRotationPng,
+        );
+        await tester.scrollUntilVisible(
+          find.text('Generar fondos nuevos'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.byType(Slider), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   for (final dark in [false, true]) {
     testWidgets('text at 200% fits in ${dark ? 'dark' : 'light'} mode', (

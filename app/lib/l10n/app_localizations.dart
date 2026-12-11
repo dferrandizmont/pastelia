@@ -736,8 +736,98 @@ abstract class AppL10n {
   /// No description provided for @rotationSourceSurpriseDesc.
   ///
   /// In en, this message translates to:
-  /// **'14 new backgrounds from the gallery, using the style and color filters you set there.'**
-  String get rotationSourceSurpriseDesc;
+  /// **'{count} new backgrounds from the gallery, using the style and color filters you set there.'**
+  String rotationSourceSurpriseDesc(int count);
+
+  /// No description provided for @rotationCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of backgrounds'**
+  String get rotationCountTitle;
+
+  /// No description provided for @rotationCountValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 background} other{{count} backgrounds}}'**
+  String rotationCountValue(int count);
+
+  /// No description provided for @rotationCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'More backgrounds give more variety, but they take longer to make and use more space.'**
+  String get rotationCountHint;
+
+  /// No description provided for @rotationCountNoFavoritesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used while you have no favorites.'**
+  String get rotationCountNoFavoritesNote;
+
+  /// No description provided for @rotationGenerateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backgrounds'**
+  String get rotationGenerateTitle;
+
+  /// No description provided for @rotationGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate new backgrounds'**
+  String get rotationGenerate;
+
+  /// No description provided for @rotationGenerateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces every background made so far with a new set.'**
+  String get rotationGenerateDesc;
+
+  /// No description provided for @rotationGenerateNeedsRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose when it changes to generate backgrounds.'**
+  String get rotationGenerateNeedsRotation;
+
+  /// No description provided for @rotationGenerateConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate new backgrounds?'**
+  String get rotationGenerateConfirmTitle;
+
+  /// No description provided for @rotationGenerateConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every background made so far will be discarded and a new set will be made. It can take a little while.'**
+  String get rotationGenerateConfirmBody;
+
+  /// No description provided for @rotationGenerateConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get rotationGenerateConfirm;
+
+  /// No description provided for @rotationProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Making your backgrounds'**
+  String get rotationProgressTitle;
+
+  /// No description provided for @rotationProgressCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String rotationProgressCount(int done, int total);
+
+  /// No description provided for @rotationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can rotate your favorites as your wallpaper'**
+  String get rotationHint;
+
+  /// No description provided for @rotationHintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get rotationHintAction;
 
   /// No description provided for @rotationFiltersNow.
   ///

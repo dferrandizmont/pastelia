@@ -9,6 +9,7 @@ import '../../app/app_scope.dart';
 import '../../engine/oklab.dart';
 import '../../engine/palette.dart';
 import '../../engine/recipe.dart';
+import '../../data/settings_store.dart';
 import '../../engine/styles/styles.dart' as registry;
 import '../../l10n/app_localizations.dart';
 import '../../platform/wallpaper_applier.dart';
@@ -23,6 +24,7 @@ import '../widgets/launcher_preview.dart';
 import '../widgets/style_strip.dart';
 import '../widgets/wallpaper_view.dart';
 import 'colors_screen.dart';
+import 'rotation_screen.dart';
 
 enum _Tab { style, retouch }
 
@@ -342,6 +344,7 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
         await favorites.remove(_recipe);
       } else {
         await favorites.add(_recipe);
+        if (mounted) unawaited(_hintRotation());
       }
     } on Object {
       if (!mounted) return;
@@ -349,6 +352,55 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
         () => _status = (message: l10n.favoriteUpdateFailed, isError: true),
       );
     }
+  }
+
+  /// After the very first favorite, once, tells Android users the favorites
+  /// can be rotated as the wallpaper. Not when the rotation is already on.
+  Future<void> _hintRotation() async {
+    final services = _services;
+    final settings = services.settings;
+    if (!services.showRotationSettings ||
+        settings.isReadOnly ||
+        settings.value.rotationHintSeen ||
+        settings.value.rotationMode != RotationMode.never ||
+        services.favorites.value.length != 1) {
+      return;
+    }
+    final l10n = AppL10n.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final media = MediaQuery.of(context);
+    final wide =
+        media.size.shortestSide >= 600 && media.size.width > media.size.height;
+    try {
+      await settings.update((s) => s.copyWith(rotationHintSeen: true));
+    } on Object {
+      // Without a saved «seen», it would come back with every favorite.
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.rotationHint),
+          // An action keeps a SnackBar open until it is dismissed, unless it
+          // is told not to.
+          persist: false,
+          duration: const Duration(seconds: 10),
+          // Above the card, so «Aplicar» is not covered while it is up.
+          margin: EdgeInsets.fromLTRB(
+            PasteliaSpace.edge,
+            0,
+            PasteliaSpace.edge,
+            (_cardAside || wide ? 0 : _cardHeight) + PasteliaSpace.edge,
+          ),
+          action: SnackBarAction(
+            label: l10n.rotationHintAction,
+            onPressed: () =>
+                navigator.push(fadeRoute((_) => const RotationScreen())),
+          ),
+        ),
+      );
   }
 
   String _errorMessage(AppL10n l10n, Object error) {

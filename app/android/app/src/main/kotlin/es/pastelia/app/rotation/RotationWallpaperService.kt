@@ -751,16 +751,13 @@ class RotationWallpaperService : WallpaperService() {
         if (!screenOn()) return skipUpdate("screen_off_before_change")
         val entries = queue.entries
         if (entries.isEmpty()) return skipUpdate("empty_queue")
-        val savedPosition = previous?.position ?: -1
-        val previousPosition = if (previous != null && entries.getOrNull(savedPosition)?.file != previous.file) {
-            entries.indexOfFirst { it.file == previous.file }
-        } else savedPosition
+        val previousPosition = queue.positionOf(previous)
         val slot = if (state.frame?.slot == 0) 1 else 0
         for (offset in 1..entries.size) {
             if (!screenOn()) return
             val position = (previousPosition + offset) % entries.size
             val entry = entries[position]
-            if (hasPng && entry.file == previous?.file) continue
+            if (hasPng && entry.matches(previous)) continue
             val staged = try {
                 files.stage(entry, slot)
             } catch (error: IOException) {
@@ -772,7 +769,7 @@ class RotationWallpaperService : WallpaperService() {
             if (images.get(entry.file, staged) == null) continue
             if (!screenOn()) return
             cancelIdleSample()
-            val next = SavedFrame(slot, position, entry.file, date, queue.revision)
+            val next = SavedFrame(slot, position, entry.file, date, queue.revision, entry.recipe)
             active = Change(trigger, next, entry, previous).also { it.images = images }
             scheduleFade()
             return

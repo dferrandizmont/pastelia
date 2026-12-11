@@ -1,0 +1,1 @@
+Rotation: choose how many backgrounds to make (5 to 50), generate a fresh batch whenever you like and see the progress. It is now in Settings too.

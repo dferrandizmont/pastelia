@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart'
     show LicenseRegistry, debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pastelia/app/version.dart';
 import 'package:pastelia/data/settings_store.dart';
 import 'package:pastelia/ui/config.dart';
+import 'package:pastelia/ui/screens/rotation_screen.dart';
 import 'package:pastelia/ui/screens/settings_screen.dart';
+import 'package:pastelia/ui/widgets/rotation_entry.dart';
 import 'package:pastelia/ui/theme/app_theme.dart';
 
 import 'harness.dart';
@@ -15,12 +18,14 @@ Future<Harness> openSettings(
   AppSettings Function(AppSettings)? settings,
   bool readOnly = false,
   double textScale = 1,
+  bool showRotationSettings = false,
 }) async {
   usePhone(tester, textScale: textScale);
   final harness = await openHarness(
     tester,
     settings: settings,
     readOnly: readOnly,
+    showRotationSettings: showRotationSettings,
   );
   await pumpApp(tester, harness);
   await tester.tap(find.bySemanticsLabel(RegExp('^(Settings|Ajustes)\$')));
@@ -55,6 +60,65 @@ void main() {
     // The system-colors switch is not offered: Android follows by itself.
     expect(find.byType(Switch), findsNothing);
     handle.dispose();
+  });
+
+  group('the rotation entry', () {
+    testWidgets('is the first row on Android, with its status', (tester) async {
+      const channel = MethodChannel('es.pastelia.app/wallpaper');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async => 'both');
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await openSettings(
+        tester,
+        showRotationSettings: true,
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+      );
+      await settleIo(tester);
+      final rotation = find.text('Rotation');
+      expect(rotation, findsOneWidget);
+      // Before Appearance, the first section of the screen.
+      expect(
+        tester.getTopLeft(rotation).dy,
+        lessThan(tester.getTopLeft(find.text('Appearance')).dy),
+      );
+      expect(find.text('Every day · 14 backgrounds'), findsOneWidget);
+
+      await tester.tap(rotation);
+      await tester.pumpAndSettle();
+      expect(find.byType(RotationScreen), findsOneWidget);
+      expect(find.text('A wallpaper that changes by itself'), findsOneWidget);
+    });
+
+    testWidgets('says it is off, and is in Spanish too', (tester) async {
+      await openSettings(
+        tester,
+        showRotationSettings: true,
+        settings: (s) => s.copyWith(language: AppLanguage.es),
+      );
+      expect(find.text('Rotación'), findsOneWidget);
+      expect(find.text('Desactivada'), findsOneWidget);
+    });
+
+    testWidgets('is not there where the rotation is hidden', (tester) async {
+      await openSettings(tester);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('Rotation'), findsNothing);
+      expect(find.byType(RotationEntry), findsNothing);
+    });
+
+    testWidgets('fits at 200% text', (tester) async {
+      await openSettings(
+        tester,
+        showRotationSettings: true,
+        textScale: 2,
+        settings: (s) => s.copyWith(
+          language: AppLanguage.es,
+          rotationMode: RotationMode.onUnlock,
+        ),
+      );
+      expect(find.text('Rotación'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('the theme picker changes the app theme and is saved', (

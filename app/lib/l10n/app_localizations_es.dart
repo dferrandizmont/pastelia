@@ -373,8 +373,69 @@ class AppL10nEs extends AppL10n {
   String get rotationSourceSurprise => 'Sorpresa con tus filtros';
 
   @override
-  String get rotationSourceSurpriseDesc =>
-      '14 fondos nuevos de la galería, con los filtros de estilo y color que tengas puestos.';
+  String rotationSourceSurpriseDesc(int count) {
+    return '$count fondos nuevos de la galería, con los filtros de estilo y color que tengas puestos.';
+  }
+
+  @override
+  String get rotationCountTitle => 'Número de fondos';
+
+  @override
+  String rotationCountValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fondos',
+      one: '1 fondo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rotationCountHint =>
+      'Más fondos dan más variedad, pero tardan más en prepararse y ocupan más espacio.';
+
+  @override
+  String get rotationCountNoFavoritesNote =>
+      'Se usa mientras no tengas favoritos.';
+
+  @override
+  String get rotationGenerateTitle => 'Fondos';
+
+  @override
+  String get rotationGenerate => 'Generar fondos nuevos';
+
+  @override
+  String get rotationGenerateDesc =>
+      'Sustituye todos los fondos hechos hasta ahora por un conjunto nuevo.';
+
+  @override
+  String get rotationGenerateNeedsRotation =>
+      'Elige cuándo cambia para poder generar fondos.';
+
+  @override
+  String get rotationGenerateConfirmTitle => '¿Generar fondos nuevos?';
+
+  @override
+  String get rotationGenerateConfirmBody =>
+      'Se descartarán todos los fondos generados hasta ahora y se crearán otros nuevos. Puede tardar un poco.';
+
+  @override
+  String get rotationGenerateConfirm => 'Generar';
+
+  @override
+  String get rotationProgressTitle => 'Preparando tus fondos';
+
+  @override
+  String rotationProgressCount(int done, int total) {
+    return '$done de $total';
+  }
+
+  @override
+  String get rotationHint => 'Puedes rotar tus favoritos como fondo';
+
+  @override
+  String get rotationHintAction => 'Configurar';
 
   @override
   String rotationFiltersNow(String filters) {
