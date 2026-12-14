@@ -92,6 +92,7 @@ class RotationWallpaperService : WallpaperService() {
         val next: SavedFrame,
         val entry: QueueEntry,
         var previous: SavedFrame?,
+        val instant: Boolean,
     ) {
         var images: Images? = null
         var fadeStartedAt: Long? = null
@@ -199,7 +200,8 @@ class RotationWallpaperService : WallpaperService() {
         displays.unregisterDisplayListener(displayListener)
         if (::state.isInitialized && screenOn()) {
             val finished = active?.takeIf { it.duration != null }
-            if (finished == null) saveState() else finishChange(finished)
+            if (finished == null) saveState()
+            else if (validateChange(finished, files.readQueue())) finishChange(finished)
         }
         active?.let { complete(it, "service_destroyed") }
         handler.removeCallbacksAndMessages(null)
@@ -609,19 +611,14 @@ class RotationWallpaperService : WallpaperService() {
         val mode = if (attached) files.mode() else null
         lastMode = mode
         observeUnlock(mode, userPresent)
-        var queue = lazy { files.readQueue() }
-        fun invalidated(frame: SavedFrame) = mode != "never" && queue.value.invalidates(frame)
-        active?.let { change ->
-            change.previous = change.previous?.takeUnless(::invalidated)
-            if (invalidated(change.next)) {
-                complete(change, "queue_pruned")
-                surfaces.forEach { it.presented = false }
-            }
-        }
+        val showing = surfaces.filter { it.drawable }
+        // Subscribe before reading the manifest so a concurrent publication triggers another update.
+        if (showing.isEmpty()) stopWatchingQueue() else watchQueue()
+        val queue by lazy { files.readQueue() }
+        active?.let { validateChange(it, queue) }
         val finished = active?.takeIf { it.duration != null }
         val saved = if (finished == null) saveState() else finishChange(finished)
 
-        val showing = surfaces.filter { it.drawable }
         val live = showing.filterNot { it.isPreview }
         if (live.isEmpty()) {
             active?.let { interrupt(it, "hidden") }
@@ -633,37 +630,40 @@ class RotationWallpaperService : WallpaperService() {
         if (previews.isEmpty() || live.isNotEmpty() || preview?.images?.covers(targetSize) == false) {
             stopPreviewFade()
         }
-        if (showing.isEmpty()) {
-            stopWatchingQueue()
-            return skipUpdate("no_drawable_surface")
-        }
+        if (showing.isEmpty()) return skipUpdate("no_drawable_surface")
 
         val change = active.takeIf { live.isNotEmpty() }
         val fading = change?.takeIf { it.duration == null }
         val savedFrame = change?.takeIf { it.duration != null }?.next ?: state.frame
-        var savedInvalid = savedFrame?.let(::invalidated) == true
-        if (change == null && preview == null &&
-            (savedInvalid || live.ifEmpty { previews }.none { it.presented && !it.showedFallback })
-        ) {
-            val startedWatching = watchQueue()
-            // A publication may have landed between frame validation and subscription.
-            if (startedWatching && queue.isInitialized()) {
-                queue = lazyOf(files.readQueue())
-                savedInvalid = savedFrame?.let(::invalidated) == true
-            }
-        }
+        val frameStatus = if (mode == "never") SavedFrameStatus.CURRENT else queue.savedFrameStatus(savedFrame)
+        val savedInvalid = savedFrame != null && frameStatus != SavedFrameStatus.CURRENT
+        val awaitingReplacement = frameStatus == SavedFrameStatus.AWAITING_REPLACEMENT
+        val replacementReady = frameStatus == SavedFrameStatus.REPLACEMENT_READY
+        val replacingFavorite = awaitingReplacement || replacementReady
+        val holdSaved = awaitingReplacement || (replacementReady && live.isNotEmpty())
         val targets = showing.filter {
-            !it.presented || it === redraw || (savedInvalid && change == null && !it.showedFallback)
+            !it.presented || it === redraw ||
+                (savedInvalid && change == null && !holdSaved && !it.showedFallback)
         }
         val waitingPreview = live.isEmpty() && previews.any { it.showedFallback }
         val images = fading?.let { fadeImages(it, targetSize) } ?: preview?.images ?: Images(targetSize)
         try {
-            val current = if (!savedInvalid && (targets.isNotEmpty() || waitingPreview)) images.get(savedFrame) else null
+            if (change == null && replacementReady && live.isNotEmpty()) {
+                val trigger = pendingUnlocks.firstOrNull()?.takeIf { mode == "onUnlock" && saved }
+                    ?: Trigger("bootstrap", readyAt)
+                // The replacement is ready. Post it directly instead of fading from a removed frame.
+                begin(trigger, LocalDate.now().toString(), images, false, queue, null, instant = true)
+                if (active != null) return
+            }
+            // Until a replacement can be drawn, only the saved frame can be held on screen.
+            val current = if ((!savedInvalid || holdSaved) && (targets.isNotEmpty() || waitingPreview)) {
+                images.get(savedFrame)
+            } else null
             val next = if (targets.isNotEmpty()) images.get(fading?.next) else null
             val previewPng = if (current == null && change == null && screenOn() &&
                 (waitingPreview || targets.any { it.isPreview })
             ) {
-                preview?.image ?: queue.value.entries.firstOrNull()?.let { images.get(it.file, files.queuedPng(it)) }
+                preview?.image ?: queue.entries.firstOrNull()?.let { images.get(it.file, files.queuedPng(it)) }
             } else null
             if (waitingPreview && previewPng != null && preview == null) {
                 preview = PreviewChange(images, previewPng, SystemClock.elapsedRealtime())
@@ -678,11 +678,14 @@ class RotationWallpaperService : WallpaperService() {
                 val posted = when {
                     surface.isPreview && previewChange != null -> drawPreview(surface, previewChange)
                     surface.isPreview -> surface.draw(images, current ?: next ?: previewPng, retryDroppedFrame = true)
-                    next != null -> surface.draw(images, current, next, fadeAlpha(elapsed))
+                    next != null -> surface.draw(images, current, next, if (fading?.instant == true) 255 else fadeAlpha(elapsed))
                     else -> surface.draw(images, current, retryDroppedFrame = fading == null)
                 }
                 if (!posted || surface.isPreview) continue
                 if (fading != null && next != null) markFramePosted(fading, elapsed)
+                if (change == null && current != null && savedFrame != null) {
+                    files.recordPresented(savedFrame, onlyIfNeeded = true)
+                }
                 if (first) {
                     arrived = true
                     record {
@@ -695,15 +698,13 @@ class RotationWallpaperService : WallpaperService() {
             }
             if (!refreshScreenState()) return skipUpdate("screen_off_after_draw")
             val hasPng = live.any { it.presented && !it.showedFallback }
-            if (hasPng || change != null || (live.isEmpty() && (current != null || previewPng != null))) {
-                stopWatchingQueue()
-            }
             if (change != null) {
                 if (fading != null) scheduleFade()
                 return skipUpdate("fade_already_active")
             }
             if (live.isEmpty()) return skipUpdate("preview_only")
             if (live.none { it.presented }) return skipUpdate("no_live_frame_posted")
+            if (replacingFavorite) return skipUpdate("waiting_for_replacement")
 
             val date = LocalDate.now().toString()
             val trigger = when {
@@ -713,7 +714,7 @@ class RotationWallpaperService : WallpaperService() {
                     Trigger("day", readyAt)
                 else -> null
             } ?: return skipUpdate("no_change_due: mode=$mode")
-            begin(trigger, date, images, hasPng, queue.value, savedFrame?.takeUnless { savedInvalid })
+            begin(trigger, date, images, hasPng, queue, savedFrame?.takeUnless { savedInvalid })
         } finally {
             if (active?.images !== images && preview?.images !== images) images.release()
         }
@@ -723,10 +724,10 @@ class RotationWallpaperService : WallpaperService() {
         if (debuggable) Log.d(TAG, "update skipped: $reason, engines=${surfaces.size}, pendingUnlocks=${pendingUnlocks.size}")
     }
 
-    private fun watchQueue(): Boolean {
-        if (queueObserver != null || !screenOn()) return false
+    private fun watchQueue() {
+        if (queueObserver != null || !screenOn()) return
         val directory = files.queue
-        if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) return false
+        if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) return
         val observer = object : FileObserver(directory, FileObserver.MOVED_TO) {
             override fun onEvent(event: Int, path: String?) {
                 if (path == "manifest.json") {
@@ -736,7 +737,6 @@ class RotationWallpaperService : WallpaperService() {
         }
         queueObserver = observer
         observer.startWatching()
-        return true
     }
 
     private fun stopWatchingQueue() {
@@ -746,7 +746,7 @@ class RotationWallpaperService : WallpaperService() {
 
     private fun begin(
         trigger: Trigger, date: String, images: Images, hasPng: Boolean,
-        queue: QueueManifest, previous: SavedFrame?,
+        queue: QueueManifest, previous: SavedFrame?, instant: Boolean = false,
     ) {
         if (!screenOn()) return skipUpdate("screen_off_before_change")
         val entries = queue.entries
@@ -770,7 +770,7 @@ class RotationWallpaperService : WallpaperService() {
             if (!screenOn()) return
             cancelIdleSample()
             val next = SavedFrame(slot, position, entry.file, date, queue.revision, entry.recipe)
-            active = Change(trigger, next, entry, previous).also { it.images = images }
+            active = Change(trigger, next, entry, previous, instant).also { it.images = images }
             scheduleFade()
             return
         }
@@ -887,18 +887,29 @@ class RotationWallpaperService : WallpaperService() {
         if (debuggable && !handler.hasCallbacks(samplePeak)) samplePeak.run()
     }
 
+    private fun validateChange(change: Change, queue: QueueManifest): Boolean {
+        if (lastMode == "never") return true
+        change.previous = change.previous?.takeUnless(queue::invalidates)
+        if (!queue.invalidates(change.next)) return true
+        complete(change, "queue_pruned", redrawPrevious = !change.instant && !queue.lastFavoriteRemoval)
+        surfaces.forEach { it.presented = false }
+        return false
+    }
+
     private fun drawTransition() {
         val change = active ?: return
         if (!refreshScreenState()) return
         val live = surfaces.filter { it.liveDrawable }
         if (live.isEmpty()) return interrupt(change, "surface_unavailable")
         val images = fadeImages(change, decodeSize())
-        val current = images.get(change.previous)
         val next = images.get(change.next)
         if (!refreshScreenState()) return
         if (next == null) return complete(change, "png_unavailable")
         val elapsed = change.elapsedFade()
-        val alpha = fadeAlpha(elapsed)
+        val alpha = if (change.instant) 255 else fadeAlpha(elapsed)
+        // The last frame can run before the queued FileObserver callback.
+        if (alpha == 255 && !validateChange(change, files.readQueue())) return update()
+        val current = images.get(change.previous)
         var posted = false
         for (surface in live) {
             if (surface.draw(images, current, next, alpha, wait = alpha == 255)) {
@@ -930,6 +941,8 @@ class RotationWallpaperService : WallpaperService() {
             return
         }
 
+        // Drawing can block while Dart publishes a prune in the other process.
+        if (!validateChange(change, files.readQueue())) return update()
         if (finishChange(change) && (pendingUnlocks.isNotEmpty() || live.any { !it.presented })) update()
     }
 
@@ -937,8 +950,8 @@ class RotationWallpaperService : WallpaperService() {
         // Keep the staged frame and its trigger until the frame and the remaining IDs commit together.
         stopFadeCallbacks()
         if (!saveState(change)) return false
+        files.recordPresented(change.next)
         if (pendingUnlocks.firstOrNull() === change.trigger) pendingUnlocks.removeFirst()
-        stopWatchingQueue()
         complete(change, "ok")
         return true
     }
@@ -962,7 +975,7 @@ class RotationWallpaperService : WallpaperService() {
         return memory.totalPss
     }
 
-    private fun complete(change: Change, status: String) {
+    private fun complete(change: Change, status: String, redrawPrevious: Boolean = !change.instant) {
         active = null
         stopFadeCallbacks()
         releaseImages(change)
@@ -982,7 +995,7 @@ class RotationWallpaperService : WallpaperService() {
                 .put("peakPssKiB", change.peakPssKiB)
         }
         if (status != "ok") {
-            if (change.fadeStartedAt != null && on && !destroying) {
+            if (redrawPrevious && change.fadeStartedAt != null && on && !destroying) {
                 val showing = surfaces.filter { it.liveDrawable }
                 if (showing.isNotEmpty()) {
                     val images = Images(decodeSize())

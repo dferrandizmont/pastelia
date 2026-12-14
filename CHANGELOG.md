@@ -1,66 +1,79 @@
+**English** · [Español](CHANGELOG.es.md)
+
 # Changelog
 
-## Unreleased
+## 1.3.0 · 2026-12-14
+
+- Rotation shows the last backgrounds your phone displayed (up to six, newest first). Tap one to open it and save it to your favorites, tweak it or set it. Hearts mark the ones you already saved.
+- The generate button in Rotation now fits your source: new backgrounds with Surprise, a refresh of the extra versions with one or two favorites, and with three or more an explanation and a shortcut to your favorites, because the same ones would come back.
+- "Keep these colors" next to "Another version" in the detail view: with it on, another version changes only the composition and keeps the colors, also for gallery wallpapers.
+- From a photo you can now pick up to 4 colors in one go, from the photo's main colors or anywhere you tap, and use them as your palette.
+- Android's wallpaper rotation keeps a wallpaper visible when you save your first favorite or remove your last one.
+- Rotation says when the animated wallpaper is only on the Home screen or only on the Lock screen (Android 14 and later).
+- The favorites backup file is named in the app's language (for example, pastelia-favorites-2026-12-14.json).
+- After you set the animated wallpaper, the Pastelia icon opens the app again, not the system wallpaper preview (seen on OxygenOS).
+- The RGB hint under the color code shows the current color, and Spanish settings write «favoritos» in lowercase.
+- Two quick taps on "Another version" no longer untick "Keep these colors": "Back to the previous one" now keeps its place, dimmed until there is something to go back to.
+- Leaving the photo color picker with colors you have not used yet asks before discarding them.
 
 ## 1.2.2 · 2026-12-11
 
-- Al subir el número de fondos de la rotación, la barra cuenta el total (por ejemplo, 15 de 20) y se conservan los fondos ya hechos aunque cambies el número mientras se generan.
+- When you raise the number of backgrounds in Rotation, the progress bar counts the total (for example, 15 of 20), and the backgrounds already made are kept even if you change the number while they are being generated.
+- On iPhone, the gallery's filter buttons and "Surprise me" no longer split words when a filter has a long name (on Android this arrived in 1.1.0).
 
 ## 1.2.1 · 2026-12-11
 
-- Rotación: elige cuántos fondos se generan (de 5 a 50) y genera una tanda nueva cuando te canses de los actuales.
-- Una barra muestra cuántos fondos lleva y cuántos faltan mientras se generan.
-- La rotación también está en Ajustes, y al guardar tu primer favorito la app te avisa de que puedes rotarlos.
+- Rotation: choose how many backgrounds are generated (from 5 to 50) and make a fresh batch whenever you get tired of the current ones.
+- A progress bar shows how many backgrounds are done and how many are left while they are being generated.
+- Rotation is also in Settings, and when you save your first favorite the app lets you know you can rotate them.
 
 ## 1.2.0 · 2026-12-10
 
-- En Android, activa desde Favoritos un fondo animado que cambia al desbloquear o cada día, con tus favoritos o con Sorpresa.
+- On Android, turn on an animated wallpaper from Favorites that changes when you unlock your phone or every day, using your favorites or Surprise.
 
 ## 1.1.1 · 2026-12-10
 
-- El enlace de donaciones de Ajustes (Android) ahora abre Buy Me a Coffee.
+- The donation link in Settings (Android) now opens Buy Me a Coffee.
 
 ## 1.1.0 · 2026-12-09
 
-- Guarda una copia de tus Favoritos en un archivo y recupérala en otro dispositivo, también entre Android e iPhone (Ajustes › Favoritos y recetas). Al importar se avisa de cuántos se añaden y cuántos ya estaban.
-- Copia la receta de un fondo (estilo, versión, paleta y retoques) y ábrela en otro dispositivo o guárdala en una nota. La app nunca lee el portapapeles por su cuenta.
-- «Volver al anterior» deshace la última «Otra versión», con su paleta y «Tus colores».
-- La vista previa del detalle muestra el reloj y los iconos claros u oscuros para comprobar que se leen.
-- «Tus colores»: el cuentagotas tiene lupa y muestras de la foto que se recorren con TalkBack y VoiceOver, y avisa si la foto solo está en iCloud.
-- Destacados nuevos de Composición.
-- «Valorar Pastelia» en Ajustes, y de vez en cuando la tienda pide una valoración (nunca en la bienvenida ni tras importar).
-- Galería y miniaturas más ligeras, y la imagen guardada tiene un nombre más corto.
-- Accesibilidad: los favoritos parecidos se distinguen con el lector de pantalla y la tira de estilos se usa con teclado.
+- Save a copy of your Favorites to a file and restore it on another device, including between Android and iPhone (Settings › Favorites and recipes). When you import, the app tells you how many were added and how many were already there.
+- Copy a wallpaper's recipe (style, version, palette and adjustments) and open it on another device or keep it in a note. The app never reads the clipboard on its own.
+- "Back to the previous one" undoes the last "Another version", along with its palette and "Your colors".
+- The preview in the detail screen shows the clock and icons in light or dark so you can check they are readable.
+- "Your colors": the eyedropper has a magnifier, and its swatches from the photo can be navigated with TalkBack and VoiceOver. It also warns you if the photo is only in iCloud.
+- New featured wallpapers for Composition.
+- "Rate Pastelia" in Settings, and from time to time the store asks for a rating (never on the welcome screen or right after an import).
+- A lighter gallery and thumbnails, and the saved image has a shorter name.
+- Accessibility: similar favorites can be told apart with a screen reader, and the style strip works with a keyboard.
 
-- Pide una reseña en Google Play y en la App Store, con la ventana del sistema y solo después de usar la app unos días.
+- Asks for a review on Google Play and the App Store, with the system dialog and only after you have used the app for a few days.
 
 ## 1.0.0 · 2026-12-08
 
-- Primera versión para iPhone (iOS 16 o posterior), en la App Store.
-- «Usar» ya no se parte en las ideas de paleta, y «Sorpréndeme» y los nombres de la tira de estilos se leen enteros con texto grande.
-- En el móvil la app se queda en vertical; en tablets el detalle muestra la tarjeta a un lado en horizontal.
-- «Guardar imagen» guarda `pastelia-<código>.png` en el álbum Pastelia (Android).
-- Un arrastre lento en la galería también cambia de fondo, y los botones de quitar de Favoritos nombran su fondo.
-- El detalle vuelve tras un cambio de tema o de letra del sistema.
-- «Otra versión» cambia al menos un pigmento del fondo, conserva los fondos claros de Composición y comprueba la vecindad de colores al comparar con Malla.
-- En Favoritos, «Deshacer» solo restaura el último borrado si la lista sigue como quedó tras quitar el fondo.
+- First version for iPhone (iOS 16 or later), on the App Store.
+- "Use" no longer breaks across lines in the palette ideas, and "Surprise me" and the style strip names are fully readable with large text.
+- On phones the app stays in portrait; on tablets the detail screen shows the card to one side in landscape.
+- "Save image" saves `pastelia-<code>.png` to the Pastelia album (Android).
+- A slow drag in the gallery also moves to another wallpaper, and the remove buttons in Favorites name their wallpaper.
+- The detail screen comes back after a change of system theme or font.
+- "Another version" changes at least one pigment of the wallpaper, keeps the light Composition wallpapers, and checks the neighboring colors when compared with Mesh.
+- In Favorites, "Undo" only restores the last deletion if the list is still as it was after the wallpaper was removed.
 
-## 0.2.0
+## 0.2.0 · 2026-12-05
 
-2026-12-05
+- Explore 12 abstract styles in a new interface. The full-screen gallery mixes styles from the first pass and interleaves the featured wallpapers.
+- Create a palette with "Your colors". Enter one to four colors by HEX or RGB, pick them on the wheel or take them from a photo with the eyedropper. Adjust the pastel version of each color and browse suggested palettes.
+- The swatches in the gallery and the detail screen reflect the wallpaper's pigments. The strip in the detail screen keeps the palette and the seed when you compare styles.
+- "Another version" combines a new composition with harmonious colors and keeps your custom palettes.
+- "Your colors" remembers your source colors and their pastel level while you are in the detail screen. Confirming without changes keeps the wallpaper.
+- The gallery remembers the wallpaper and the filters you were exploring. "Surprise me" respects the style and color family you chose.
+- Compatible favorites stay available even if the file also contains recipes from a newer version.
+- The welcome screen introduces the 12 styles and "Your colors".
 
-- Explora 12 estilos abstractos en una interfaz nueva. La galería a pantalla completa mezcla estilos desde la primera vuelta e intercala los fondos destacados.
-- Crea una paleta con «Tus colores». Introduce de uno a cuatro colores por HEX o RGB, elígelos en la rueda o tómalos de una foto con el cuentagotas. Ajusta la versión pastel de cada color y explora paletas sugeridas.
-- Las muestras de la galería y del detalle reflejan los pigmentos del fondo. La tira del detalle conserva la paleta y la semilla cuando comparas estilos.
-- «Otra versión» combina una composición nueva con colores armónicos y conserva las paletas personalizadas.
-- «Tus colores» recuerda tus colores de origen y su nivel de pastel mientras estás en el detalle. Confirmar sin cambios conserva el fondo.
-- La galería recuerda el fondo y los filtros que estabas explorando. «Sorpréndeme» respeta el estilo y la familia de color que elegiste.
-- Los favoritos compatibles siguen disponibles si el archivo también contiene recetas de una versión más reciente.
-- La bienvenida presenta los 12 estilos y «Tus colores».
+## 0.1.0 · 2026-12-04 (internal test)
 
-## 0.1.0 · 2026-12-04 (prueba interna)
-
-- Icono nuevo: un móvil con una malla pastel sobre fondo lila.
-- Ajustes: enlace a la política de privacidad.
-- Primera versión en desarrollo: estilo «Malla» (mallas de degradado pastel generadas en el móvil), exportación a PNG a la resolución de la pantalla.
-- Interfaz «Melocotón»: galería sin fin con filtros de estilo y color, detalle con retoque (suavidad, grano y cantidad), «Otra versión», aplicar en inicio, bloqueo o ambas (Android) o guardar en Fotos con instrucciones (iOS), favoritos con reordenar, ajustes (tema claro, oscuro o del sistema; español e inglés; Ko-fi) y bienvenida.
+- New icon: a phone with a pastel mesh on a lilac background.
+- Settings: link to the privacy policy.
+- First development version: the "Mesh" style (pastel gradient meshes generated on the phone), exported as a PNG at the screen's resolution.
+- "Peach" interface: an endless gallery with style and color filters, a detail screen with adjustments (softness, grain and amount), "Another version", applying to the home screen, lock screen or both (Android) or saving to Photos with instructions (iOS), favorites with reordering, settings (light, dark or system theme; Spanish and English; Ko-fi) and a welcome screen.

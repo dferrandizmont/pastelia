@@ -1,6 +1,7 @@
 """Tests for the update mode. All repositories live in temporary directories; no network."""
 
 
+import importlib.util
 import os
 from pathlib import Path
 import shutil
@@ -11,14 +12,17 @@ import unittest
 
 
 HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location('pastelia_updater', HERE / 'update_public.py')
+updater = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(updater)
 PUBLIC_URL = 'https://github.com/dferrandizmont/pastelia.git'
 CHANGELOG = (
     '# Changelog\n\n## Unreleased\n\n- Pending thing.\n\n'
     '## 0.4.0 · 2026-11-01\n\nIntro paragraph that is not a bullet.\n\n'
-    '- Primer cambio.\n\n### English\n\n'
     '- First change that is long\n  and wraps onto a second line.\n- Second change.\n\n'
     '## 0.3.1 · 2026-10-29\n\n- Old change.\n'
 )
+CHANGELOG_ES = '# Registro de cambios\n\n## 0.4.0 · 2026-11-01\n\n- Primer cambio, en español.\n'
 
 
 class UpdateTest(unittest.TestCase):
@@ -31,7 +35,7 @@ class UpdateTest(unittest.TestCase):
         for name in ['export_public.py', 'update_public.py', 'update_public.sh']:
             shutil.copyfile(HERE / name, self.source / 'tool/publish' / name)
         (self.source / 'tool/publish/allowlist.txt').write_text(
-            'lib/*\napp/pubspec.yaml\nREADME.md\nCHANGELOG.md\n.gitattributes\n', encoding='utf-8')
+            'lib/*\napp/pubspec.yaml\nREADME.md\nCHANGELOG.md\nCHANGELOG.es.md\n.gitattributes\n', encoding='utf-8')
         (self.source / 'lib').mkdir()
         (self.source / 'app').mkdir()
         (self.source / 'lib/a.txt').write_text('alpha\n', encoding='utf-8')
@@ -39,6 +43,7 @@ class UpdateTest(unittest.TestCase):
         (self.source / 'app/pubspec.yaml').write_text('name: fixture\n', encoding='utf-8')
         (self.source / 'README.md').write_text('Public text\n', encoding='utf-8')
         (self.source / 'CHANGELOG.md').write_text(CHANGELOG, encoding='utf-8')
+        (self.source / 'CHANGELOG.es.md').write_text(CHANGELOG_ES, encoding='utf-8')
         (self.source / 'private.md').write_text('Excluded research\n', encoding='utf-8')
         self.env = dict(
             {k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
@@ -120,6 +125,237 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(b'ya exist', result.stdout)
         self.assertEqual(self.git('rev-parse', 'v0.4.0', cwd=self.clone), tagged)
+
+    def private_commit(self, parent=True):
+        """A commit in the clone whose author is the private identity, on no branch."""
+        args = ['commit-tree', 'HEAD^{tree}', '-m', 'Private work']
+        if parent:
+            args[2:2] = ['-p', 'HEAD']
+        env = dict(self.env, GIT_AUTHOR_EMAIL='autor@example.org', GIT_COMMITTER_EMAIL='autor@example.org')
+        return subprocess.check_output(['git', *args], cwd=self.clone, env=env).decode().strip()
+
+    def assert_clone_untouched(self, before, files=('lib/a.txt', 'lib/old.txt')):
+        self.assertEqual(self.head(), before)
+        self.assertEqual((self.clone / 'lib/a.txt').read_text(), 'alpha\n')
+        self.assertEqual((self.clone / 'lib/old.txt').read_text(), 'to be removed\n')
+        self.assertFalse((self.clone / 'lib/new.txt').exists())
+        self.assertEqual(list(self.base.glob('.pastelia-update-*')), [])
+
+    def test_pending_git_operations_are_refused(self):
+        # A pending cherry-pick would make `git commit` keep the original author.
+        self.change_source()
+        before = self.head()
+        private = self.private_commit()
+        git_dir = self.clone / '.git'
+        for name in ['CHERRY_PICK_HEAD', 'MERGE_HEAD', 'REVERT_HEAD', 'REBASE_HEAD']:
+            with self.subTest(name=name):
+                (git_dir / name).write_text(private + '\n', encoding='utf-8')
+                result = self.run_update()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b'pendiente', result.stderr)
+                self.assertIn(name.encode(), result.stderr)
+                self.assertTrue((git_dir / name).exists())
+                self.assert_clone_untouched(before)
+                self.assertEqual(self.git('tag', '--list', cwd=self.clone), b'')
+                (git_dir / name).unlink()
+        for name in ['rebase-merge', 'rebase-apply', 'sequencer']:
+            with self.subTest(name=name):
+                (git_dir / name).mkdir()
+                result = self.run_update()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b'pendiente', result.stderr)
+                self.assert_clone_untouched(before)
+                (git_dir / name).rmdir()
+        self.assertEqual(self.run_update().returncode, 0)
+
+    def test_the_new_commit_must_carry_the_public_identity(self):
+        env = updater.clone_env(self.clone)
+        updater.verify_identity(self.clone, env)  # the exported first commit is public
+        cases = {
+            'author': dict(GIT_AUTHOR_EMAIL='autor@example.org'),
+            'committer': dict(GIT_COMMITTER_EMAIL='autor@example.org'),
+            'name': dict(GIT_AUTHOR_NAME='Someone Else'),
+        }
+        for label, change in cases.items():
+            with self.subTest(label=label):
+                identity = updater.exporter.public_identity()
+                identity.update(change)
+                subprocess.check_call(
+                    ['git', '-c', 'commit.gpgSign=false', 'commit', '--quiet', '--allow-empty', '-m', label],
+                    cwd=self.clone, env=dict(self.env, **identity))
+                with self.assertRaisesRegex(ValueError, 'identidad pública'):
+                    updater.verify_identity(self.clone, env)
+                self.git('reset', '--quiet', '--hard', 'HEAD~1', cwd=self.clone)
+        updater.verify_identity(self.clone, env)
+
+    def test_an_existing_tag_outside_the_public_history_is_refused(self):
+        self.change_source()
+        before = self.head()
+        private = self.private_commit()
+        tree = self.git('rev-parse', 'HEAD^{tree}', cwd=self.clone).decode().strip()
+        cases = {
+            'lightweight': lambda: self.git('tag', 'v0.4.0', private, cwd=self.clone),
+            'annotated': lambda: self.git('tag', '-a', '-m', 'private', 'v0.4.0', private, cwd=self.clone),
+            'orphan root': lambda: self.git('tag', 'v0.4.0', self.private_commit(parent=False), cwd=self.clone),
+            'not a commit': lambda: self.git('tag', 'v0.4.0', tree, cwd=self.clone),
+        }
+        for label, create in cases.items():
+            with self.subTest(label=label):
+                create()
+                tagged = self.git('rev-parse', 'refs/tags/v0.4.0', cwd=self.clone)
+                result = self.run_update()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b'etiqueta v0.4.0', result.stderr)
+                self.assertEqual(self.git('rev-parse', 'refs/tags/v0.4.0', cwd=self.clone), tagged)
+                self.assert_clone_untouched(before)
+                self.git('tag', '-d', 'v0.4.0', cwd=self.clone)
+        # A tag on an older public commit is accepted and not moved.
+        self.git('tag', '-a', '-m', 'public', 'v0.4.0', 'HEAD', cwd=self.clone)
+        tagged = self.git('rev-parse', 'refs/tags/v0.4.0', cwd=self.clone)
+        self.assertEqual(self.run_update().returncode, 0)
+        self.assertEqual(self.git('rev-parse', 'refs/tags/v0.4.0', cwd=self.clone), tagged)
+
+    def run_hooked(self, hook, version='0.4.0'):
+        """Run the update of the temporary source with `hook` applied to the module.
+
+        `hook` is Python code that can use `u` (the update module) and `clone`.
+        It is the only way to act in the middle of the preparation.
+        """
+        driver = (
+            'import importlib.util, subprocess, sys\n'
+            'from pathlib import Path\n'
+            'spec = importlib.util.spec_from_file_location("u", sys.argv[1])\n'
+            'u = importlib.util.module_from_spec(spec); spec.loader.exec_module(u)\n'
+            'clone = Path(sys.argv[2])\n' + hook + '\n'
+            'try:\n'
+            '    u.update("HEAD", clone, sys.argv[3])\n'
+            'except (ValueError, OSError) as error:\n'
+            '    print("ERROR:", error, file=sys.stderr); sys.exit(1)\n')
+        return subprocess.run(
+            [sys.executable, '-B', '-c', driver, str(self.source / 'tool/publish/update_public.py'),
+             str(self.clone), version],
+            cwd=self.source, env=dict(self.env, PUBLIC_PYTHON=sys.executable), capture_output=True)
+
+    def test_a_tag_that_moves_while_preparing_is_not_lost(self):
+        # Two public commits: the tag starts on the older one and moves to the newer one.
+        public = self.base / 'public-first'
+        self.git('commit', '--quiet', '--allow-empty', '-m', 'Second public commit', cwd=public)
+        self.git('fetch', '--quiet', str(public), 'main:refs/remotes/origin/main', cwd=self.clone)
+        self.git('merge', '--quiet', '--ff-only', 'origin/main', cwd=self.clone)
+        older = self.git('rev-parse', 'HEAD~1', cwd=self.clone).decode().strip()
+        newer = self.head().decode()
+        self.git('tag', 'v0.4.0', older, cwd=self.clone)
+        self.change_source()
+        hook = (
+            'original = u.exporter.stage_files\n'
+            'def moved(*args, **kwargs):\n'
+            '    result = original(*args, **kwargs)\n'
+            f'    subprocess.check_call(["git", "tag", "-f", "v0.4.0", "{newer}"], cwd=clone,\n'
+            '                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n'
+            '    return result\n'
+            'u.exporter.stage_files = moved\n')
+        result = self.run_hooked(hook)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn(b'cambi', result.stderr)
+        self.assertEqual(self.git('rev-parse', 'refs/tags/v0.4.0', cwd=self.clone).decode().strip(), newer)
+        self.assert_clone_untouched(newer.encode())
+        # Without the move the same update goes through and keeps the older tag.
+        self.assertEqual(self.run_update().returncode, 0)
+        self.assertEqual(self.git('rev-parse', 'refs/tags/v0.4.0', cwd=self.clone).decode().strip(), newer)
+
+    def test_a_tag_that_moves_during_the_final_check_is_not_lost(self):
+        public = self.base / 'public-first'
+        self.git('commit', '--quiet', '--allow-empty', '-m', 'Second public commit', cwd=public)
+        self.git('fetch', '--quiet', str(public), 'main:refs/remotes/origin/main', cwd=self.clone)
+        self.git('merge', '--quiet', '--ff-only', 'origin/main', cwd=self.clone)
+        older = self.git('rev-parse', 'HEAD~1', cwd=self.clone).decode().strip()
+        newer = self.head().decode()
+        self.git('tag', 'v0.4.0', older, cwd=self.clone)
+        self.change_source()
+        # Move the tag in the original right after it is set aside, before the swap.
+        hook = (
+            'import pathlib\n'
+            'original_rename = pathlib.Path.rename\n'
+            'def rename(self, target):\n'
+            '    result = original_rename(self, target)\n'
+            '    if pathlib.Path(target).name == "original":\n'
+            f'        subprocess.check_call(["git", "tag", "-f", "v0.4.0", "{newer}"], cwd=str(target),\n'
+            '                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n'
+            '    return result\n'
+            'pathlib.Path.rename = rename\n')
+        result = self.run_hooked(hook)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn(b'cambi', result.stderr)
+        self.assertEqual(self.git('rev-parse', 'refs/tags/v0.4.0', cwd=self.clone).decode().strip(), newer)
+        self.assert_clone_untouched(newer.encode())
+
+    def test_a_wrong_identity_on_the_prepared_commit_aborts_the_update(self):
+        self.change_source()
+        before = self.head()
+        hook = (
+            'original = u.exporter.public_identity\n'
+            'u.exporter.public_identity = lambda: dict(original(), GIT_AUTHOR_EMAIL="autor@example.org")\n')
+        result = self.run_hooked(hook)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn(b'identidad p', result.stderr)
+        self.assert_clone_untouched(before)
+        self.assertEqual(self.git('tag', '--list', cwd=self.clone), b'')
+        # The same driver without the wrong identity succeeds, so the hook is what failed it.
+        self.assertEqual(self.run_hooked('pass').returncode, 0)
+
+    def test_the_new_tag_points_to_the_new_public_commit(self):
+        self.change_source()
+        self.assertEqual(self.run_update().returncode, 0)
+        self.assertEqual(self.git('rev-parse', 'refs/tags/v0.4.0^{commit}', cwd=self.clone).strip(), self.head())
+        parents = self.git('rev-list', '--parents', '-1', 'v0.4.0', cwd=self.clone).split()[1:]
+        self.assertEqual(parents, [self.git('rev-parse', 'HEAD~1', cwd=self.clone).strip()])
+
+    def test_index_flags_that_hide_edits_are_refused_and_bytes_kept(self):
+        self.change_source()
+        before = self.head()
+        for flag, expected in [('--assume-unchanged', 'assume'), ('--skip-worktree', 'skip')]:
+            with self.subTest(flag=flag):
+                (self.clone / 'lib/a.txt').write_text('local edit, not committed\n', encoding='utf-8')
+                edited = (self.clone / 'lib/a.txt').read_bytes()
+                self.git('update-index', flag, 'lib/a.txt', cwd=self.clone)
+                self.assertEqual(self.git('status', '--porcelain', cwd=self.clone), b'')
+                index = (self.clone / '.git/index').read_bytes()
+                result = self.run_update()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b'oculta cambios', result.stderr)
+                self.assertEqual((self.clone / 'lib/a.txt').read_bytes(), edited)
+                self.assertEqual((self.clone / '.git/index').read_bytes(), index)
+                self.assertEqual(self.head(), before)
+                self.assertEqual(self.git('tag', '--list', cwd=self.clone), b'')
+                self.assertEqual(list(self.base.glob('.pastelia-update-*')), [])
+                self.git('update-index', '--no-assume-unchanged', 'lib/a.txt', cwd=self.clone)
+                self.git('update-index', '--no-skip-worktree', 'lib/a.txt', cwd=self.clone)
+                self.git('reset', '--quiet', '--hard', cwd=self.clone)
+
+    def test_a_missing_local_object_aborts_without_downloading(self):
+        self.change_source()
+        before = self.head()
+        blob = self.git('rev-parse', 'HEAD:lib/old.txt', cwd=self.clone).decode().strip()
+        loose = self.clone / '.git/objects' / blob[:2] / blob[2:]
+        self.assertTrue(loose.is_file())
+        os.chmod(loose, 0o666)
+        loose.unlink()
+        result = self.run_update()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'Falta un objeto local', result.stderr)
+        self.assertEqual(self.head(), before)
+        self.assertEqual((self.clone / 'lib/a.txt').read_text(), 'alpha\n')
+        self.assertFalse((self.clone / 'lib/new.txt').exists())
+        self.assertEqual(list(self.base.glob('.pastelia-update-*')), [])
+
+    def test_the_clone_environment_has_no_transport(self):
+        env = updater.clone_env(self.clone)
+        self.assertEqual(env['GIT_ALLOW_PROTOCOL'], '')
+        self.assertEqual(env['GIT_NO_LAZY_FETCH'], '1')
+        pairs = [(env[f'GIT_CONFIG_KEY_{i}'], env[f'GIT_CONFIG_VALUE_{i}'])
+                 for i in range(int(env['GIT_CONFIG_COUNT']))]
+        self.assertIn(('protocol.allow', 'never'), pairs)
+        self.assertIn(('safe.directory', str(self.clone)), pairs)
 
     def test_public_history_is_preserved(self):
         self.change_source()
@@ -292,15 +528,35 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(self.git('status', '--porcelain', cwd=self.clone), b'')
         self.assertEqual((self.clone / 'lib/a.txt').read_text(), 'alpha\n')
 
-    def test_unlabelled_release_notes_stay_in_the_changelog(self):
-        text = '# C\n\n## 0.4.0 · 2026-11-01\n\n- Primer cambio.\n'
-        (self.source / 'CHANGELOG.md').write_text(text, encoding='utf-8')
+    def test_commit_body_comes_from_the_english_changelog_only(self):
         self.change_source()
-        result = self.run_update()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.git('log', '-1', '--format=%B', cwd=self.clone).decode().strip(),
-                         'Pastelia 0.4.0\n\nSee CHANGELOG.md for the release notes.')
-        self.assertEqual((self.clone / 'CHANGELOG.md').read_text(encoding='utf-8'), text)
+        self.assertEqual(self.run_update().returncode, 0)
+        message = self.git('log', '-1', '--format=%B', cwd=self.clone).decode()
+        self.assertNotIn('español', message)
+        self.assertNotIn('See CHANGELOG', message)
+        # The Spanish copy is published but never read.
+        self.assertEqual((self.clone / 'CHANGELOG.es.md').read_text(encoding='utf-8'), CHANGELOG_ES)
+
+    def test_a_spanish_changelog_does_not_feed_the_body(self):
+        (self.source / 'CHANGELOG.es.md').write_text(
+            '# Registro de cambios\n\n## 0.4.0\n\n- Solo en español.\n', encoding='utf-8')
+        self.change_source()
+        self.assertEqual(self.run_update().returncode, 0)
+        message = self.git('log', '-1', '--format=%B', cwd=self.clone).decode()
+        self.assertNotIn('Solo en español', message)
+
+    def test_unreleased_section_is_refused_even_when_it_has_bullets(self):
+        self.change_source()
+        result = self.run_update(version='Unreleased')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'Unreleased', result.stderr)
+        self.assertEqual(self.git('rev-list', '--count', 'HEAD', cwd=self.clone).strip(), b'1')
+
+    def test_missing_changelog_section_names_the_file(self):
+        self.change_source()
+        result = self.run_update(version='0.9.0')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'CHANGELOG.md no tiene una secci', result.stderr)
 
     def test_private_email_in_changelog_is_refused(self):
         text = CHANGELOG.replace('- Second change.', '- Contact autor@example.org for details.')

@@ -121,6 +121,12 @@
   "rotationStateOff": "Rotation is off",
   "rotationStateOffBody": "Choose when it changes to turn it on.",
   "rotationStateOn": "Rotation is on",
+  "rotationStateOnlyHome": "Only on the Home screen. The Lock screen keeps its own wallpaper.",
+  "rotationStateOnlyLock": "Only on the Lock screen. The Home screen keeps its own wallpaper.",
+  "backupFileBaseName": "pastelia-favorites",
+  "@backupFileBaseName": {
+    "description": "Start of the suggested file name for a favorites backup; the date and .json are added after it. Lowercase, no spaces."
+  },
   "rotationStateOnBody": "{frequency} · {summary}",
   "@rotationStateOnBody": {
     "placeholders": {
@@ -208,6 +214,42 @@
   "rotationGenerateConfirmTitle": "Generate new backgrounds?",
   "rotationGenerateConfirmBody": "Every background made so far will be discarded and a new set will be made. It can take a little while.",
   "rotationGenerateConfirm": "Generate",
+  "rotationRenewVersions": "Refresh the extra versions",
+  "rotationRenewDesc": "Your favorites stay as they are. Only the extra versions that fill out the rotation change.",
+  "rotationRenewConfirmTitle": "Refresh the extra versions?",
+  "rotationRenewConfirmBody": "Your favorites won't change. New versions will be created. This may take a moment.",
+  "rotationRenewConfirm": "Refresh",
+  "rotationNothingToRenew": "Rotation uses your favorites exactly as they are, so there is nothing new to generate.",
+  "rotationNothingToRenewHint": "Edit your favorites or choose Surprise to change the backgrounds.",
+  "rotationEditFavorites": "Change favorites",
+  "rotationRecentTitle": "Recent",
+  "rotationRecentDesc": "The latest backgrounds your phone showed, newest first. Tap one to save it, tweak it or set it.",
+  "rotationRecentOpenFavorite": "Open wallpaper {style}, seed {seed}, already in your favorites",
+  "@rotationRecentOpenFavorite": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "seed": {
+        "type": "int"
+      }
+    }
+  },
+  "rotationRecentOpenFavoriteAmong": "Open wallpaper {style}, seed {seed}, {detail}, already in your favorites",
+  "@rotationRecentOpenFavoriteAmong": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      },
+      "seed": {
+        "type": "int"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "rotationRegenerateFailed": "Couldn't make the new backgrounds. Try again in a moment.",
   "rotationProgressTitle": "Making your backgrounds",
   "rotationProgressCount": "{done} of {total}",
   "@rotationProgressCount": {
@@ -416,11 +458,16 @@
       }
     }
   },
-  "colorFieldHelp": "Also works: 213, 106, 164",
+  "colorFieldHelp": "Also works in RGB: {rgb}",
+  "@colorFieldHelp": {
+    "placeholders": {
+      "rgb": {"type": "String", "example": "213, 106, 164"}
+    }
+  },
   "colorFieldError": "That isn't a color. Try #D56AA4 or 213, 106, 164.",
   "pickOnWheel": "Pick on the color wheel",
   "fromPhoto": "From a photo",
-  "fromPhotoHelp": "Choose one of your photos and tap a color. No permissions needed.",
+  "fromPhotoHelp": "Choose one of your photos and pick up to 4 colors. If you pick more than one, they replace your palette. No permissions needed.",
   "photoFailed": "That photo couldn't be opened. If it's stored in the cloud, check your connection or pick another.",
   "photoInCloud": "That photo is in iCloud and couldn't be downloaded. Check your connection or pick another.",
   "pairYours": "Your color",
@@ -447,9 +494,32 @@
   "wheelLabel": "Color wheel. Drag to choose hue and intensity.",
   "wheelLightness": "Lightness",
   "wheelUse": "Use this color",
-  "photoTitle": "Tap a color",
-  "photoHint": "Tap or drag over your photo.",
-  "photoHintSwatches": "Tap or drag over your photo, or pick one of the swatches.",
+  "photoTitle": "Pick your colors",
+  "photoHint": "Tap or drag over your photo, then add the color.",
+  "photoHintSwatches": "Tap the photo and add the color, or choose a swatch.",
+  "photoPaletteTitle": "Your palette",
+  "photoPaletteRemove": "Remove color {index}: {name}, {hex}",
+  "@photoPaletteRemove": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "photoAdd": "Add",
+  "photoAddLabel": "Add this color to your palette",
+  "photoAdded": "Added",
+  "photoPaletteFull": "Your palette is full. Tap one of its colors to remove it.",
+  "photoDiscardTitle": "Discard these colors?",
+  "photoDiscardBody": "You picked colors from this photo and haven't used them yet.",
+  "photoDiscardKeep": "Keep picking",
+  "photoDiscardConfirm": "Discard",
   "photoSwatchesTitle": "Colors in your photo",
   "photoSwatchLabel": "Swatch {index} of {count}: {name}, {hex}",
   "@photoSwatchLabel": {
@@ -509,7 +579,7 @@
     }
   },
   "photoImageLabel": "Your photo. Tap to pick a color.",
-  "photoUse": "Use this color",
+  "photoUsePalette": "Use this palette",
   "cancel": "Cancel",
   "suggestionsTitle": "Suggestions",
   "suggestionsOpen": "Palette ideas",
@@ -613,6 +683,9 @@
   "recipeCopied": "Recipe copied. Paste it wherever you want to keep it; Settings › Open a recipe brings it back.",
   "recipeCopyFailed": "The recipe couldn't be copied.",
   "backToPrevious": "Back to the previous one",
+  "keepColors": "Keep these colors",
+  "keepColorsOnHint": "On. Another version changes only the composition.",
+  "keepColorsOffHint": "Off. Another version also changes the colors.",
   "previewToneLight": "Clock and icons light",
   "recipeHintVersion": "version {n}",
   "@recipeHintVersion": {

@@ -281,6 +281,17 @@ class AppL10nEn extends AppL10n {
   String get rotationStateOn => 'Rotation is on';
 
   @override
+  String get rotationStateOnlyHome =>
+      'Only on the Home screen. The Lock screen keeps its own wallpaper.';
+
+  @override
+  String get rotationStateOnlyLock =>
+      'Only on the Lock screen. The Home screen keeps its own wallpaper.';
+
+  @override
+  String get backupFileBaseName => 'pastelia-favorites';
+
+  @override
   String rotationStateOnBody(String frequency, String summary) {
     return '$frequency · $summary';
   }
@@ -418,6 +429,59 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get rotationGenerateConfirm => 'Generate';
+
+  @override
+  String get rotationRenewVersions => 'Refresh the extra versions';
+
+  @override
+  String get rotationRenewDesc =>
+      'Your favorites stay as they are. Only the extra versions that fill out the rotation change.';
+
+  @override
+  String get rotationRenewConfirmTitle => 'Refresh the extra versions?';
+
+  @override
+  String get rotationRenewConfirmBody =>
+      'Your favorites won\'t change. New versions will be created. This may take a moment.';
+
+  @override
+  String get rotationRenewConfirm => 'Refresh';
+
+  @override
+  String get rotationNothingToRenew =>
+      'Rotation uses your favorites exactly as they are, so there is nothing new to generate.';
+
+  @override
+  String get rotationNothingToRenewHint =>
+      'Edit your favorites or choose Surprise to change the backgrounds.';
+
+  @override
+  String get rotationEditFavorites => 'Change favorites';
+
+  @override
+  String get rotationRecentTitle => 'Recent';
+
+  @override
+  String get rotationRecentDesc =>
+      'The latest backgrounds your phone showed, newest first. Tap one to save it, tweak it or set it.';
+
+  @override
+  String rotationRecentOpenFavorite(String style, int seed) {
+    return 'Open wallpaper $style, seed $seed, already in your favorites';
+  }
+
+  @override
+  String rotationRecentOpenFavoriteAmong(
+    String style,
+    int seed,
+    String detail,
+  ) {
+    return 'Open wallpaper $style, seed $seed, $detail, already in your favorites';
+  }
+
+  @override
+  String get rotationRegenerateFailed =>
+      'Couldn\'t make the new backgrounds. Try again in a moment.';
 
   @override
   String get rotationProgressTitle => 'Making your backgrounds';
@@ -731,7 +795,9 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get colorFieldHelp => 'Also works: 213, 106, 164';
+  String colorFieldHelp(String rgb) {
+    return 'Also works in RGB: $rgb';
+  }
 
   @override
   String get colorFieldError =>
@@ -745,7 +811,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get fromPhotoHelp =>
-      'Choose one of your photos and tap a color. No permissions needed.';
+      'Choose one of your photos and pick up to 4 colors. If you pick more than one, they replace your palette. No permissions needed.';
 
   @override
   String get photoFailed =>
@@ -796,14 +862,48 @@ class AppL10nEn extends AppL10n {
   String get wheelUse => 'Use this color';
 
   @override
-  String get photoTitle => 'Tap a color';
+  String get photoTitle => 'Pick your colors';
 
   @override
-  String get photoHint => 'Tap or drag over your photo.';
+  String get photoHint => 'Tap or drag over your photo, then add the color.';
 
   @override
   String get photoHintSwatches =>
-      'Tap or drag over your photo, or pick one of the swatches.';
+      'Tap the photo and add the color, or choose a swatch.';
+
+  @override
+  String get photoPaletteTitle => 'Your palette';
+
+  @override
+  String photoPaletteRemove(int index, String name, String hex) {
+    return 'Remove color $index: $name, $hex';
+  }
+
+  @override
+  String get photoAdd => 'Add';
+
+  @override
+  String get photoAddLabel => 'Add this color to your palette';
+
+  @override
+  String get photoAdded => 'Added';
+
+  @override
+  String get photoPaletteFull =>
+      'Your palette is full. Tap one of its colors to remove it.';
+
+  @override
+  String get photoDiscardTitle => 'Discard these colors?';
+
+  @override
+  String get photoDiscardBody =>
+      'You picked colors from this photo and haven\'t used them yet.';
+
+  @override
+  String get photoDiscardKeep => 'Keep picking';
+
+  @override
+  String get photoDiscardConfirm => 'Discard';
 
   @override
   String get photoSwatchesTitle => 'Colors in your photo';
@@ -871,7 +971,7 @@ class AppL10nEn extends AppL10n {
   String get photoImageLabel => 'Your photo. Tap to pick a color.';
 
   @override
-  String get photoUse => 'Use this color';
+  String get photoUsePalette => 'Use this palette';
 
   @override
   String get cancel => 'Cancel';
@@ -1067,6 +1167,17 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get backToPrevious => 'Back to the previous one';
+
+  @override
+  String get keepColors => 'Keep these colors';
+
+  @override
+  String get keepColorsOnHint =>
+      'On. Another version changes only the composition.';
+
+  @override
+  String get keepColorsOffHint =>
+      'Off. Another version also changes the colors.';
 
   @override
   String get previewToneLight => 'Clock and icons light';

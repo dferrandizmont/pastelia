@@ -296,7 +296,7 @@ void main() {
               : null;
         final harness = await _openSettings(tester, language: AppLanguage.es);
 
-        await _tapRow(tester, 'Importar Favoritos');
+        await _tapRow(tester, 'Importar favoritos');
         await settleIo(tester, until: _snackBarShown);
         await tester.pumpAndSettle();
         expect(find.text('1 favorito recuperado. $summary'), findsOneWidget);
@@ -684,7 +684,7 @@ void main() {
       // Every new row can be scrolled to and keeps its 56 px.
       for (final title
           in name == 'es'
-              ? ['Exportar Favoritos', 'Importar Favoritos', 'Abrir receta']
+              ? ['Exportar favoritos', 'Importar favoritos', 'Abrir receta']
               : ['Export favorites', 'Import favorites', 'Open a recipe']) {
         await tester.ensureVisible(find.text(title));
         await tester.pumpAndSettle();

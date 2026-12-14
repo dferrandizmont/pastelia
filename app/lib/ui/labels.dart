@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
 import '../catalog/color_family.dart';
+import '../engine/recipe.dart';
 import '../l10n/app_localizations.dart';
 
 /// Visible name of a style. The ids are the registry's (`papel`, `vidrio`…).
@@ -48,3 +49,34 @@ const galleryFamilies = [
 String percentLabel(BuildContext context, double value) =>
     NumberFormat.percentPattern(Localizations.localeOf(context).toString())
         .format(value);
+
+/// What a screen reader would call a wallpaper when it has no more to say.
+String recipeLook(Recipe recipe) => '${recipe.style}:${recipe.seed}';
+
+/// The looks that more than one of [recipes] has, which need [recipeDetail]
+/// to be told apart: another version, own colors or an adjustment of the same
+/// style and seed.
+Set<String> sharedLooks(Iterable<Recipe> recipes) {
+  final seen = <String>{};
+  final shared = <String>{};
+  for (final recipe in recipes) {
+    if (!seen.add(recipeLook(recipe))) shared.add(recipeLook(recipe));
+  }
+  return shared;
+}
+
+/// What tells a wallpaper from another with the same style and seed: its
+/// version, own colors or adjustments, and always its place in the list.
+String recipeDetail(AppL10n l10n, Recipe recipe, int index, int count) {
+  final plain = Recipe(seed: recipe.seed, style: recipe.style);
+  final adjusted =
+      recipe.softness != plain.softness ||
+      recipe.grain != plain.grain ||
+      recipe.amount != plain.amount;
+  return [
+    if (recipe.variant != 0) l10n.recipeHintVersion(recipe.variant),
+    if (recipe.paletteOverride != null) l10n.recipeHintOwnColors,
+    if (adjusted) l10n.recipeHintAdjusted,
+    l10n.favoritePosition(index + 1, count),
+  ].join(', ');
+}

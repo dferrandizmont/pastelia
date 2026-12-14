@@ -7,6 +7,7 @@ import 'package:pastelia/engine/oklab.dart';
 import 'package:pastelia/engine/recipe.dart';
 import 'package:pastelia/engine/user_color.dart' show toHex;
 import 'package:pastelia/ui/screens/detail_screen.dart';
+import 'package:pastelia/ui/widgets/controls.dart' show PButton;
 import 'package:pastelia/ui/widgets/launcher_preview.dart';
 import 'package:pastelia/ui/widgets/wallpaper_view.dart';
 
@@ -34,7 +35,13 @@ Recipe _shown(WidgetTester tester) =>
 
 const _undo = 'Back to the previous one';
 
-Finder _undoButton() => find.bySemanticsLabel(_undo);
+/// The button always has its place (so «Another version» and the checkbox do
+/// not move when it is needed); it is on only while there is a step to undo,
+/// and off it is out of the reading order.
+Finder _undoButton() => find.widgetWithText(PButton, _undo);
+
+bool _undoOn(WidgetTester tester) =>
+    tester.widget<PButton>(_undoButton()).onPressed != null;
 
 Future<void> _anotherVersion(WidgetTester tester) async {
   await tester.tap(find.bySemanticsLabel('Another version'));
@@ -65,11 +72,13 @@ void main() {
   setUpAll(loadBricolage);
 
   group('Back to the previous one', () {
-    testWidgets('is not there until «Another version» is used', (tester) async {
+    testWidgets('is off until «Another version» is used', (tester) async {
       await _openDetail(tester, Recipe(seed: 12));
       final semantics = tester.ensureSemantics();
-      expect(find.text(_undo), findsNothing);
-      expect(_undoButton(), findsNothing);
+      expect(_undoOn(tester), isFalse);
+      expect(find.semantics.byLabel(_undo), findsNothing);
+      await _anotherVersion(tester);
+      expect(find.semantics.byLabel(_undo), findsOneWidget);
       semantics.dispose();
     });
 
@@ -84,7 +93,7 @@ void main() {
         version.effectivePalette.map(toHex),
         isNot(original.effectivePalette.map(toHex)),
       );
-      expect(_undoButton(), findsOneWidget);
+      expect(_undoOn(tester), isTrue);
 
       await tester.tap(_undoButton());
       await tester.pumpAndSettle();
@@ -95,7 +104,7 @@ void main() {
       );
       expect(find.text('Seed 12'), findsOneWidget);
       // One step only: once back, there is nothing more to go back to.
-      expect(_undoButton(), findsNothing);
+      expect(_undoOn(tester), isFalse);
       semantics.dispose();
     });
 
@@ -174,24 +183,24 @@ void main() {
       await _openDetail(tester, Recipe(seed: 12));
       final semantics = tester.ensureSemantics();
       await _anotherVersion(tester);
-      expect(_undoButton(), findsOneWidget);
+      expect(_undoOn(tester), isTrue);
 
       // A retouch slider.
       await tester.tap(find.text('Adjust'));
       await tester.pumpAndSettle();
-      expect(_undoButton(), findsOneWidget);
+      expect(_undoOn(tester), isTrue);
       tester.widget<Slider>(find.byType(Slider).first).onChanged!(.9);
       await tester.pumpAndSettle();
-      expect(_undoButton(), findsNothing);
+      expect(_undoOn(tester), isFalse);
 
       // Another version brings it back; a style change drops it.
       await _anotherVersion(tester);
-      expect(_undoButton(), findsOneWidget);
+      expect(_undoOn(tester), isTrue);
       await tester.tap(find.text('Style'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Cutout'));
       await tester.pumpAndSettle();
-      expect(_undoButton(), findsNothing);
+      expect(_undoOn(tester), isFalse);
       semantics.dispose();
     });
 
@@ -203,7 +212,7 @@ void main() {
       await _anotherVersion(tester);
       tester.semantics.tap(find.semantics.byLabel(_undo));
       await tester.pumpAndSettle();
-      expect(_undoButton(), findsNothing);
+      expect(_undoOn(tester), isFalse);
       expect(tester.takeException(), isNull);
       semantics.dispose();
     });

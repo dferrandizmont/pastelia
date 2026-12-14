@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import es.pastelia.app.rotation.RotationFiles
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -55,6 +56,10 @@ class MainActivity : FlutterActivity() {
                 }
                 if (call.method == "isRotationWallpaperActive") {
                     result.success(rotationWallpaperState(context))
+                    return@setMethodCallHandler
+                }
+                if (call.method == "recentRotationRecipes") {
+                    result.success(RotationFiles(context.filesDir).recentRecipes())
                     return@setMethodCallHandler
                 }
                 if (call.method != "setWallpaper") {
@@ -172,6 +177,10 @@ class MainActivity : FlutterActivity() {
             Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER),
         )
         for (intent in intents) {
+            // A task of its own: some OEM pickers (OxygenOS) stay open after
+            // applying, and inside Pastelia's task the launcher icon would
+            // bring back the picker instead of the app.
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 startActivity(intent)
                 return true
@@ -201,9 +210,11 @@ class MainActivity : FlutterActivity() {
                 else -> "none"
             }
         } else {
+            // Before Android 14 the lock screen cannot be read separately: do
+            // not claim «only Home».
             @Suppress("DEPRECATION")
             val home = manager.wallpaperInfo?.component == service
-            if (home) "home" else "none"
+            if (home) "both" else "none"
         }
     } catch (_: RuntimeException) {
         "unknown"

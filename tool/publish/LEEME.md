@@ -25,9 +25,10 @@ publicación.
 ## Versiones siguientes
 
 Prepara en el commit fuente una sección `## X.Y.Z · fecha` de `CHANGELOG.md` con
-las viñetas de la versión. Una subsección `### English` aporta las viñetas para
-el cuerpo del commit público. Las entradas históricas en español se conservan
-en el changelog y el cuerpo del commit remite al archivo en inglés.
+las viñetas de la versión. `CHANGELOG.md` está en inglés (lo que va a GitHub
+va en inglés) y sus viñetas pasan tal cual al cuerpo del commit público; si la
+sección no existe, es `Unreleased` o no tiene viñetas, el comando falla.
+`CHANGELOG.es.md` es la copia en español: se publica, pero no se lee.
 
 Usa un clon local y limpio del repositorio público, en la rama `main` y al día
 con su referencia local `origin/main`. Ambas ramas deben apuntar al mismo commit.
@@ -39,8 +40,16 @@ git -C ../pastelia-public show --stat HEAD
 
 El comando actualiza el árbol, añade un commit `Pastelia X.Y.Z` sobre el
 historial público y crea una etiqueta anotada `vX.Y.Z` con la identidad
-pública. Si la etiqueta ya existe, conserva su referencia. La publicación del
-commit y la etiqueta se realiza aparte.
+pública. Si la etiqueta ya existe, conserva su referencia, pero solo si apunta
+a un commit del historial público comprobado; si apunta fuera de él, el comando
+aborta. La publicación del commit y la etiqueta se realiza aparte.
+
+Antes de sustituir el clon, el comando aborta si el clon tiene una operación de
+Git pendiente (cherry-pick, merge, revert, rebase…), si algún fichero está
+marcado `assume-unchanged` o `skip-worktree` (ocultaría ediciones locales que se
+perderían), si falta algún objeto local, o si el commit creado no tiene la
+identidad pública como autor y committer. Git no puede usar la red en ningún
+momento: los transportes están bloqueados y no se descargan objetos ausentes.
 
 ## Selección y comprobaciones
 

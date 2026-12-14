@@ -137,7 +137,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       // false never comes back: the picker either saves (true), is closed
       // (null, silent) or throws.
-      if (await _files.save(favorites.exportJson()) ?? false) {
+      if (await _files.save(
+            favorites.exportJson(),
+            baseName: l10n.backupFileBaseName,
+          ) ??
+          false) {
         message = l10n.backupSaved;
       }
     } on FavoritesBackupFileException catch (error) {

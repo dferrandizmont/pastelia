@@ -12,6 +12,7 @@ final class ScriptedPhotoColors implements PhotoColorSource {
     this.color,
     this.error,
     this.dominant = const [],
+    this.sampler,
   });
 
   /// What [pickPhoto] returns; null means the user cancelled.
@@ -21,6 +22,10 @@ final class ScriptedPhotoColors implements PhotoColorSource {
 
   /// What [dominantColors] answers.
   List<OkLch> dominant;
+
+  /// When set, [sampleColor] answers with it instead of the fixed [color]: a
+  /// different color for each place of the photo.
+  OkLch Function(double x, double y)? sampler;
   var picks = 0;
 
   /// When set, the picker waits for it, like a photo that is slow to load.
@@ -47,6 +52,7 @@ final class ScriptedPhotoColors implements PhotoColorSource {
   @override
   OkLch sampleColor(ui.Image image, double x, double y, {int radius = 6}) {
     samples.add((x: x, y: y));
+    if (sampler case final sampler?) return sampler(x, y);
     return color ?? fromRgb(79, 179, 193);
   }
 }

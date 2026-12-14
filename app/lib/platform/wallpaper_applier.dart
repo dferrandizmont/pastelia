@@ -107,6 +107,44 @@ abstract class _PngWallpaperApplier implements WallpaperApplier {
 
 const _wallpaperChannel = MethodChannel('es.pastelia.app/wallpaper');
 
+typedef RecentRotationRecipe = ({Recipe recipe, String? pngPath});
+
+/// Up to six confirmed rotation backgrounds, newest first. A PNG path may
+/// disappear when the native queue is refreshed.
+Future<List<RecentRotationRecipe>> recentRotationRecipes({
+  MethodChannel channel = _wallpaperChannel,
+}) async {
+  try {
+    final response = await channel.invokeMethod<Object>(
+      'recentRotationRecipes',
+    );
+    if (response is! List<Object?>) return const [];
+    final recipes = <RecentRotationRecipe>[];
+    for (final item in response) {
+      if (item is! Map<Object?, Object?>) continue;
+      if (item['recipe'] case final String code) {
+        try {
+          final recipe = Recipe.fromCode(code);
+          final path = item['pngPath'];
+          recipes.add((
+            recipe: recipe,
+            pngPath: path is String && path.isNotEmpty ? path : null,
+          ));
+        } on FormatException {
+          // Ignore unsupported and damaged codes without losing other entries.
+        } on ArgumentError {
+          // Some malformed recipe parameters are validated by the constructor.
+        }
+      }
+    }
+    return recipes;
+  } on PlatformException {
+    return const [];
+  } on MissingPluginException {
+    return const [];
+  }
+}
+
 /// Opens Android's live wallpaper picker for Pastelia's rotation service,
 /// falling back to the generic live wallpaper chooser. Returns `false` when
 /// the service is absent (such as in release builds) or no picker is available.

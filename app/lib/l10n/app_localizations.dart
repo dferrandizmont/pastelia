@@ -601,6 +601,24 @@ abstract class AppL10n {
   /// **'Rotation is on'**
   String get rotationStateOn;
 
+  /// No description provided for @rotationStateOnlyHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on the Home screen. The Lock screen keeps its own wallpaper.'**
+  String get rotationStateOnlyHome;
+
+  /// No description provided for @rotationStateOnlyLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on the Lock screen. The Home screen keeps its own wallpaper.'**
+  String get rotationStateOnlyLock;
+
+  /// Start of the suggested file name for a favorites backup; the date and .json are added after it. Lowercase, no spaces.
+  ///
+  /// In en, this message translates to:
+  /// **'pastelia-favorites'**
+  String get backupFileBaseName;
+
   /// No description provided for @rotationStateOnBody.
   ///
   /// In en, this message translates to:
@@ -804,6 +822,84 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Generate'**
   String get rotationGenerateConfirm;
+
+  /// No description provided for @rotationRenewVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh the extra versions'**
+  String get rotationRenewVersions;
+
+  /// No description provided for @rotationRenewDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your favorites stay as they are. Only the extra versions that fill out the rotation change.'**
+  String get rotationRenewDesc;
+
+  /// No description provided for @rotationRenewConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh the extra versions?'**
+  String get rotationRenewConfirmTitle;
+
+  /// No description provided for @rotationRenewConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your favorites won\'t change. New versions will be created. This may take a moment.'**
+  String get rotationRenewConfirmBody;
+
+  /// No description provided for @rotationRenewConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get rotationRenewConfirm;
+
+  /// No description provided for @rotationNothingToRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation uses your favorites exactly as they are, so there is nothing new to generate.'**
+  String get rotationNothingToRenew;
+
+  /// No description provided for @rotationNothingToRenewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your favorites or choose Surprise to change the backgrounds.'**
+  String get rotationNothingToRenewHint;
+
+  /// No description provided for @rotationEditFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Change favorites'**
+  String get rotationEditFavorites;
+
+  /// No description provided for @rotationRecentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get rotationRecentTitle;
+
+  /// No description provided for @rotationRecentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest backgrounds your phone showed, newest first. Tap one to save it, tweak it or set it.'**
+  String get rotationRecentDesc;
+
+  /// No description provided for @rotationRecentOpenFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Open wallpaper {style}, seed {seed}, already in your favorites'**
+  String rotationRecentOpenFavorite(String style, int seed);
+
+  /// No description provided for @rotationRecentOpenFavoriteAmong.
+  ///
+  /// In en, this message translates to:
+  /// **'Open wallpaper {style}, seed {seed}, {detail}, already in your favorites'**
+  String rotationRecentOpenFavoriteAmong(String style, int seed, String detail);
+
+  /// No description provided for @rotationRegenerateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the new backgrounds. Try again in a moment.'**
+  String get rotationRegenerateFailed;
 
   /// No description provided for @rotationProgressTitle.
   ///
@@ -1324,8 +1420,8 @@ abstract class AppL10n {
   /// No description provided for @colorFieldHelp.
   ///
   /// In en, this message translates to:
-  /// **'Also works: 213, 106, 164'**
-  String get colorFieldHelp;
+  /// **'Also works in RGB: {rgb}'**
+  String colorFieldHelp(String rgb);
 
   /// No description provided for @colorFieldError.
   ///
@@ -1348,7 +1444,7 @@ abstract class AppL10n {
   /// No description provided for @fromPhotoHelp.
   ///
   /// In en, this message translates to:
-  /// **'Choose one of your photos and tap a color. No permissions needed.'**
+  /// **'Choose one of your photos and pick up to 4 colors. If you pick more than one, they replace your palette. No permissions needed.'**
   String get fromPhotoHelp;
 
   /// No description provided for @photoFailed.
@@ -1426,20 +1522,80 @@ abstract class AppL10n {
   /// No description provided for @photoTitle.
   ///
   /// In en, this message translates to:
-  /// **'Tap a color'**
+  /// **'Pick your colors'**
   String get photoTitle;
 
   /// No description provided for @photoHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap or drag over your photo.'**
+  /// **'Tap or drag over your photo, then add the color.'**
   String get photoHint;
 
   /// No description provided for @photoHintSwatches.
   ///
   /// In en, this message translates to:
-  /// **'Tap or drag over your photo, or pick one of the swatches.'**
+  /// **'Tap the photo and add the color, or choose a swatch.'**
   String get photoHintSwatches;
+
+  /// No description provided for @photoPaletteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your palette'**
+  String get photoPaletteTitle;
+
+  /// No description provided for @photoPaletteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove color {index}: {name}, {hex}'**
+  String photoPaletteRemove(int index, String name, String hex);
+
+  /// No description provided for @photoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get photoAdd;
+
+  /// No description provided for @photoAddLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this color to your palette'**
+  String get photoAddLabel;
+
+  /// No description provided for @photoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get photoAdded;
+
+  /// No description provided for @photoPaletteFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your palette is full. Tap one of its colors to remove it.'**
+  String get photoPaletteFull;
+
+  /// No description provided for @photoDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard these colors?'**
+  String get photoDiscardTitle;
+
+  /// No description provided for @photoDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You picked colors from this photo and haven\'t used them yet.'**
+  String get photoDiscardBody;
+
+  /// No description provided for @photoDiscardKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep picking'**
+  String get photoDiscardKeep;
+
+  /// No description provided for @photoDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get photoDiscardConfirm;
 
   /// No description provided for @photoSwatchesTitle.
   ///
@@ -1555,11 +1711,11 @@ abstract class AppL10n {
   /// **'Your photo. Tap to pick a color.'**
   String get photoImageLabel;
 
-  /// No description provided for @photoUse.
+  /// No description provided for @photoUsePalette.
   ///
   /// In en, this message translates to:
-  /// **'Use this color'**
-  String get photoUse;
+  /// **'Use this palette'**
+  String get photoUsePalette;
 
   /// No description provided for @cancel.
   ///
@@ -1866,6 +2022,24 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Back to the previous one'**
   String get backToPrevious;
+
+  /// No description provided for @keepColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep these colors'**
+  String get keepColors;
+
+  /// No description provided for @keepColorsOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Another version changes only the composition.'**
+  String get keepColorsOnHint;
+
+  /// No description provided for @keepColorsOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Another version also changes the colors.'**
+  String get keepColorsOffHint;
 
   /// No description provided for @previewToneLight.
   ///

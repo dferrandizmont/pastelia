@@ -36,7 +36,13 @@ final class FavoritesBackupFiles {
   static final _nonText = RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]');
 
   /// Returns true once the backup is saved, or null if the picker is canceled.
-  Future<bool?> save(String json, {DateTime? date}) async {
+  /// [baseName] comes from the app's language (for example
+  /// `pastelia-favorites`); the date is added after it.
+  Future<bool?> save(
+    String json, {
+    DateTime? date,
+    String baseName = 'pastelia-favorites',
+  }) async {
     final bytes = utf8.encode(json);
     if (bytes.length > maxBackupBytes) {
       throw const FavoritesBackupFileException(
@@ -48,7 +54,7 @@ final class FavoritesBackupFiles {
     final month = day.month.toString().padLeft(2, '0');
     final dateOfMonth = day.day.toString().padLeft(2, '0');
     final saved = await _invoke<bool>('save', {
-      'name': 'pastelia-favoritos-$year-$month-$dateOfMonth.json',
+      'name': '$baseName-$year-$month-$dateOfMonth.json',
       'bytes': bytes,
     });
     if (saved == false) {

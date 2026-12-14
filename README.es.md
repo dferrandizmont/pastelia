@@ -84,7 +84,7 @@ Pastelia funciona por completo en tu dispositivo, sin cuentas, sin anuncios, sin
 
 ## Novedades
 
-Consulta [CHANGELOG.md](CHANGELOG.md) o las [versiones publicadas](https://github.com/dferrandizmont/pastelia/releases).
+Consulta [CHANGELOG.es.md](CHANGELOG.es.md) o las [versiones publicadas](https://github.com/dferrandizmont/pastelia/releases).
 
 ## Contribuir
 

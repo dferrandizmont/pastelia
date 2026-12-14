@@ -285,6 +285,17 @@ class AppL10nEs extends AppL10n {
   String get rotationStateOn => 'La rotación está activada';
 
   @override
+  String get rotationStateOnlyHome =>
+      'Solo en Inicio. La pantalla de bloqueo mantiene su propio fondo.';
+
+  @override
+  String get rotationStateOnlyLock =>
+      'Solo en Bloqueo. La pantalla de inicio mantiene su propio fondo.';
+
+  @override
+  String get backupFileBaseName => 'pastelia-favoritos';
+
+  @override
   String rotationStateOnBody(String frequency, String summary) {
     return '$frequency · $summary';
   }
@@ -422,6 +433,59 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get rotationGenerateConfirm => 'Generar';
+
+  @override
+  String get rotationRenewVersions => 'Renovar las versiones extra';
+
+  @override
+  String get rotationRenewDesc =>
+      'Tus favoritos se quedan como están. Solo cambian las versiones extra que completan la rotación.';
+
+  @override
+  String get rotationRenewConfirmTitle => '¿Renovar las versiones extra?';
+
+  @override
+  String get rotationRenewConfirmBody =>
+      'Tus favoritos no cambian. Se crearán versiones nuevas. Puede tardar un poco.';
+
+  @override
+  String get rotationRenewConfirm => 'Renovar';
+
+  @override
+  String get rotationNothingToRenew =>
+      'La rotación usa tus favoritos tal cual, así que no hay nada nuevo que generar.';
+
+  @override
+  String get rotationNothingToRenewHint =>
+      'Para cambiar los fondos, edita tus favoritos o elige Sorpresa.';
+
+  @override
+  String get rotationEditFavorites => 'Cambiar favoritos';
+
+  @override
+  String get rotationRecentTitle => 'Recientes';
+
+  @override
+  String get rotationRecentDesc =>
+      'Los últimos fondos que ha mostrado el móvil, el más reciente primero. Toca uno para guardarlo, retocarlo o ponerlo.';
+
+  @override
+  String rotationRecentOpenFavorite(String style, int seed) {
+    return 'Abrir fondo $style, semilla $seed, ya en tus favoritos';
+  }
+
+  @override
+  String rotationRecentOpenFavoriteAmong(
+    String style,
+    int seed,
+    String detail,
+  ) {
+    return 'Abrir fondo $style, semilla $seed, $detail, ya en tus favoritos';
+  }
+
+  @override
+  String get rotationRegenerateFailed =>
+      'No se pudieron crear los fondos nuevos. Prueba otra vez en un momento.';
 
   @override
   String get rotationProgressTitle => 'Preparando tus fondos';
@@ -734,7 +798,9 @@ class AppL10nEs extends AppL10n {
   }
 
   @override
-  String get colorFieldHelp => 'También vale 213, 106, 164';
+  String colorFieldHelp(String rgb) {
+    return 'También vale en RGB: $rgb';
+  }
 
   @override
   String get colorFieldError =>
@@ -748,7 +814,7 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get fromPhotoHelp =>
-      'Elige una foto tuya y toca el color. No pide permisos.';
+      'Elige una foto tuya y toca hasta 4 colores. Si eliges varios, sustituyen tu paleta. No pide permisos.';
 
   @override
   String get photoFailed =>
@@ -800,14 +866,48 @@ class AppL10nEs extends AppL10n {
   String get wheelUse => 'Usar este color';
 
   @override
-  String get photoTitle => 'Toca un color';
+  String get photoTitle => 'Elige tus colores';
 
   @override
-  String get photoHint => 'Toca o arrastra sobre tu foto.';
+  String get photoHint => 'Toca o arrastra sobre tu foto y añade el color.';
 
   @override
   String get photoHintSwatches =>
-      'Toca o arrastra sobre tu foto, o elige una de las muestras.';
+      'Toca la foto y añade el color, o elige una muestra.';
+
+  @override
+  String get photoPaletteTitle => 'Tu paleta';
+
+  @override
+  String photoPaletteRemove(int index, String name, String hex) {
+    return 'Quitar el color $index: $name, $hex';
+  }
+
+  @override
+  String get photoAdd => 'Añadir';
+
+  @override
+  String get photoAddLabel => 'Añadir este color a tu paleta';
+
+  @override
+  String get photoAdded => 'Añadido';
+
+  @override
+  String get photoPaletteFull =>
+      'Tu paleta está completa. Toca uno de sus colores para quitarlo.';
+
+  @override
+  String get photoDiscardTitle => '¿Descartar estos colores?';
+
+  @override
+  String get photoDiscardBody =>
+      'Has elegido colores de esta foto y aún no los has usado.';
+
+  @override
+  String get photoDiscardKeep => 'Seguir eligiendo';
+
+  @override
+  String get photoDiscardConfirm => 'Descartar';
 
   @override
   String get photoSwatchesTitle => 'Colores de tu foto';
@@ -875,7 +975,7 @@ class AppL10nEs extends AppL10n {
   String get photoImageLabel => 'Tu foto. Toca para elegir un color.';
 
   @override
-  String get photoUse => 'Usar este color';
+  String get photoUsePalette => 'Usar esta paleta';
 
   @override
   String get cancel => 'Cancelar';
@@ -952,7 +1052,7 @@ class AppL10nEs extends AppL10n {
   String get settingsBackupSection => 'Favoritos y recetas';
 
   @override
-  String get backupExport => 'Exportar Favoritos';
+  String get backupExport => 'Exportar favoritos';
 
   @override
   String get backupExportDesc => 'Guarda una copia en un archivo';
@@ -962,7 +1062,7 @@ class AppL10nEs extends AppL10n {
       'Aún no hay nada que exportar: marca antes algún fondo con el corazón';
 
   @override
-  String get backupImport => 'Importar Favoritos';
+  String get backupImport => 'Importar favoritos';
 
   @override
   String get backupImportDesc => 'Recupera favoritos desde un archivo de copia';
@@ -1073,6 +1173,17 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get backToPrevious => 'Volver al anterior';
+
+  @override
+  String get keepColors => 'Conservar estos colores';
+
+  @override
+  String get keepColorsOnHint =>
+      'Activado. Otra versión cambia solo la composición.';
+
+  @override
+  String get keepColorsOffHint =>
+      'Desactivado. Otra versión cambia también los colores.';
 
   @override
   String get previewToneLight => 'Reloj e iconos claros';

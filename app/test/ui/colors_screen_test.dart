@@ -142,6 +142,16 @@ void main() {
     expect(find.textContaining("isn't a color"), findsNothing);
   });
 
+  testWidgets('the RGB hint shows the color in the field', (tester) async {
+    await openColors(tester);
+    await tester.enterText(find.byType(TextField), '#D56AA4');
+    await tester.pumpAndSettle();
+    expect(find.text('Also works in RGB: 213, 106, 164'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '79, 179, 193');
+    await tester.pumpAndSettle();
+    expect(find.text('Also works in RGB: 79, 179, 193'), findsOneWidget);
+  });
+
   testWidgets('an invalid code says so and blocks the button', (tester) async {
     final (_, result) = await openColors(tester);
     final before = shown(tester);
@@ -391,7 +401,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(photos.picks, 1);
       expect(find.byType(PhotoPickScreen), findsOneWidget);
-      expect(find.text('Tap a color'), findsOneWidget);
+      expect(find.text('Pick your colors'), findsOneWidget);
       // Nothing is picked until the finger touches the photo.
       await tester.tapAt(tester.getCenter(find.byType(PhotoPickScreen)));
       await tester.pumpAndSettle();
@@ -400,7 +410,16 @@ void main() {
       // Positions are across the picture, from 0 to 1.
       expect(photos.samples.last.x, inInclusiveRange(0, 1));
       expect(photos.samples.last.y, inInclusiveRange(0, 1));
-      await tester.tap(find.text('Use this color'));
+      // The color on the finger is not in the palette until it is added.
+      expect(
+        tester.widget<PButton>(
+          find.widgetWithText(PButton, 'Use this palette'),
+        ),
+        isA<PButton>().having((b) => b.onPressed, 'onPressed', isNull),
+      );
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use this palette'));
       await tester.pumpAndSettle();
       expect(find.byType(PhotoPickScreen), findsNothing);
       expect(field(tester).controller!.text, toHex(fromRgb(79, 179, 193)));
@@ -1090,13 +1109,14 @@ void main() {
       final (_, handle) = await openPhoto(tester);
       tester.semantics.tap(find.semantics.byLabel(RegExp('^Swatch 2 of 3')));
       await tester.pumpAndSettle();
+      // The palette strip says it has the color, and how to remove it.
       final chosen = find.semantics.byLabel(
-        RegExp('^Chosen color: [a-z ]+, ${toHex(colors[1])}\$'),
+        RegExp('^Remove color 1: [a-z ]+, ${toHex(colors[1])}\$'),
       );
       expect(chosen, findsOneWidget);
       expectSwatch(tester, 2, selected: true);
       expectSwatch(tester, 1, selected: false);
-      await tester.tap(find.text('Use this color'));
+      await tester.tap(find.text('Use this palette'));
       await tester.pumpAndSettle();
       expect(find.byType(PhotoPickScreen), findsNothing);
       expect(field(tester).controller!.text, toHex(colors[1]));
@@ -1128,13 +1148,13 @@ void main() {
       expect(onSwatch(1), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Use this color'));
+      await tester.tap(find.text('Use this palette'));
       await tester.pumpAndSettle();
       expect(field(tester).controller!.text, toHex(colors[1]));
       handle.dispose();
     });
 
-    testWidgets('touching the photo clears the swatch and shows a lens', (
+    testWidgets('touching the photo shows a lens and keeps the swatch chosen', (
       tester,
     ) async {
       final (_, handle) = await openPhoto(tester);
@@ -1149,10 +1169,25 @@ void main() {
       await gesture.moveBy(const Offset(12, 8));
       await tester.pump();
       expect(find.byType(RawMagnifier), findsOneWidget);
+      // The marker hides under the lens, or the lens would magnify it.
+      final marker = find.descendant(
+        of: find.byType(PhotoPickScreen),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).shape == BoxShape.circle &&
+              (widget.decoration as BoxDecoration).border ==
+                  Border.all(color: const Color(0xFFFFFFFF), width: 3),
+        ),
+      );
+      expect(marker, findsNothing);
       await gesture.up();
       await tester.pumpAndSettle();
       expect(find.byType(RawMagnifier), findsNothing);
-      expectSwatch(tester, 1, selected: false);
+      expect(marker, findsOneWidget);
+      // The swatch is still in the palette: the photo only offers a color.
+      expectSwatch(tester, 1, selected: true);
       expect(
         find.semantics.byLabel(
           RegExp('^Chosen color: [a-z ]+, ${toHex(fromRgb(79, 179, 193))}\$'),
@@ -1362,10 +1397,13 @@ void main() {
       }
 
       await open(const []);
-      expect(find.text('Tap or drag over your photo.'), findsOneWidget);
+      expect(
+        find.text('Tap or drag over your photo, then add the color.'),
+        findsOneWidget,
+      );
       await open(colors);
       expect(
-        find.text('Tap or drag over your photo, or pick one of the swatches.'),
+        find.text('Tap the photo and add the color, or choose a swatch.'),
         findsOneWidget,
       );
     });
@@ -1444,5 +1482,501 @@ void main() {
         handle.dispose();
       }
     });
+  });
+
+  group('1.3.0: a whole palette from one photo', () {
+    final pool = [
+      fromRgb(244, 167, 167),
+      fromRgb(168, 235, 184),
+      fromRgb(120, 160, 230),
+      fromRgb(250, 220, 140),
+      fromRgb(200, 160, 230),
+    ];
+
+    Future<(ScriptedPhotoColors, _Result, SemanticsHandle)> openPhoto(
+      WidgetTester tester, {
+      List<OkLch>? dominant,
+      OkLch Function(double x, double y)? sampler,
+    }) async {
+      final photos = ScriptedPhotoColors(
+        dominant: dominant ?? pool,
+        sampler: sampler,
+      );
+      final (_, result) = await openColors(tester, photos: photos);
+      photos.image = await makePhoto(tester);
+      final handle = tester.ensureSemantics();
+      await tester.tap(find.text('From a photo'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PhotoPickScreen), findsOneWidget);
+      return (photos, result, handle);
+    }
+
+    Future<void> swatch(WidgetTester tester, int n, {int of = 5}) async {
+      tester.semantics.tap(find.semantics.byLabel(RegExp('^Swatch $n of $of')));
+      await tester.pumpAndSettle();
+    }
+
+    Finder palette(int n) => find.byKey(ValueKey('photo-palette-${n - 1}'));
+
+    Future<void> use(WidgetTester tester) async {
+      await tester.tap(find.text('Use this palette'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> touch(WidgetTester tester, Offset at) async {
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+    }
+
+    test('the strip holds as many colors as «Your colors»', () {
+      expect(PhotoPickScreen.maxColors, ColorsScreen.maxColors);
+    });
+
+    testWidgets('three swatches come back as three colors, in order', (
+      tester,
+    ) async {
+      final (_, result, handle) = await openPhoto(tester);
+      expect(find.text('0 of 4'), findsOneWidget);
+      for (final n in [3, 1, 4]) {
+        await swatch(tester, n);
+      }
+      expect(find.text('3 of 4'), findsOneWidget);
+      await use(tester);
+      expect(find.byType(PhotoPickScreen), findsNothing);
+      // They replace the palette: the new ones, at the usual pastel level.
+      expect(find.text('3 of 4'), findsOneWidget);
+      expect(field(tester).controller!.text, toHex(pool[2]));
+      await tester.tap(find.text('Use these 3 colors'));
+      await tester.pumpAndSettle();
+      expect(result.edits!.colors.map(toHex), [
+        toHex(pool[2]),
+        toHex(pool[0]),
+        toHex(pool[3]),
+      ]);
+      expect(result.edits!.levels, [
+        ColorsScreen.defaultPastel,
+        ColorsScreen.defaultPastel,
+        ColorsScreen.defaultPastel,
+      ]);
+      handle.dispose();
+    });
+
+    testWidgets('two colors replace a palette of three', (tester) async {
+      final (_, result, handle) = await openPhoto(tester);
+      await swatch(tester, 2);
+      await swatch(tester, 5);
+      await use(tester);
+      expect(find.text('2 of 4'), findsOneWidget);
+      expect(find.text('Use these 2 colors'), findsOneWidget);
+      await tester.tap(find.text('Use these 2 colors'));
+      await tester.pumpAndSettle();
+      expect(result.edits!.colors.map(toHex), [toHex(pool[1]), toHex(pool[4])]);
+      handle.dispose();
+    });
+
+    testWidgets('one color goes into the slot being edited, as before', (
+      tester,
+    ) async {
+      final (_, result, handle) = await openPhoto(tester);
+      await swatch(tester, 2);
+      await use(tester);
+      expect(find.text('3 of 4'), findsOneWidget);
+      expect(field(tester).controller!.text, toHex(pool[1]));
+      await tester.tap(find.text('Use these 3 colors'));
+      await tester.pumpAndSettle();
+      final colors = result.edits!.colors;
+      expect(colors, hasLength(3));
+      expect(toHex(colors.first), toHex(pool[1]));
+      handle.dispose();
+    });
+
+    testWidgets('a color of the strip is removed with a tap', (tester) async {
+      final (_, result, handle) = await openPhoto(tester);
+      for (final n in [1, 2, 3]) {
+        await swatch(tester, n);
+      }
+      expect(find.text('3 of 4'), findsOneWidget);
+      // The strip says what a tap does, for the screen reader too.
+      expect(
+        find.semantics.byLabel(
+          RegExp('^Remove color 2: [a-z ]+, ${toHex(pool[1])}\$'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getSize(palette(2)).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(palette(2));
+      await tester.pumpAndSettle();
+      expect(find.text('2 of 4'), findsOneWidget);
+      expect(palette(3), findsNothing);
+      // Its swatch is free again.
+      final flags = tester
+          .getSemantics(find.bySemanticsLabel(RegExp('^Swatch 2 of 5')))
+          .flagsCollection;
+      expect(flags.isSelected, ui.Tristate.isFalse);
+      await use(tester);
+      await tester.tap(find.text('Use these 2 colors'));
+      await tester.pumpAndSettle();
+      expect(result.edits!.colors.map(toHex), [toHex(pool[0]), toHex(pool[2])]);
+      handle.dispose();
+    });
+
+    testWidgets('a swatch tapped again leaves the palette', (tester) async {
+      final (_, _, handle) = await openPhoto(tester);
+      await swatch(tester, 1);
+      expect(find.text('1 of 4'), findsOneWidget);
+      await swatch(tester, 1);
+      expect(find.text('0 of 4'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('nothing chosen, nothing to use', (tester) async {
+      final (_, _, handle) = await openPhoto(tester);
+      final button = tester.widget<PButton>(
+        find.widgetWithText(PButton, 'Use this palette'),
+      );
+      expect(button.onPressed, isNull);
+      await swatch(tester, 1);
+      expect(
+        tester
+            .widget<PButton>(find.widgetWithText(PButton, 'Use this palette'))
+            .onPressed,
+        isNotNull,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('four is the limit: the rest wait until one is removed', (
+      tester,
+    ) async {
+      final (photos, result, handle) = await openPhoto(
+        tester,
+        sampler: (x, y) => x < .5 ? pool[0] : fromRgb(30, 60, 90),
+      );
+      for (final n in [1, 2, 3, 4]) {
+        await swatch(tester, n);
+      }
+      expect(find.text('4 of 4'), findsOneWidget);
+      // The fifth cannot be added, and says why.
+      final fifth = tester
+          .getSemantics(find.bySemanticsLabel(RegExp('^Swatch 5 of 5')))
+          .flagsCollection;
+      expect(fifth.isEnabled, ui.Tristate.isFalse);
+      await tester.tap(find.byKey(const ValueKey('photo-swatch-4')));
+      await tester.pumpAndSettle();
+      expect(find.text('4 of 4'), findsOneWidget);
+      expect(palette(5), findsNothing);
+      expect(
+        find.text('Your palette is full. Tap one of its colors to remove it.'),
+        findsOneWidget,
+      );
+      // Nor can the dropper: its button is off.
+      final box = tester.getRect(find.byType(RawImage));
+      await touch(tester, box.centerRight - const Offset(4, 0));
+      expect(photos.samples, isNotEmpty);
+      final add = tester.widget<PButton>(find.widgetWithText(PButton, 'Add'));
+      expect(add.onPressed, isNull);
+      // Removing one frees the slot.
+      await tester.tap(palette(1));
+      await tester.pumpAndSettle();
+      expect(find.text('3 of 4'), findsOneWidget);
+      expect(
+        tester.widget<PButton>(find.widgetWithText(PButton, 'Add')).onPressed,
+        isNotNull,
+      );
+      await tester.tap(find.widgetWithText(PButton, 'Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('4 of 4'), findsOneWidget);
+      await use(tester);
+      await tester.tap(find.text('Use these 4 colors'));
+      await tester.pumpAndSettle();
+      expect(result.edits!.colors, hasLength(4));
+      handle.dispose();
+    });
+
+    testWidgets('the dropper adds the colors of different spots', (
+      tester,
+    ) async {
+      final (photos, result, handle) = await openPhoto(
+        tester,
+        dominant: const [],
+        sampler: (x, y) => x < .5 ? pool[0] : pool[2],
+      );
+      final box = tester.getRect(find.byType(RawImage));
+      await touch(tester, box.centerLeft + const Offset(4, 0));
+      expect(photos.samples.last.x, lessThan(.5));
+      await tester.tap(find.widgetWithText(PButton, 'Add'));
+      await tester.pumpAndSettle();
+      // The same color cannot be added twice.
+      expect(find.text('Added'), findsOneWidget);
+      expect(
+        tester.widget<PButton>(find.widgetWithText(PButton, 'Added')).onPressed,
+        isNull,
+      );
+      expect(find.text('1 of 4'), findsOneWidget);
+      await touch(tester, box.centerRight - const Offset(4, 0));
+      expect(photos.samples.last.x, greaterThan(.5));
+      await tester.tap(find.widgetWithText(PButton, 'Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 of 4'), findsOneWidget);
+      await use(tester);
+      await tester.tap(find.text('Use these 2 colors'));
+      await tester.pumpAndSettle();
+      expect(result.edits!.colors.map(toHex), [toHex(pool[0]), toHex(pool[2])]);
+      handle.dispose();
+    });
+
+    testWidgets('a swatch and a spot with the same color are one color', (
+      tester,
+    ) async {
+      final (_, _, handle) = await openPhoto(
+        tester,
+        sampler: (x, y) => pool[0],
+      );
+      await swatch(tester, 1);
+      await touch(tester, tester.getCenter(find.byType(RawImage)));
+      expect(find.text('Added'), findsOneWidget);
+      expect(find.text('1 of 4'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('cancelling after choosing changes nothing', (tester) async {
+      final (_, result, handle) = await openPhoto(tester);
+      await swatch(tester, 1);
+      await swatch(tester, 2);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      // Colors picked and not used: it asks before throwing them away.
+      expect(find.byType(PhotoPickScreen), findsOneWidget);
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PhotoPickScreen), findsNothing);
+      expect(find.text('3 of 4'), findsOneWidget);
+      expect(
+        field(tester).controller!.text,
+        toHex(Recipe(seed: 12).effectivePalette.first),
+      );
+      expect(result.edits, isNull);
+      handle.dispose();
+    });
+
+    testWidgets('the photo is let go when the palette is confirmed', (
+      tester,
+    ) async {
+      final photos = ScriptedPhotoColors(dominant: pool);
+      await openColors(tester, photos: photos);
+      final image = await makePhoto(tester);
+      photos.image = image;
+      await tester.tap(find.text('From a photo'));
+      await tester.pumpAndSettle();
+      await swatch(tester, 1);
+      await swatch(tester, 2);
+      await use(tester);
+      expect(find.byType(PhotoPickScreen), findsNothing);
+      expect(image.debugDisposed, isTrue);
+    });
+
+    for (final language in [AppLanguage.en, AppLanguage.es]) {
+      testWidgets(
+        'the lens stays whole over a short photo at 200 % in ${language.name}',
+        (tester) async {
+          const screen = Size(360, 640);
+          useViewport(tester, screen, textScale: 2);
+          // The system bars: a status bar and a gesture area.
+          const bars = FakeViewPadding(top: 72, bottom: 102);
+          tester.view.padding = bars;
+          tester.view.viewPadding = bars;
+          addTearDown(() {
+            tester.view.resetPadding();
+            tester.view.resetViewPadding();
+          });
+          final photos = ScriptedPhotoColors(dominant: [...pool, ...pool]);
+          final harness = await openHarness(
+            tester,
+            photos: photos,
+            settings: (s) => s.copyWith(language: language),
+          );
+          await tester.pumpWidget(
+            TestApp(
+              harness: harness,
+              home: PhotoPickScreen(
+                image: await makePhoto(tester),
+                source: photos,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final photo = tester.getRect(find.byType(RawImage));
+          // The case of the review: too little photo for a lens above the
+          // finger (84) and a lens below it, inside the photo.
+          expect(photo.height, lessThan(132));
+          expect(photo.height, greaterThan(40));
+
+          final lensFinder = find.byKey(const ValueKey('photo-magnifier'));
+          final visible = Rect.fromLTRB(
+            0,
+            24,
+            screen.width,
+            screen.height - 34,
+          );
+          void expectWhole(Offset finger, String where) {
+            expect(lensFinder, findsOneWidget, reason: where);
+            final lens = tester.getRect(lensFinder);
+            expect(lens.size, const Size.square(96), reason: where);
+            expect(
+              visible.expandToInclude(lens),
+              visible,
+              reason: '$where: the lens $lens is cut by the screen or its bars',
+            );
+            // No layer between the lens and the screen can cut it.
+            final holder = tester.getRect(
+              find.ancestor(of: lensFinder, matching: find.byType(Stack)).first,
+            );
+            expect(holder.expandToInclude(lens), holder, reason: where);
+            // It still looks at the finger.
+            final magnifier = tester.widget<RawMagnifier>(
+              find.byType(RawMagnifier),
+            );
+            expect(
+              lens.center + magnifier.focalPointOffset,
+              offsetMoreOrLessEquals(finger, epsilon: 0.01),
+              reason: where,
+            );
+          }
+
+          for (final (name, at) in [
+            ('center', photo.center),
+            ('top left', photo.topLeft + const Offset(8, 8)),
+            ('bottom right', photo.bottomRight - const Offset(8, 8)),
+            ('left edge', photo.centerLeft + const Offset(4, 0)),
+            ('right edge', photo.centerRight - const Offset(4, 0)),
+          ]) {
+            final gesture = await tester.startGesture(at);
+            await tester.pump();
+            expectWhole(at, '$name, down');
+            final toward = photo.center - at;
+            final step =
+                Offset(toward.dx.sign * 6, toward.dy.sign * 2).dx.abs() < 1
+                ? const Offset(6, 0)
+                : Offset(toward.dx.sign * 6, toward.dy.sign * 2);
+            await gesture.moveBy(step);
+            await tester.pump();
+            expectWhole(at + step, '$name, drag');
+            await gesture.up();
+            await tester.pumpAndSettle();
+            expect(lensFinder, findsNothing);
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'a whole palette is confirmed with screen reader actions at 200 % '
+        'in ${language.name}',
+        (tester) async {
+          final photos = ScriptedPhotoColors(dominant: pool);
+          final (_, result) = await openColors(
+            tester,
+            photos: photos,
+            textScale: 2,
+            settings: (s) => s.copyWith(language: language),
+          );
+          useViewport(tester, const Size(360, 640), textScale: 2);
+          await tester.pumpAndSettle();
+          photos.image = await makePhoto(tester);
+          final handle = tester.ensureSemantics();
+          final es = language == AppLanguage.es;
+          await tester.tap(find.text(es ? 'Desde una foto' : 'From a photo'));
+          await tester.pumpAndSettle();
+          expect(find.byType(PhotoPickScreen), findsOneWidget);
+
+          // Four swatches, in this order, by the actions a screen reader has.
+          for (final n in [3, 1, 4, 2]) {
+            tester.semantics.tap(
+              find.semantics.byLabel(
+                RegExp(
+                  '^${es ? 'Muestra' : 'Swatch'} $n ${es ? 'de' : 'of'} 5',
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+          }
+          expect(find.text(es ? '4 de 4' : '4 of 4'), findsOneWidget);
+          tester.semantics.tap(
+            find.semantics.byLabel(
+              es ? 'Usar esta paleta' : 'Use this palette',
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(PhotoPickScreen), findsNothing);
+          expect(tester.takeException(), isNull);
+
+          // «Your colors» got the four, in order, and fits at 200 %.
+          final order = [pool[2], pool[0], pool[3], pool[1]];
+          expect(find.text(es ? '4 de 4' : '4 of 4'), findsOneWidget);
+          for (final (i, color) in order.indexed) {
+            expect(
+              find.bySemanticsLabel(
+                RegExp('^Color ${i + 1}: ${toHex(color)},'),
+              ),
+              findsOneWidget,
+            );
+          }
+          final confirm = find.byType(PButton).last;
+          await tester.ensureVisible(confirm);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(confirm).right, lessThanOrEqualTo(360));
+          expect(tester.getRect(confirm).left, greaterThanOrEqualTo(0));
+          tester.semantics.tap(
+            find.semantics.byLabel(
+              es ? 'Usar estos 4 colores' : 'Use these 4 colors',
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(result.edits!.colors.map(toHex), order.map(toHex));
+          expect(result.recipe!.paletteOverride, isNotNull);
+          expect(tester.takeException(), isNull);
+          handle.dispose();
+        },
+      );
+    }
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('the strip and the buttons fit 360 x 640 at $scale x', (
+        tester,
+      ) async {
+        useViewport(tester, const Size(360, 640), textScale: scale);
+        final photos = ScriptedPhotoColors(dominant: pool);
+        final harness = await openHarness(tester, photos: photos);
+        await tester.pumpWidget(
+          TestApp(
+            harness: harness,
+            home: PhotoPickScreen(
+              image: await makePhoto(tester),
+              source: photos,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final handle = tester.ensureSemantics();
+        for (final n in [1, 2, 3, 4]) {
+          await swatch(tester, n);
+        }
+        await touch(tester, tester.getCenter(find.byType(RawImage)));
+        expect(tester.takeException(), isNull);
+        for (final n in [1, 2, 3, 4]) {
+          final rect = tester.getRect(palette(n));
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(360));
+          expect(rect.height, greaterThanOrEqualTo(48));
+        }
+        expect(tester.getRect(find.byType(RawImage)).height, greaterThan(40));
+        final use = find.widgetWithText(PButton, 'Use this palette');
+        await tester.ensureVisible(use);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(use).right, lessThanOrEqualTo(360));
+        handle.dispose();
+      });
+    }
   });
 }

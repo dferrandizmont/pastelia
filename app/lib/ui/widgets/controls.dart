@@ -6,8 +6,8 @@ import '../../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
 import 'icons.dart';
 
-/// Minimum touch target in logical pixels.
-const kMinTarget = 44.0;
+/// Minimum touch target in logical pixels (48 dp, as Android recommends).
+const kMinTarget = 48.0;
 
 /// Short, interruptible animations that respect the system setting.
 Duration shortDuration(BuildContext context, [int milliseconds = 160]) =>
@@ -88,7 +88,7 @@ enum PIconButtonStyle {
   inverted,
 }
 
-/// A square icon button (44 px) with small corners.
+/// A square icon button (48 px) with small corners.
 class PIconButton extends StatelessWidget {
   const PIconButton({
     super.key,
@@ -552,14 +552,54 @@ class PBottomCard extends StatelessWidget {
 
 /// The app name or a screen title in a cream tag, next to the top buttons.
 class PTitleCard extends StatelessWidget {
-  const PTitleCard(this.text, {super.key, this.bordered = false});
+  const PTitleCard(
+    this.text, {
+    super.key,
+    this.bordered = false,
+    this.oneLine = false,
+  });
 
   final String text;
   final bool bordered;
 
+  /// For a name that must never break mid-word, such as «Pastelia»: the card
+  /// is as wide as the name and no wider than the room it is given, the name
+  /// stays on one line and, with huge text, shrinks to fit (QA 1.3.0, F2).
+  /// Off, the text wraps like any title and the card takes the whole width.
+  final bool oneLine;
+
   @override
   Widget build(BuildContext context) {
     final t = PasteliaTokens.of(context);
+    if (oneLine) {
+      return Semantics(
+        header: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: t.surface,
+            borderRadius: BorderRadius.circular(PasteliaRadius.button),
+            border: bordered ? Border.all(color: t.line) : null,
+          ),
+          child: ConstrainedBox(
+            // The 48 dp of the card, less the padding above and below.
+            constraints: const BoxConstraints(minHeight: kMinTarget - 12),
+            child: Center(
+              widthFactor: 1,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: PasteliaText.brand(t),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       header: true,
       child: Container(

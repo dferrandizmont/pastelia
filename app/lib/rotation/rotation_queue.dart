@@ -13,17 +13,47 @@ import '../engine/recipe.dart';
 import '../engine/rng.dart';
 
 const _legacySurpriseQueueSize = 14;
+final _queuePngName = RegExp(r'^[0-9a-f]{64}\.png$');
 
 /// Selects the favorite recipes in queue order, adding variants when available.
-List<Recipe> favoriteRotationRecipes(Iterable<Recipe> favorites) =>
-    _favoriteRecipes(favorites, 0);
+///
+/// [excludedVariants] are the codes of favorites that were removed and must not
+/// come back as a version of another one. The queue publishes them in its
+/// manifest, and everything that counts or shows the backgrounds of the
+/// rotation passes the same set, so it never disagrees with what is played.
+List<Recipe> favoriteRotationRecipes(
+  Iterable<Recipe> favorites, {
+  Set<String> excludedVariants = const {},
+}) => _favoriteRecipes(favorites, 0, excludedVariants: excludedVariants);
 
-List<Recipe> _favoriteRecipes(Iterable<Recipe> favorites, int generation) {
+/// Most removed versions kept in the manifest. A removed version can come
+/// back through chains that are hard to predict (a refreshed version, a
+/// favorite added and removed later), so none is dropped for being
+/// unreachable: only the oldest ones go once the list is this long, far more
+/// than anyone removes.
+const kMaxFavoriteVariantExclusions = 256;
+
+/// [exclusions] capped to the [kMaxFavoriteVariantExclusions] most recent
+/// (insertion order).
+Set<String> _cappedExclusions(Set<String> exclusions) {
+  final overflow = exclusions.length - kMaxFavoriteVariantExclusions;
+  if (overflow <= 0) return exclusions;
+  return exclusions.skip(overflow).toSet();
+}
+
+List<Recipe> _favoriteRecipes(
+  Iterable<Recipe> favorites,
+  int generation, {
+  Set<String> excludedVariants = const {},
+}) {
   final recipes = favorites.take(30).toList();
   if (recipes.length >= 3) return recipes;
 
   final originalCount = recipes.length;
-  final codes = recipes.map((recipe) => recipe.toCode()).toSet();
+  final codes = {
+    ...excludedVariants,
+    ...recipes.map((recipe) => recipe.toCode()),
+  };
   final variants = recipes.toList();
   var i = 0;
   while (recipes.length < 3 && variants.isNotEmpty) {
@@ -58,7 +88,8 @@ List<Recipe> _favoriteRecipes(Iterable<Recipe> favorites, int generation) {
             organicoAccent: recipe.effectiveOrganicoAccent,
           )
           .anotherVersion(recipe.variant);
-      if (variant != null && codes.add(variant.toCode())) {
+      if (variant == null) continue;
+      if (codes.add(variant.toCode())) {
         refreshed.add(variant);
         break;
       }
@@ -79,7 +110,7 @@ typedef RotationManifestWriter = Future<bool> Function(
   required bool Function() canPublish,
 });
 
-/// Publishes a complete queue for the wallpaper process. File names include
+/// Publishes queues for the wallpaper process. File names include
 /// the render size, so the previous manifest stays usable during a refill.
 final class RotationQueue {
   RotationQueue(
@@ -94,11 +125,22 @@ final class RotationQueue {
   final RotationPngRenderer _render;
   final RotationManifestWriter _writeManifest;
   Future<void> _manifestUpdates = Future.value();
+  Set<String> _excludedFavoriteVariants = const {};
   // Completed PNGs can survive a pause, even before the manifest commits.
   final _stagedHashes = <String, String>{};
   Object? _stagedRegeneration;
 
   File get _manifest => File.fromUri(_queue.uri.resolve('manifest.json'));
+
+  /// The codes of removed favorites that cannot come back as a version.
+  Set<String> get excludedFavoriteVariants => _excludedFavoriteVariants;
+
+  bool canRenewFavoriteVersions(List<Recipe> favorites) =>
+      favoriteRotationRecipes(
+        favorites,
+        excludedVariants: _excludedFavoriteVariants,
+      ).length >
+      favorites.length;
 
   static RotationSource _effectiveSource(
     RotationSource source,
@@ -115,6 +157,13 @@ final class RotationQueue {
         final List<Object?> codes => codes.whereType<String>(),
         _ => const [],
       };
+
+  static Set<String> _favoriteVariantExclusions(
+    Map<String, Object?> manifest,
+  ) => switch (manifest['favoriteVariantExclusions']) {
+    final List<Object?> codes => codes.whereType<String>().toSet(),
+    _ => {},
+  };
 
   static int _nextCatalogIndex(Map<String, Object?> manifest) =>
       switch (manifest['nextCatalogIndex']) {
@@ -141,6 +190,17 @@ final class RotationQueue {
             _nextCatalogIndex(manifest) >= _legacySurpriseQueueSize);
   }
 
+  static bool _switchesFromSurprise(
+    RotationSource source,
+    List<Recipe> favorites,
+    Map<String, Object?> previous,
+    int entryCount,
+  ) =>
+      source == RotationSource.favorites &&
+      favorites.isNotEmpty &&
+      (entryCount > 0 || previous['lastFavoriteRemoval'] == true) &&
+      _wasSurprise(previous, entryCount, allowLegacy: true);
+
   Future<void> _updateManifest(Future<void> Function() update) {
     final write = _manifestUpdates.then((_) => update());
     _manifestUpdates = write.then<void>(
@@ -162,22 +222,41 @@ final class RotationQueue {
     final previous = await _readManifest(_manifest);
     final entries = _entries(previous);
     final effectiveSource = _effectiveSource(source, favorites);
+    final switchingFromSurprise = _switchesFromSurprise(
+      source,
+      favorites,
+      previous,
+      entries.length,
+    );
+    _excludedFavoriteVariants = _favoriteVariantExclusions(previous);
+    if (removedCode == null && switchingFromSurprise) return;
+    final previousExclusions = _excludedFavoriteVariants;
+    var variantExclusions = {...previousExclusions};
+    if (removedCode != null) variantExclusions.add(removedCode);
     // Legacy Surprise batches always had 14 entries and advanced the cursor.
     // A removal that switches from Favorites to Surprise must prune first.
     final wasSurprise = _wasSurprise(
       previous,
       entries.length,
       allowLegacy:
-          effectiveSource == RotationSource.surprise && removedCode == null,
+          switchingFromSurprise ||
+          (effectiveSource == RotationSource.surprise && removedCode == null),
     );
+    final keepSurprise =
+        wasSurprise &&
+        (effectiveSource == RotationSource.surprise || switchingFromSurprise);
+    final publishedSource = keepSurprise
+        ? RotationSource.surprise
+        : effectiveSource;
     final List<Map<String, Object?>> kept;
     if (effectiveSource == RotationSource.favorites && !wasSurprise) {
       final codes = _favoriteRecipes(
         favorites,
         _favoriteGeneration(previous),
+        excludedVariants: variantExclusions,
       ).map((recipe) => recipe.toCode()).toSet();
       kept = entries.where((entry) => codes.contains(entry['recipe'])).toList();
-    } else if (effectiveSource == RotationSource.surprise && wasSurprise) {
+    } else if (keepSurprise) {
       kept = removedCode == null
           ? entries
           : entries.where((entry) => entry['recipe'] != removedCode).toList();
@@ -187,6 +266,10 @@ final class RotationQueue {
 
     final pruned = kept.length != entries.length;
     if (preserveNonEmpty && pruned && kept.isEmpty) return;
+    variantExclusions = _cappedExclusions(variantExclusions);
+    final exclusionsChanged =
+        variantExclusions.length != previousExclusions.length ||
+        !variantExclusions.containsAll(previousExclusions);
     final excluded = _surpriseExclusions(previous).toSet();
     final exclusionsBefore = excluded.length;
     if (pruned) {
@@ -199,20 +282,37 @@ final class RotationQueue {
       );
     }
     if (removedCode != null) excluded.add(removedCode);
-    if (!pruned && excluded.length == exclusionsBefore) return;
-    await _writeManifest(
+    if (!pruned && !exclusionsChanged && excluded.length == exclusionsBefore) {
+      return;
+    }
+    final lastFavoriteRemoval =
+        removedCode != null &&
+        source == RotationSource.favorites &&
+        favorites.isEmpty &&
+        !wasSurprise &&
+        pruned;
+    final published = await _writeManifest(
       _manifest,
       utf8.encode(
         jsonEncode({
-          ...previous,
-          'source': effectiveSource.name,
+          for (final MapEntry(:key, :value) in previous.entries)
+            // Dropped when none of them can matter any more.
+            if (key != 'favoriteVariantExclusions') key: value,
+          'source': publishedSource.name,
           'queueRevision': _queueRevision(previous) + (pruned ? 1 : 0),
+          if (lastFavoriteRemoval || previous['lastFavoriteRemoval'] == true)
+            'lastFavoriteRemoval':
+                lastFavoriteRemoval ||
+                (!pruned && publishedSource == RotationSource.surprise),
           if (excluded.isNotEmpty) 'surpriseExclusions': excluded.toList(),
+          if (variantExclusions.isNotEmpty)
+            'favoriteVariantExclusions': variantExclusions.toList(),
           'entries': kept,
         }),
       ),
       canPublish: () => !cancelled(),
     );
+    if (published) _excludedFavoriteVariants = variantExclusions;
   });
 
   static int _queueRevision(Map<String, Object?> manifest) =>
@@ -228,7 +328,7 @@ final class RotationQueue {
     final first = entries.first;
     if (first is! Map<String, Object?>) return false;
     final name = first['file'];
-    if (name is! String || !RegExp(r'^[0-9a-f]{64}\.png$').hasMatch(name)) {
+    if (name is! String || !_queuePngName.hasMatch(name)) {
       return false;
     }
     return File.fromUri(_queue.uri.resolve(name)).exists();
@@ -244,6 +344,79 @@ final class RotationQueue {
     required bool Function() cancelled,
     int count = defaultRotationCount,
     Object? regeneration,
+    bool Function()? paused,
+    bool Function()? retainInterruptedRenders,
+    void Function(int done, int total)? onProgress,
+    void Function()? onPublished,
+  }) async {
+    bool stopped() => cancelled() || paused?.call() == true;
+    final previous = await _readManifest(_manifest);
+    if (cancelled()) return;
+    final entryCount = _entries(previous).length;
+    final firstSurprise =
+        _effectiveSource(source, favorites) == RotationSource.surprise &&
+        previous['lastFavoriteRemoval'] == true &&
+        entryCount == 0;
+    // An empty queue left by a removal shows the retired favorite until
+    // something replaces it, so the first new favorite crosses a pause too.
+    final removalPending =
+        previous['lastFavoriteRemoval'] == true && entryCount == 0;
+    final firstFavorite =
+        (!stopped() || removalPending) &&
+        _switchesFromSurprise(source, favorites, previous, entryCount);
+
+    // Let the first PNG commit through a lifecycle pause. The remainder of
+    // the batch can resume later from the published entries and cursor.
+    if (firstSurprise || firstFavorite) {
+      final published = await _rebuild(
+        previous: previous,
+        source: source,
+        favorites: favorites,
+        style: style,
+        family: family,
+        width: width,
+        height: height,
+        count: 1,
+        firstOnly: true,
+        regeneration: regeneration,
+        cancelled: cancelled,
+        onPublished: onPublished,
+      );
+      if (!published) return;
+      regeneration = null;
+    }
+    if (stopped()) return;
+    await _rebuild(
+      previous: firstSurprise || firstFavorite
+          ? await _readManifest(_manifest)
+          : previous,
+      source: source,
+      favorites: favorites,
+      style: style,
+      family: family,
+      width: width,
+      height: height,
+      count: count.clamp(minRotationCount, maxRotationCount),
+      regeneration: regeneration,
+      cancelled: stopped,
+      retainInterruptedRenders: retainInterruptedRenders,
+      onProgress: onProgress,
+      onPublished: onPublished,
+    );
+  }
+
+  Future<bool> _rebuild({
+    required Map<String, Object?> previous,
+    required RotationSource source,
+    required List<Recipe> favorites,
+    required String? style,
+    required ColorFamily? family,
+    required int width,
+    required int height,
+    required int count,
+    required Object? regeneration,
+    required bool Function() cancelled,
+    bool firstOnly = false,
     bool Function()? retainInterruptedRenders,
     void Function(int done, int total)? onProgress,
     void Function()? onPublished,
@@ -254,8 +427,7 @@ final class RotationQueue {
         await _discardStaged();
         _stagedRegeneration = regeneration;
       }
-      final previous = await _readManifest(_manifest);
-      if (cancelled()) return;
+      if (cancelled()) return false;
 
       final previousEntries = _entries(previous);
       final previousCodes = previousEntries
@@ -270,6 +442,7 @@ final class RotationQueue {
       var index = startIndex;
       var favoriteGeneration = _favoriteGeneration(previous);
       final surpriseExclusions = _surpriseExclusions(previous).toSet();
+      final variantExclusions = _favoriteVariantExclusions(previous);
       final effectiveSource = _effectiveSource(source, favorites);
       final isSurprise = effectiveSource == RotationSource.surprise;
       final wasSurprise = _wasSurprise(
@@ -279,7 +452,6 @@ final class RotationQueue {
       );
       final List<Recipe> recipes;
       if (isSurprise) {
-        final size = count.clamp(minRotationCount, maxRotationCount);
         // A legacy manifest without saved filters needs one fresh batch.
         final canKeep =
             regeneration == null &&
@@ -293,17 +465,17 @@ final class RotationQueue {
             ? previousCodes
                   .map(_decodeRecipe)
                   .whereType<Recipe>()
-                  .take(size)
+                  .take(count)
                   .toList()
             : <Recipe>[];
         recipes = kept;
-        if (kept.length < size) {
+        if (kept.length < count) {
           final (added, nextIndex) = await _surpriseRecipes(
             _catalog,
             index,
             style,
             family,
-            size - kept.length,
+            count - kept.length,
             {...previousCodes, ...surpriseExclusions},
           );
           recipes.addAll(added);
@@ -313,15 +485,20 @@ final class RotationQueue {
         // A deferred prune leaves the outgoing Surprise batch published
         // until this manifest can carry its exclusions.
         if (wasSurprise) surpriseExclusions.addAll(previousCodes);
-        var selected = _favoriteRecipes(favorites, favoriteGeneration);
-        if (regeneration != null) {
+        List<Recipe> select(int generation) => _favoriteRecipes(
+          favorites,
+          generation,
+          excludedVariants: variantExclusions,
+        );
+        var selected = select(favoriteGeneration);
+        if (regeneration != null && selected.length > favorites.length) {
           do {
-            selected = _favoriteRecipes(favorites, ++favoriteGeneration);
+            selected = select(++favoriteGeneration);
           } while (selected
               .skip(favorites.length)
               .any((recipe) => previousCodes.contains(recipe.toCode())));
         }
-        recipes = selected;
+        recipes = firstOnly ? selected.take(1).toList() : selected;
       }
 
       final planned =
@@ -329,21 +506,31 @@ final class RotationQueue {
       final previousByCode = {
         for (final entry in previousEntries) entry['recipe']: entry,
       };
-      final generation = !isSurprise && favoriteGeneration > 0
-          ? ':$favoriteGeneration'
-          : '';
+      final sameSize =
+          previous['width'] == width && previous['height'] == height;
       // The bar counts the whole set: frames already on disk are done, so
       // growing 15 to 20 shows 15 of 20 rather than 0 of 5.
       var missing = 0;
       var done = 0;
       for (final recipe in recipes) {
-        if (cancelled()) return;
+        if (cancelled()) return false;
         final code = recipe.toCode();
+        final previousFile = previousByCode[code]?['file'];
+        // Existing Favorites queues may include a generation in the PNG names.
+        // Keep a PNG when its recipe and dimensions still match.
         final name =
-            '${sha256.convert(utf8.encode('$width:$height:$code$generation'))}.png';
+            !isSurprise &&
+                !wasSurprise &&
+                sameSize &&
+                previousFile is String &&
+                _queuePngName.hasMatch(previousFile)
+            ? previousFile
+            : '${sha256.convert(utf8.encode('$width:$height:$code'))}.png';
         final file = File.fromUri(_queue.uri.resolve(name));
         final exists =
-            (regeneration == null || _stagedHashes.containsKey(name)) &&
+            (!isSurprise ||
+                regeneration == null ||
+                _stagedHashes.containsKey(name)) &&
             await file.exists();
         planned.add((recipe: recipe, code: code, file: file, exists: exists));
         if (exists) {
@@ -354,18 +541,20 @@ final class RotationQueue {
       }
       final total = planned.length;
 
-      if (cancelled()) return;
-      await _deleteUnusedPngs({
-        for (final entry in previousEntries) entry['file'],
-        for (final frame in planned) frame.file.uri.pathSegments.last,
-      });
-      if (cancelled()) return;
+      if (cancelled()) return false;
+      if (!firstOnly) {
+        await _deleteUnusedPngs({
+          for (final entry in previousEntries) entry['file'],
+          for (final frame in planned) frame.file.uri.pathSegments.last,
+        });
+      }
+      if (cancelled()) return false;
       if (missing > 0) onProgress?.call(done, total);
       final entries = <Map<String, String>>[];
       for (final frame in planned) {
         // Give lifecycle events and the UI a turn between PNGs.
-        await Future<void>.delayed(Duration.zero);
-        if (cancelled()) return;
+        if (!firstOnly) await Future<void>.delayed(Duration.zero);
+        if (cancelled()) return false;
         final name = frame.file.uri.pathSegments.last;
         final String digest;
         if (frame.exists) {
@@ -375,7 +564,7 @@ final class RotationQueue {
               : (await sha256.bind(frame.file.openRead()).first).toString();
         } else {
           final png = await _render(frame.recipe, width, height);
-          if (cancelled()) return;
+          if (cancelled()) return false;
           await writeAtomically(frame.file, png);
           digest = _stagedHashes[name] = sha256.convert(png).toString();
           done++;
@@ -411,19 +600,26 @@ final class RotationQueue {
               if (favoriteGeneration > 0)
                 'favoriteGeneration': favoriteGeneration,
               'queueRevision': _queueRevision(previous),
-              if ((!isSurprise || index == startIndex) &&
+              // The replacement can be a new favorite if it was added
+              // before the first Surprise PNG could be published.
+              if (previous['lastFavoriteRemoval'] == true)
+                'lastFavoriteRemoval': true,
+              if ((firstOnly || !isSurprise || index == startIndex) &&
                   surpriseExclusions.isNotEmpty)
                 'surpriseExclusions': surpriseExclusions.toList(),
+              if (variantExclusions.isNotEmpty)
+                'favoriteVariantExclusions': variantExclusions.toList(),
               'entries': entries,
             }),
           ),
           canPublish: () => !cancelled(),
         );
       });
-      if (!published) return;
+      if (!published) return false;
       _stagedHashes.clear();
       onPublished?.call();
       await _deleteUnusedPngs({for (final entry in entries) entry['file']});
+      return true;
     } finally {
       if (!published && retainInterruptedRenders?.call() != true) {
         await _discardStaged();

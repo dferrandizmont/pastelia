@@ -23,14 +23,22 @@ typedef RotationSummary = ({int count, RotationOrigin origin});
 
 /// How many backgrounds the rotation will cycle through, and from where, for
 /// the current settings and saved favorites.
+///
+/// [excludedVariants] are the removed favorites the queue will not bring back
+/// as versions (`RotationController.favoriteVariantExclusions`); with them the
+/// count is the one of the queue the service plays.
 RotationSummary rotationSummary(
   AppSettings settings,
-  Iterable<Recipe> favorites,
-) {
+  Iterable<Recipe> favorites, {
+  Set<String> excludedVariants = const {},
+}) {
   if (settings.rotationSource == RotationSource.surprise) {
     return (count: settings.rotationCount, origin: RotationOrigin.surprise);
   }
-  final count = favoriteRotationRecipes(favorites).length;
+  final count = favoriteRotationRecipes(
+    favorites,
+    excludedVariants: excludedVariants,
+  ).length;
   if (count == 0) {
     return (
       count: settings.rotationCount,
@@ -39,7 +47,7 @@ RotationSummary rotationSummary(
   }
   return (
     count: count,
-    origin: count > favorites.length
+    origin: count > favorites.take(30).length
         ? RotationOrigin.favoritesPadded
         : RotationOrigin.favorites,
   );

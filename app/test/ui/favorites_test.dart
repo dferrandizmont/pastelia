@@ -460,8 +460,8 @@ void main() {
     final target = tester.getRect(
       find.bySemanticsLabel('Remove wallpaper Mesh, seed 12, from favorites'),
     );
-    expect(target.width, closeTo(44, 0.01));
-    expect(target.height, closeTo(44, 0.01));
+    expect(target.width, closeTo(48, 0.01));
+    expect(target.height, closeTo(48, 0.01));
     await tester.tapAt(target.topLeft + const Offset(4, 4));
     await settleIo(tester, until: () => seeds(harness).length == 1);
     await tester.pumpAndSettle();

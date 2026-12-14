@@ -29,7 +29,7 @@ typedef ColorEdits = ({
 });
 
 /// «Tus colores»: from one to four colors the user types, picks on a wheel or
-/// reads from a photo, each shown next to its pastel. Pops with the chosen
+/// reads from a photo (one or a whole palette), each shown next to its pastel. Pops with the chosen
 /// recipe and passes the confirmed editor inputs to the detail.
 class ColorsScreen extends StatefulWidget {
   const ColorsScreen({
@@ -71,6 +71,11 @@ class _ColorsScreenState extends State<ColorsScreen> {
   }
 
   OkLch get _current => _colors[_selected];
+
+  static String _rgbOf(OkLch color) {
+    final (r: r, g: g, b: b) = toRgb(color);
+    return '$r, $g, $b';
+  }
 
   ColorEdits _defaultEdits() {
     final colors = widget.recipe.effectivePalette.take(3).toList();
@@ -203,6 +208,29 @@ class _ColorsScreenState extends State<ColorsScreen> {
     });
   }
 
+  /// What «Usar esta paleta» brings back. One color goes where a color from
+  /// the photo has always gone: into the slot being edited. Two or more are a
+  /// palette: they replace the colors on the screen, each at the usual pastel
+  /// level, and the first one is the one in the field. The user can still leave
+  /// without confirming to get the old colors back.
+  void _setPhotoColors(List<OkLch> picked) {
+    if (picked.length == 1) return _setColor(picked.first);
+    setState(() {
+      _edit++;
+      _colors
+        ..clear()
+        ..addAll(picked.take(ColorsScreen.maxColors));
+      _pastel
+        ..clear()
+        ..addAll(List.filled(_colors.length, ColorsScreen.defaultPastel));
+      _selected = 0;
+      _field.text = toHex(_colors.first);
+      _invalid = false;
+      _unfinished = false;
+      _photoProblem = _PhotoProblem.none;
+    });
+  }
+
   Future<void> _wheel() async {
     _photoRequest++;
     final color = await showPastelSheet<OkLch>(
@@ -241,10 +269,12 @@ class _ColorsScreenState extends State<ColorsScreen> {
         return;
       }
       // From here the picker screen owns the image and disposes it.
-      final color = await navigator.push<OkLch>(
+      final colors = await navigator.push<List<OkLch>>(
         fadeRoute((_) => PhotoPickScreen(image: image, source: source)),
       );
-      if (color != null && !stale()) _setColor(color);
+      if (colors != null && colors.isNotEmpty && !stale()) {
+        _setPhotoColors(colors);
+      }
     } on Object catch (error) {
       if (!stale()) {
         setState(
@@ -468,7 +498,7 @@ class _ColorsScreenState extends State<ColorsScreen> {
                                                 ? l10n.colorFieldError
                                                 : null,
                                             errorMaxLines: 3,
-                                            helperText: l10n.colorFieldHelp,
+                                            helperText: l10n.colorFieldHelp(_rgbOf(_current)),
                                             helperStyle: PasteliaText.small(t),
                                             errorStyle: PasteliaText.style(
                                               12,

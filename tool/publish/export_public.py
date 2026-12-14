@@ -16,23 +16,32 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 # Keep Git offline and suppress inherited Git settings, hooks and global attributes.
 # Never edit the source repository's configuration or hooks.
+# `GIT_TERMINAL_PROMPT=0` only silences questions: it still allows a connection.
+# In a partial clone, `git archive` or `git cat-file` would fetch a missing object
+# from the remote, so every transport is blocked too (an empty allow-list, no
+# lazy fetch and `protocol.allow=never`) and a missing object is an error.
 GIT_ENV = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
 GIT_ENV.update({
     'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
     'GIT_ATTR_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0',
     'GIT_NO_REPLACE_OBJECTS': '1', 'GIT_OPTIONAL_LOCKS': '0',
-    'GIT_CONFIG_COUNT': '6',
+    'GIT_ALLOW_PROTOCOL': '', 'GIT_NO_LAZY_FETCH': '1',
+    'GIT_CONFIG_COUNT': '7',
     'GIT_CONFIG_KEY_0': 'core.fsmonitor', 'GIT_CONFIG_VALUE_0': 'false',
     'GIT_CONFIG_KEY_1': 'core.hooksPath', 'GIT_CONFIG_VALUE_1': os.devnull,
     'GIT_CONFIG_KEY_2': 'core.pager', 'GIT_CONFIG_VALUE_2': 'cat',
     'GIT_CONFIG_KEY_3': 'diff.external', 'GIT_CONFIG_VALUE_3': '',
     'GIT_CONFIG_KEY_4': 'core.attributesFile', 'GIT_CONFIG_VALUE_4': os.devnull,
     'GIT_CONFIG_KEY_5': 'safe.directory', 'GIT_CONFIG_VALUE_5': str(ROOT),
+    'GIT_CONFIG_KEY_6': 'protocol.allow', 'GIT_CONFIG_VALUE_6': 'never',
 })
 PERSONAL = re.compile(rb'[A-Z]:(?:/+|\\+)Users|/' + b'Users/|' + b'df' + b'err(?!andizmont)', re.I)  # the local user folder, not the public GitHub account
 # Match the domain on its own or in an address, including trailing punctuation.
 GMAIL = re.compile(rb'gmail[.]com(?![A-Za-z0-9-]|\.[A-Za-z0-9-])', re.I)
-INTERNAL_TEXT = re.compile(rb'clav[e]s|[.]agents|heavy[.]sh|\bdel[e]gate(?:\b|_)', re.I)
+# `_` is a word character: `run_del` + `egate.sh` has no `\b` before it, so the
+# boundary is spelled out as "not a letter or digit".
+INTERNAL_TEXT = re.compile(
+    rb'clav[e]s|[.]agents|heavy[.]sh|(?<![A-Za-z0-9])del[e]gate(?![A-Za-z0-9])', re.I)
 SECRETS = re.compile(
     rb'BEGI[N] [^\r\n]*PRIVATE KEY|'
     rb'ghp[_]|gh[ousr]_[A-Za-z0-9]{20,}|github_pat[_]|'
@@ -42,9 +51,19 @@ SECRETS = re.compile(
     # JWTs may have a short payload or end with an empty signature.
     rb'eyJ[A-Za-z0-9_-]{2,}\.[A-Za-z0-9_-]{2,}(?:\.[A-Za-z0-9_-]*)?'
 )
+# A name followed by a separator: `=` or `:` (JSON also allows a line break
+# before the colon), a call, a quoted value after a space, or a backslash that
+# continues the value on the next line. A `.properties` file also takes a space
+# or tab before an unquoted value, whatever its first character (`;`, `,`, `)`
+# and the like are valid there); that form is only read at the start of a
+# line, where the key of such a file is, so a sentence that names the field
+# is not a password.
 SIGNING_PASSWORD = re.compile(
-    rb'\b(?:store|key)password["\']?[ \t]*(?:[=:]|[ \t]*\(|[ \t]+["\'])',
-    re.I,
+    rb'\b(?:store|key)password(?:'
+    rb'["\']?\s*[=:]|["\']?[ \t]*\(|["\']?[ \t]+["\']|'
+    rb'["\']?[ \t]*\\[ \t]*\r?\n)|'
+    rb'^[ \t]*(?:store|key)password["\']?[ \t]+\S',
+    re.I | re.M,
 )
 # Only the signing block that reads the local password file is exempt.
 SIGNING_LOOKUP = re.compile(
@@ -151,8 +170,10 @@ def forbidden(name):
         lower in INTERNAL
         or any(lower == folder or lower.startswith(folder + '/') for folder in INTERNAL_DIRS)
         or bool(set(path.parts) & INTERNAL_PARTS)
+        # A file that is only an extension (`.pem`) has no suffix for pathlib.
         or any(part.startswith('.env') or part.startswith('secrets.')
-               or part in PRIVATE_NAMES or PurePosixPath(part).suffix in PRIVATE_SUFFIXES
+               or part in PRIVATE_NAMES or part in PRIVATE_SUFFIXES
+               or PurePosixPath(part).suffix in PRIVATE_SUFFIXES
                for part in path.parts)
         or ('del' + 'egate-out') in lower
         or lower.startswith('docs/plan-')

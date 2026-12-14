@@ -22,7 +22,7 @@ void main() {
     () async {
       messenger.setMockMethodCallHandler(channel, (call) async {
         expect(call.method, 'save');
-        expect(call.arguments['name'], 'pastelia-favoritos-2026-01-02.json');
+        expect(call.arguments['name'], 'pastelia-favorites-2026-01-02.json');
         expect(call.arguments['bytes'], isA<Uint8List>());
         expect(call.arguments['bytes'], utf8.encode(json));
         return true;
@@ -31,6 +31,22 @@ void main() {
       expect(await files.save(json, date: DateTime(2026, 1, 2)), isTrue);
     },
   );
+
+  test('save uses the base name it is given (the app language)', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.arguments['name'], 'pastelia-favoritos-2026-01-02.json');
+      return true;
+    });
+
+    expect(
+      await files.save(
+        json,
+        date: DateTime(2026, 1, 2),
+        baseName: 'pastelia-favoritos',
+      ),
+      isTrue,
+    );
+  });
 
   test(
     'open requests a bounded read and returns the selected UTF-8 text',

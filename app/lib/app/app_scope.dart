@@ -57,6 +57,7 @@ final class AppServices {
     favorites,
     settings,
     rotation?.firstQueuePublished,
+    rotation?.favoriteVariantExclusions,
   ]);
   late final AppLifecycleListener _lifecycle;
 

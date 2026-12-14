@@ -23,6 +23,25 @@ typedef _Options = ({
 
 typedef RotationProgress = ({int done, int total, bool isGenerating});
 
+enum RegenerateKind { newBatch, renewVersions, nothingToRenew }
+
+/// How a requested regeneration ended.
+enum RegenerateResult {
+  /// The new backgrounds are published.
+  done,
+
+  /// There was nothing to renew for the current source and favorites.
+  nothingToRenew,
+
+  /// Rendering or writing the queue failed. The request stays pending, so a
+  /// later refresh retries it, but the person should be told now.
+  failed,
+
+  /// Still pending: the app went to the background or something else
+  /// replaced the job. It continues by itself.
+  deferred,
+}
+
 /// Keeps the Android service's mode and queue in sync with the app's stores.
 final class RotationController {
   RotationController(
@@ -45,16 +64,19 @@ final class RotationController {
   final Future<Directory> Function() _supportDirectory;
   late _Options _options;
   RotationMode? _writtenMode;
+  bool _disablePending = false;
   bool _foreground = false;
   int _pauses = 0;
   int _revision = 0;
   Object? _regeneration;
+  Object? _failedRegeneration;
   Object? _resize;
   Directory? _files;
   RotationQueue? _queue;
   Future<void> _synchronizing = Future.value();
   Future<void> _pending = Future.value();
   final _firstQueuePublished = ValueNotifier(false);
+  final _variantExclusions = ValueNotifier<Set<String>>(const {});
   final _progress = ValueNotifier<RotationProgress>((
     done: 0,
     total: 0,
@@ -68,14 +90,56 @@ final class RotationController {
   /// retained when the app returns to the foreground.
   ValueListenable<RotationProgress> get progress => _progress;
 
-  /// Requests a fresh queue. Rendering runs while rotation is enabled and the
-  /// app is in the foreground. The future represents this attempt. If rendering
-  /// is deferred or interrupted, the request remains pending until resume.
-  Future<void> regenerate() {
-    _regeneration = Object();
-    _schedule();
-    return _pending;
+  /// The codes of removed favorites that must not come back as a version of
+  /// another one. The summary and the queue read the same set, so they count
+  /// the same backgrounds.
+  ValueListenable<Set<String>> get favoriteVariantExclusions =>
+      _variantExclusions;
+
+  /// The backgrounds the rotation plays from [favorites], as the queue will
+  /// publish them: the favorites plus the versions that fill out a short list,
+  /// without the ones removed from the favorites.
+  List<Recipe> favoriteRecipesFor(Iterable<Recipe> favorites) =>
+      favoriteRotationRecipes(
+        favorites,
+        excludedVariants: _variantExclusions.value,
+      );
+
+  /// What [regenerate] will do for the current source and favorites.
+  RegenerateKind get regenerateKind {
+    final favorites = _favorites.value;
+    if (_options.source == RotationSource.surprise || favorites.isEmpty) {
+      return RegenerateKind.newBatch;
+    }
+    if (favorites.length >= 3) return RegenerateKind.nothingToRenew;
+    final recipes = favorites.map((favorite) => favorite.recipe).toList();
+    return favoriteRecipesFor(recipes).length > recipes.length
+        ? RegenerateKind.renewVersions
+        : RegenerateKind.nothingToRenew;
   }
+
+  /// Refreshes Surprise or the versions that fill out a short Favorites queue.
+  /// If rendering is deferred or interrupted, the request stays pending; the
+  /// result says when it failed, so the screen can tell the person.
+  Future<RegenerateResult> regenerate() async {
+    if (regenerateKind == RegenerateKind.nothingToRenew) {
+      return RegenerateResult.nothingToRenew;
+    }
+    final request = _regeneration = Object();
+    _schedule();
+    await _pending;
+    if (identical(_failedRegeneration, request)) {
+      _failedRegeneration = null;
+      return RegenerateResult.failed;
+    }
+    return identical(_regeneration, request)
+        ? RegenerateResult.deferred
+        : RegenerateResult.done;
+  }
+
+  /// Completes once the manifest and the mode file reflect the settings and
+  /// favorites of now, without waiting for any rendering.
+  Future<void> get synchronization => _synchronizing;
 
   @visibleForTesting
   Future<void> get pending => _pending;
@@ -110,6 +174,9 @@ final class RotationController {
     final next = _readOptions();
     final previous = _options;
     _options = next;
+    if (next.mode == RotationMode.never && previous.mode != next.mode) {
+      _disablePending = true;
+    }
     final filtersChanged =
         next.style != previous.style || next.family != previous.family;
     final drawsFromSurprise =
@@ -153,6 +220,7 @@ final class RotationController {
         removedCode: code,
         cancelled: () => false,
       );
+      _syncExclusions(queue);
       await publish();
     });
     _synchronizing = removal.then<void>(
@@ -180,6 +248,17 @@ final class RotationController {
       try {
         final files = _files ??= await _supportDirectory();
         if (cancelled()) return null;
+        final mode = File.fromUri(files.uri.resolve('rotation-mode'));
+        final recent = Directory.fromUri(files.uri.resolve('rotation/recent/'));
+        if (_disablePending ||
+            (options.mode == RotationMode.never &&
+                _writtenMode != options.mode)) {
+          await writeAtomically(mode, RotationMode.never.name.codeUnits);
+          await _removeRecentRecipes(recent);
+          _writtenMode = RotationMode.never;
+          _disablePending = false;
+        }
+        if (cancelled()) return null;
         final queue = _queue ??= _createQueue(files, _catalog);
         await queue.prune(
           source: options.source,
@@ -187,9 +266,10 @@ final class RotationController {
           cancelled: cancelled,
           preserveNonEmpty: _regeneration != null || _resize != null,
         );
+        _syncExclusions(queue);
         if (cancelled()) return null;
         if (_writtenMode != options.mode) {
-          final mode = File.fromUri(files.uri.resolve('rotation-mode'));
+          await recent.create(recursive: true);
           final written = await writeAtomically(
             mode,
             options.mode.name.codeUnits,
@@ -203,16 +283,14 @@ final class RotationController {
         return queue;
       } catch (error, stackTrace) {
         _logRefreshError(error, stackTrace);
+        _failedRegeneration = _regeneration;
         return null;
       }
     });
     _synchronizing = synchronized.then((_) {});
     _pending = _pending.then((_) async {
       final queue = await synchronized;
-      if (queue == null ||
-          cancelled() ||
-          !_foreground ||
-          options.mode == RotationMode.never) {
+      if (queue == null || cancelled() || options.mode == RotationMode.never) {
         return;
       }
       try {
@@ -221,7 +299,7 @@ final class RotationController {
         final regeneration = _regeneration;
         final resize = _resize;
         final pauses = _pauses;
-        bool renderCancelled() => cancelled() || pauses != _pauses;
+        bool paused() => !_foreground || pauses != _pauses;
         await queue.rebuild(
           source: options.source,
           favorites: favorites,
@@ -231,12 +309,13 @@ final class RotationController {
           height: height,
           count: options.count,
           regeneration: regeneration,
-          cancelled: renderCancelled,
+          cancelled: cancelled,
+          paused: paused,
           // A pause or a new count keeps the PNGs drawn so far: the next
           // batch starts with the same backgrounds and reuses them.
           retainInterruptedRenders: () => pauses != _pauses || _resize != null,
           onProgress: (done, total) {
-            if (!renderCancelled()) {
+            if (!cancelled() && !paused()) {
               _progress.value = (done: done, total: total, isGenerating: true);
             }
           },
@@ -248,11 +327,32 @@ final class RotationController {
         );
       } catch (error, stackTrace) {
         _logRefreshError(error, stackTrace);
+        _failedRegeneration = _regeneration;
       } finally {
         if (!cancelled()) _stopProgress();
       }
     });
     _stopProgress();
+  }
+
+  void _syncExclusions(RotationQueue queue) {
+    final next = queue.excludedFavoriteVariants;
+    final current = _variantExclusions.value;
+    if (next.length != current.length || !next.containsAll(current)) {
+      _variantExclusions.value = next;
+    }
+  }
+
+  static Future<void> _removeRecentRecipes(Directory recent) async {
+    if (!await recent.exists()) return;
+    final detached = await recent.parent.createTemp('.recent-');
+    try {
+      // Move the entire directory so the service cannot publish a staged list
+      // from this session after rotation is enabled again.
+      await recent.rename(detached.uri.resolve('recent').toFilePath());
+    } finally {
+      await detached.delete(recursive: true);
+    }
   }
 
   void _stopProgress() {
@@ -278,6 +378,7 @@ final class RotationController {
       _favorites.publishRemoval = null;
     }
     _firstQueuePublished.dispose();
+    _variantExclusions.dispose();
     _progress.dispose();
   }
 }

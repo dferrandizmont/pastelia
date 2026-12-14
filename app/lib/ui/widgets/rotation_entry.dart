@@ -81,7 +81,12 @@ class _RotationEntryState extends State<RotationEntry>
     final t = PasteliaTokens.of(context);
     final services = AppScope.of(context);
     final settings = services.settings.value;
-    int count() => rotationSummary(settings, widget.favorites).count;
+    int count() => rotationSummary(
+      settings,
+      widget.favorites,
+      excludedVariants:
+          services.rotation?.favoriteVariantExclusions.value ?? const {},
+    ).count;
     final mode = switch ((settings.rotationMode, _wallpaperState)) {
       (RotationMode.never, _) => l10n.rotationRowOff,
       (_, RotationWallpaperState.none) => l10n.rotationStatePending,

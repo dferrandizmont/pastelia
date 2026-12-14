@@ -19,3 +19,7 @@ selfIdentity.plist
 
 # Claude Code: ajustes locales de cada máquina
 .claude/settings.local.json
+qa/*/*/layer0-*/
+qa/*/*/layer0-*.log
+qa/*/retest-*/flows/
+qa/*/*/evidence/

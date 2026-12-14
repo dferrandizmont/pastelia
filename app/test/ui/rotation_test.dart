@@ -9,8 +9,12 @@ import 'package:pastelia/data/settings_store.dart';
 import 'package:pastelia/engine/recipe.dart';
 import 'package:pastelia/platform/wallpaper_applier.dart';
 import 'package:pastelia/rotation/rotation_queue.dart';
+import 'package:pastelia/ui/screens/detail_screen.dart';
+import 'package:pastelia/ui/screens/favorites_screen.dart';
 import 'package:pastelia/ui/screens/rotation_screen.dart';
 import 'package:pastelia/ui/widgets/controls.dart';
+import 'package:pastelia/ui/widgets/icons.dart';
+import 'package:pastelia/ui/widgets/thumbnail_tile.dart';
 
 import 'harness.dart';
 
@@ -21,6 +25,7 @@ Future<Harness> openRotation(
   double textScale = 1,
   Future<bool> Function()? openWallpaperPicker,
   Future<RotationWallpaperState> Function()? getWallpaperState,
+  Future<List<RecentRotationRecipe>> Function()? getRecentRecipes,
   RotationPngRenderer? rotationRenderer,
 }) async {
   usePhone(tester, textScale: textScale);
@@ -37,6 +42,7 @@ Future<Harness> openRotation(
         openWallpaperPicker: openWallpaperPicker ?? () async => true,
         getWallpaperState:
             getWallpaperState ?? () async => RotationWallpaperState.none,
+        getRecentRecipes: getRecentRecipes ?? () async => const [],
       ),
     ),
   );
@@ -302,6 +308,14 @@ void main() {
       );
       expect(find.text('The animated wallpaper is not set yet'), findsNothing);
       expect(find.text('Set the animated wallpaper'), findsNothing);
+      expect(
+        find.textContaining('Only on the Home screen'),
+        state == RotationWallpaperState.home ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.textContaining('Only on the Lock screen'),
+        state == RotationWallpaperState.lock ? findsOneWidget : findsNothing,
+      );
     });
   }
 
@@ -326,6 +340,129 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rotation is on'), findsOneWidget);
     expect(find.text('The animated wallpaper is not set yet'), findsNothing);
+  });
+
+  group('coming back from the detail of a recent background', () {
+    List<RecentRotationRecipe> recents() => [
+      (recipe: Recipe(seed: 1), pngPath: null),
+      (recipe: Recipe(seed: 2), pngPath: null),
+    ];
+
+    Future<void> openDetailAndBack(
+      WidgetTester tester, {
+      VoidCallback? whileOpen,
+    }) async {
+      await tester.tap(find.byType(ThumbnailTile).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(DetailScreen), findsOneWidget);
+      whileOpen?.call();
+      Navigator.of(tester.element(find.byType(DetailScreen))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(DetailScreen), findsNothing);
+    }
+
+    testWidgets('asks again: a still wallpaper replaced both screens', (
+      tester,
+    ) async {
+      var wallpaper = RotationWallpaperState.both;
+      var asked = 0;
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        getWallpaperState: () async {
+          asked++;
+          return wallpaper;
+        },
+        getRecentRecipes: () async => recents(),
+      );
+      expect(asked, 1);
+      expect(find.text('Rotation is on'), findsOneWidget);
+
+      await openDetailAndBack(
+        tester,
+        whileOpen: () => wallpaper = RotationWallpaperState.none,
+      );
+      expect(asked, 2);
+      expect(find.text('Rotation is on'), findsNothing);
+      expect(find.text('The animated wallpaper is not set yet'), findsOneWidget);
+      expect(find.text('Set the animated wallpaper'), findsOneWidget);
+    });
+
+    testWidgets('asks again: a still wallpaper replaced the lock screen', (
+      tester,
+    ) async {
+      var wallpaper = RotationWallpaperState.both;
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        getWallpaperState: () async => wallpaper,
+        getRecentRecipes: () async => recents(),
+      );
+      expect(find.textContaining('Only on the'), findsNothing);
+
+      await openDetailAndBack(
+        tester,
+        whileOpen: () => wallpaper = RotationWallpaperState.home,
+      );
+      // The animated wallpaper stays on the home screen only.
+      expect(find.textContaining('Only on the Home screen'), findsOneWidget);
+
+      await openDetailAndBack(
+        tester,
+        whileOpen: () => wallpaper = RotationWallpaperState.lock,
+      );
+      expect(find.textContaining('Only on the Lock screen'), findsOneWidget);
+      expect(find.textContaining('Only on the Home screen'), findsNothing);
+    });
+
+    testWidgets('an older answer never overrides a newer one', (tester) async {
+      final answers = <Completer<RotationWallpaperState>>[];
+      var gate = false;
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        getWallpaperState: () {
+          if (!gate) return Future.value(RotationWallpaperState.both);
+          final answer = Completer<RotationWallpaperState>();
+          answers.add(answer);
+          return answer.future;
+        },
+        getRecentRecipes: () async => recents(),
+      );
+      expect(find.text('Rotation is on'), findsOneWidget);
+
+      // The app resumes: the question is slow to be answered.
+      gate = true;
+      for (final lifecycle in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(lifecycle);
+      }
+      await tester.pump();
+      expect(answers, hasLength(1));
+
+      // Meanwhile the person leaves for the detail and comes back: a newer
+      // question, answered at once.
+      await tester.tap(find.byType(ThumbnailTile).first);
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(DetailScreen))).pop();
+      await tester.pumpAndSettle();
+      expect(answers, hasLength(2));
+      answers[1].complete(RotationWallpaperState.lock);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Only on the Lock screen'), findsOneWidget);
+
+      // The older answer arrives last and says something stale.
+      answers[0].complete(RotationWallpaperState.none);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Only on the Lock screen'), findsOneWidget);
+      expect(find.text('The animated wallpaper is not set yet'), findsNothing);
+    });
   });
 
   testWidgets(
@@ -621,8 +758,11 @@ void main() {
       var renders = 0;
       final harness = await openRotation(
         tester,
-        favorites: [Recipe(seed: 3)],
-        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        settings: (s) => s.copyWith(
+          rotationMode: RotationMode.daily,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+        ),
         getWallpaperState: () async => RotationWallpaperState.home,
         rotationRenderer: (_, _, _) async {
           renders++;
@@ -668,6 +808,95 @@ void main() {
       expect(renders, greaterThan(before));
     });
 
+    for (final language in [AppLanguage.en, AppLanguage.es]) {
+      testWidgets('says so when making them fails (${language.name})', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        var fail = false;
+        final harness = await openRotation(
+          tester,
+          settings: (s) => s.copyWith(
+            language: language,
+            rotationMode: RotationMode.daily,
+            rotationSource: RotationSource.surprise,
+            rotationCount: 5,
+          ),
+          getWallpaperState: () async => RotationWallpaperState.home,
+          rotationRenderer: (_, _, _) async {
+            if (fail) throw StateError('no memory');
+            return Uint8List(1);
+          },
+        );
+        await waitForQueue(tester, harness);
+        final message = language == AppLanguage.en
+            ? "Couldn't make the new backgrounds. Try again in a moment."
+            : 'No se pudieron crear los fondos nuevos. Prueba otra vez en un '
+                  'momento.';
+        expect(find.text(message), findsNothing);
+
+        fail = true;
+        final button = find.text(
+          language == AppLanguage.en
+              ? 'Generate new backgrounds'
+              : 'Generar fondos nuevos',
+        );
+        await tester.ensureVisible(button);
+        await tester.runAsync(() => tester.tap(button));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => tester.tap(
+            find.text(language == AppLanguage.en ? 'Generate' : 'Generar'),
+          ),
+        );
+        await tester.pump();
+        await tester.runAsync(
+          () => harness.services.rotation!.pending.timeout(
+            const Duration(seconds: 30),
+          ),
+        );
+        await settleIo(
+          tester,
+          until: () => find.text(message).evaluate().isNotEmpty,
+        );
+        expect(find.text(message), findsOneWidget);
+        // A live region, so a screen reader announces it.
+        expect(
+          tester.getSemantics(find.text(message)),
+          isSemantics(label: message, isLiveRegion: true),
+        );
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('a regeneration that works says nothing', (tester) async {
+      final harness = await openRotation(
+        tester,
+        settings: (s) => s.copyWith(
+          rotationMode: RotationMode.daily,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+        ),
+        getWallpaperState: () async => RotationWallpaperState.home,
+        rotationRenderer: renderRotationPng,
+      );
+      await waitForQueue(tester, harness);
+      final button = find.text('Generate new backgrounds');
+      await tester.ensureVisible(button);
+      await tester.runAsync(() => tester.tap(button));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => tester.tap(find.text('Generate')));
+      await tester.pump();
+      await tester.runAsync(
+        () => harness.services.rotation!.pending.timeout(
+          const Duration(seconds: 30),
+        ),
+      );
+      await settleIo(tester);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('is off while the rotation is off', (tester) async {
       await openRotation(tester, rotationRenderer: renderRotationPng);
       final button = find.ancestor(
@@ -688,8 +917,11 @@ void main() {
       ))!;
       final harness = await openRotation(
         tester,
-        favorites: [Recipe(seed: 3)],
-        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        settings: (s) => s.copyWith(
+          rotationMode: RotationMode.daily,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+        ),
         rotationRenderer: (_, _, _) => rendering.future,
       );
       await settleIo(
@@ -723,6 +955,548 @@ void main() {
       await openRotation(tester);
       expect(find.text('Generate new backgrounds'), findsNothing);
     });
+
+    testWidgets('with no favorites it still makes a new batch', (tester) async {
+      await openRotation(tester, rotationRenderer: renderRotationPng);
+      expect(find.text('Generate new backgrounds'), findsOneWidget);
+      expect(find.text('Refresh the extra versions'), findsNothing);
+      expect(find.text('Change favorites'), findsNothing);
+    });
+
+    testWidgets('with one or two favorites it refreshes their versions', (
+      tester,
+    ) async {
+      var renders = 0;
+      final harness = await openRotation(
+        tester,
+        favorites: [Recipe(seed: 3), Recipe(seed: 4)],
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        getWallpaperState: () async => RotationWallpaperState.home,
+        rotationRenderer: (_, _, _) async {
+          renders++;
+          return Uint8List(1);
+        },
+      );
+      await waitForQueue(tester, harness);
+      final before = renders;
+      expect(find.text('Generate new backgrounds'), findsNothing);
+      expect(find.text('Change favorites'), findsNothing);
+      expect(
+        find.textContaining('Your favorites stay as they are'),
+        findsOneWidget,
+      );
+
+      final button = find.text('Refresh the extra versions');
+      await tester.ensureVisible(button);
+      await tester.runAsync(() => tester.tap(button));
+      await tester.pumpAndSettle();
+      // The question does not say everything is discarded: the favorites stay.
+      expect(find.text('Refresh the extra versions?'), findsOneWidget);
+      expect(find.textContaining("Your favorites won't change."), findsOneWidget);
+      expect(find.textContaining('Every background made so far'), findsNothing);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(renders, before);
+
+      await tester.runAsync(() => tester.tap(button));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => tester.tap(find.text('Refresh')));
+      await tester.pump();
+      await tester.runAsync(
+        () => harness.services.rotation!.pending.timeout(
+          const Duration(seconds: 30),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(renders, greaterThan(before));
+    });
+
+    testWidgets('the refresh is off while the rotation is off', (tester) async {
+      await openRotation(
+        tester,
+        favorites: [Recipe(seed: 3)],
+        rotationRenderer: renderRotationPng,
+      );
+      final button = find.ancestor(
+        of: find.text('Refresh the extra versions'),
+        matching: find.byType(PButton),
+      );
+      await tester.ensureVisible(button);
+      expect(tester.widget<PButton>(button).onPressed, isNull);
+      expect(
+        find.text('Choose when it changes to generate backgrounds.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with three or more favorites it explains and offers them', (
+      tester,
+    ) async {
+      var renders = 0;
+      final harness = await openRotation(
+        tester,
+        favorites: [for (var i = 1; i <= 3; i++) Recipe(seed: i)],
+        settings: (s) => s.copyWith(rotationMode: RotationMode.daily),
+        getWallpaperState: () async => RotationWallpaperState.home,
+        rotationRenderer: (_, _, _) async {
+          renders++;
+          return Uint8List(1);
+        },
+      );
+      await waitForQueue(tester, harness);
+      final before = renders;
+      expect(find.text('Generate new backgrounds'), findsNothing);
+      expect(find.text('Refresh the extra versions'), findsNothing);
+      final explanation = find.textContaining(
+        'Rotation uses your favorites exactly as they are',
+      );
+      await tester.ensureVisible(explanation);
+      expect(explanation, findsOneWidget);
+      expect(find.textContaining('choose Surprise'), findsOneWidget);
+
+      // Not a dead end: the button leads to Favorites, and nothing is rendered.
+      final button = find.text('Change favorites');
+      await tester.ensureVisible(button);
+      expect(
+        tester.widget<PButton>(find.byType(PButton).last).onPressed,
+        isNotNull,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(FavoritesScreen), findsOneWidget);
+      expect(renders, before);
+    });
+
+    testWidgets('the three-favorites explanation is in Spanish too', (
+      tester,
+    ) async {
+      await openRotation(
+        tester,
+        favorites: [for (var i = 1; i <= 3; i++) Recipe(seed: i)],
+        settings: (s) => s.copyWith(language: AppLanguage.es),
+        rotationRenderer: renderRotationPng,
+      );
+      final text = find.textContaining(
+        'La rotación usa tus favoritos tal cual',
+      );
+      await tester.ensureVisible(text);
+      expect(text, findsOneWidget);
+      expect(find.text('Cambiar favoritos'), findsOneWidget);
+      expect(find.text('Generar fondos nuevos'), findsNothing);
+    });
+
+    testWidgets('the button follows the favorites as they change', (
+      tester,
+    ) async {
+      final harness = await openRotation(
+        tester,
+        favorites: [for (var i = 1; i <= 3; i++) Recipe(seed: i)],
+        rotationRenderer: renderRotationPng,
+      );
+      expect(find.text('Change favorites'), findsOneWidget);
+      await tester.runAsync(
+        () => harness.services.favorites.remove(Recipe(seed: 3)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Change favorites'), findsNothing);
+      expect(find.text('Refresh the extra versions'), findsOneWidget);
+    });
+  });
+
+  group('recent backgrounds', () {
+    List<RecentRotationRecipe> recents(int count) => [
+      for (var i = 1; i <= count; i++) (recipe: Recipe(seed: i), pngPath: null),
+    ];
+    AppSettings on(AppSettings s) =>
+        s.copyWith(rotationMode: RotationMode.daily);
+
+    testWidgets('show up to six thumbnails, newest first', (tester) async {
+      await openRotation(
+        tester,
+        settings: on,
+        getRecentRecipes: () async => recents(8),
+      );
+      expect(find.text('Recent'), findsOneWidget);
+      expect(
+        find.textContaining('The latest backgrounds your phone showed'),
+        findsOneWidget,
+      );
+      final tiles = find.byType(ThumbnailTile, skipOffstage: false);
+      expect(tiles, findsNWidgets(6));
+      final seeds = [
+        for (final tile in tester.widgetList<ThumbnailTile>(tiles))
+          tile.recipe.seed,
+      ];
+      expect(seeds, [1, 2, 3, 4, 5, 6]);
+    });
+
+    testWidgets('a tile opens its detail, where it can be saved', (
+      tester,
+    ) async {
+      await openRotation(
+        tester,
+        settings: on,
+        getRecentRecipes: () async => recents(3),
+      );
+      await tester.tap(find.byType(ThumbnailTile).at(1));
+      await tester.pumpAndSettle();
+      expect(find.byType(DetailScreen), findsOneWidget);
+      expect(find.text('Seed 2'), findsOneWidget);
+    });
+
+    testWidgets('mark the ones already in favorites', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final harness = await openRotation(
+        tester,
+        settings: on,
+        favorites: [Recipe(seed: 2)],
+        getRecentRecipes: () async => recents(3),
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(r'seed 2, already in your favorites')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Open wallpaper .*, seed 1$')),
+        findsOneWidget,
+      );
+      expect(find.byType(PIcon), findsWidgets);
+      // Saving one from its detail updates the mark when back.
+      await tester.runAsync(
+        () => harness.services.favorites.add(Recipe(seed: 1)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp(r'seed 1, already in your favorites')),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('are hidden while the rotation is off', (tester) async {
+      await openRotation(tester, getRecentRecipes: () async => recents(3));
+      expect(find.text('Recent'), findsNothing);
+      expect(find.byType(ThumbnailTile), findsNothing);
+    });
+
+    testWidgets('are hidden when there are none', (tester) async {
+      await openRotation(tester, settings: on);
+      expect(find.text('Recent'), findsNothing);
+      expect(find.byType(ThumbnailTile), findsNothing);
+    });
+
+    testWidgets('are hidden if Android cannot answer', (tester) async {
+      await openRotation(
+        tester,
+        settings: on,
+        getRecentRecipes: () async => throw StateError('no channel'),
+      );
+      expect(find.text('Recent'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('are asked for again when the app resumes', (tester) async {
+      var list = recents(1);
+      var asked = 0;
+      await openRotation(
+        tester,
+        settings: on,
+        getRecentRecipes: () async {
+          asked++;
+          return list;
+        },
+      );
+      expect(find.byType(ThumbnailTile), findsOneWidget);
+      expect(asked, 1);
+      list = recents(3);
+      for (final lifecycle in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(lifecycle);
+      }
+      await tester.pumpAndSettle();
+      expect(asked, 2);
+      expect(find.byType(ThumbnailTile), findsNWidgets(3));
+    });
+
+    Future<void> switchTo(
+      WidgetTester tester,
+      String label,
+      RotationMode mode,
+      Harness harness,
+    ) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await settleIo(
+        tester,
+        until: () => harness.services.settings.value.rotationMode == mode,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('do not come back when the rotation is switched off and on', (
+      tester,
+    ) async {
+      var list = recents(3);
+      final harness = await openRotation(
+        tester,
+        settings: on,
+        getRecentRecipes: () async => list,
+        rotationRenderer: renderRotationPng,
+      );
+      expect(find.byType(ThumbnailTile), findsNWidgets(3));
+
+      await switchTo(tester, 'Never', RotationMode.never, harness);
+      expect(find.text('Recent'), findsNothing);
+      // The service deleted its list when the rotation was switched off.
+      list = const [];
+
+      await switchTo(tester, 'Every day', RotationMode.daily, harness);
+      expect(find.text('Recent'), findsNothing);
+      expect(find.byType(ThumbnailTile), findsNothing);
+    });
+
+    testWidgets('an answer that arrives late does not bring them back', (
+      tester,
+    ) async {
+      final answers = <Completer<List<RecentRotationRecipe>>>[];
+      var list = recents(3);
+      var gate = false;
+      final harness = await openRotation(
+        tester,
+        settings: on,
+        getRecentRecipes: () {
+          if (!gate) return Future.value(list);
+          final answer = Completer<List<RecentRotationRecipe>>();
+          answers.add(answer);
+          return answer.future;
+        },
+      );
+      expect(find.byType(ThumbnailTile), findsNWidgets(3));
+
+      // The app resumes and asks again, but the answer takes its time.
+      gate = true;
+      for (final lifecycle in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(lifecycle);
+      }
+      await tester.pump();
+      expect(answers, hasLength(1));
+
+      await switchTo(tester, 'Never', RotationMode.never, harness);
+      list = const [];
+      gate = false;
+      await switchTo(tester, 'Every day', RotationMode.daily, harness);
+      expect(find.byType(ThumbnailTile), findsNothing);
+
+      // What the service said before it was switched off arrives now.
+      answers.single.complete(recents(3));
+      await tester.pumpAndSettle();
+      expect(find.text('Recent'), findsNothing);
+      expect(find.byType(ThumbnailTile), findsNothing);
+    });
+
+    testWidgets('a rotation that is off is not asked for them', (tester) async {
+      var asked = 0;
+      await openRotation(
+        tester,
+        getRecentRecipes: () async {
+          asked++;
+          return recents(3);
+        },
+      );
+      final atOpen = asked;
+      for (final lifecycle in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(lifecycle);
+      }
+      await tester.pumpAndSettle();
+      expect(asked, atOpen);
+      expect(find.byType(ThumbnailTile), findsNothing);
+    });
+
+    testWidgets('two versions of the same seed have different labels', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final base = Recipe(seed: 7);
+      final version = base.nextVersion(changePalette: false)!;
+      final colored = Recipe(
+        seed: 7,
+        paletteOverride: Recipe(seed: 40).effectivePalette,
+      );
+      await openRotation(
+        tester,
+        settings: on,
+        favorites: [base],
+        getRecentRecipes: () async => [
+          (recipe: base, pngPath: null),
+          (recipe: version, pngPath: null),
+          (recipe: colored, pngPath: null),
+          (recipe: Recipe(seed: 8), pngPath: null),
+        ],
+      );
+      final labels = [
+        for (final tile in tester.widgetList<ThumbnailTile>(
+          find.byType(ThumbnailTile),
+        ))
+          tile.semanticsLabel,
+      ];
+      expect(labels.toSet(), hasLength(4));
+      // A favorite is still announced as one, with where it is in the list.
+      expect(
+        labels[0],
+        'Open wallpaper Mesh, seed 7, 1 of 4, already in your favorites',
+      );
+      expect(labels[1], 'Open wallpaper Mesh, seed 7, version 1, 2 of 4');
+      expect(labels[2], 'Open wallpaper Mesh, seed 7, own colors, 3 of 4');
+      // What is not ambiguous stays short.
+      expect(labels[3], 'Open wallpaper Mesh, seed 8');
+      expect(
+        find.bySemanticsLabel('Open wallpaper Mesh, seed 7, version 1, 2 of 4'),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('the labels of the versions are in Spanish too', (
+      tester,
+    ) async {
+      final base = Recipe(seed: 7);
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(
+          language: AppLanguage.es,
+          rotationMode: RotationMode.daily,
+        ),
+        favorites: [base],
+        getRecentRecipes: () async => [
+          (recipe: base, pngPath: null),
+          (recipe: base.nextVersion(changePalette: false)!, pngPath: null),
+        ],
+      );
+      final labels = [
+        for (final tile in tester.widgetList<ThumbnailTile>(
+          find.byType(ThumbnailTile),
+        ))
+          tile.semanticsLabel,
+      ];
+      expect(labels, [
+        'Abrir fondo Malla, semilla 7, 1 de 2, ya en tus favoritos',
+        'Abrir fondo Malla, semilla 7, versión 1, 2 de 2',
+      ]);
+    });
+
+    testWidgets('saving one from its detail heart marks it when back', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final recipe = Recipe(
+        seed: 9,
+        style: 'seda',
+        softness: .3,
+        variant: 2,
+        paletteOverride: Recipe(seed: 40).effectivePalette,
+      );
+      final harness = await openRotation(
+        tester,
+        settings: on,
+        getRecentRecipes: () async => [
+          (recipe: Recipe(seed: 1), pngPath: null),
+          (recipe: recipe, pngPath: null),
+        ],
+      );
+      await tester.tap(find.byType(ThumbnailTile).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(DetailScreen), findsOneWidget);
+
+      final favorites = harness.services.favorites;
+      await tester.tap(find.bySemanticsLabel('Add to favorites'));
+      await settleIo(tester, until: () => favorites.value.isNotEmpty);
+      expect(favorites.value, hasLength(1));
+      expect(favorites.value.single.recipe.toCode(), recipe.toCode());
+
+      Navigator.of(tester.element(find.byType(DetailScreen))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(DetailScreen), findsNothing);
+      // The same recipe, the whole code, now carries the favorite's mark.
+      final tile = tester.widget<ThumbnailTile>(
+        find.byType(ThumbnailTile).last,
+      );
+      expect(tile.recipe.toCode(), recipe.toCode());
+      expect(tile.semanticsLabel, contains('already in your favorites'));
+      expect(
+        tester
+            .widget<ThumbnailTile>(find.byType(ThumbnailTile).first)
+            .semanticsLabel,
+        isNot(contains('already in your favorites')),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('are in Spanish too', (tester) async {
+      await openRotation(
+        tester,
+        settings: (s) => s.copyWith(
+          language: AppLanguage.es,
+          rotationMode: RotationMode.daily,
+        ),
+        getRecentRecipes: () async => recents(2),
+      );
+      expect(find.text('Recientes'), findsOneWidget);
+      expect(
+        find.textContaining('Los últimos fondos que ha mostrado el móvil'),
+        findsOneWidget,
+      );
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets(
+        'fit at 200% in Spanish, ${dark ? 'dark' : 'light'}, with 48 dp targets',
+        (tester) async {
+          if (dark) {
+            tester.platformDispatcher.platformBrightnessTestValue =
+                Brightness.dark;
+            addTearDown(
+              tester.platformDispatcher.clearPlatformBrightnessTestValue,
+            );
+          }
+          await openRotation(
+            tester,
+            textScale: 2,
+            favorites: [Recipe(seed: 1)],
+            settings: (s) => s.copyWith(
+              language: AppLanguage.es,
+              rotationMode: RotationMode.daily,
+            ),
+            getRecentRecipes: () async => recents(6),
+          );
+          expect(find.text('Recientes'), findsOneWidget);
+          final size = tester.getSize(find.byType(ThumbnailTile).first);
+          expect(size.width, greaterThanOrEqualTo(48));
+          expect(size.height, greaterThanOrEqualTo(48));
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   });
 
   group('progress', () {

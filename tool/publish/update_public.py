@@ -21,20 +21,27 @@ ROOT = exporter.ROOT
 REMOTE = re.compile(
     r'^(?:https://(?:[^@/\s]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)'
     r'dferrandizmont/pastelia(?:\.git)?/?$', re.I)
+# Files and folders of Git's metadata that mean an operation is half done. Git
+# resumes from them: `git commit` during a cherry-pick keeps the original author.
+PENDING_OPERATIONS = (
+    'CHERRY_PICK_HEAD', 'MERGE_HEAD', 'REVERT_HEAD', 'REBASE_HEAD', 'rebase-merge',
+    'rebase-apply', 'sequencer', 'BISECT_LOG', 'BISECT_START',
+)
 VERSION = re.compile(r'^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.\-]+)?$')
 
 
 def clone_env(clone):
     """The exporter's hardened Git environment, extended to the public clone."""
     env = dict(exporter.GIT_ENV)
-    env['GIT_CONFIG_COUNT'] = '7'
-    env['GIT_CONFIG_KEY_6'] = 'safe.directory'
-    env['GIT_CONFIG_VALUE_6'] = str(clone)
+    count = int(env['GIT_CONFIG_COUNT'])
+    env['GIT_CONFIG_COUNT'] = str(count + 1)
+    env[f'GIT_CONFIG_KEY_{count}'] = 'safe.directory'
+    env[f'GIT_CONFIG_VALUE_{count}'] = str(clone)
     return env
 
 
 def changelog_body(commit, version):
-    """The bullets of the version's section in CHANGELOG.md, as the commit has it."""
+    """The bullets of the version's section in CHANGELOG.md (English), as the commit has it."""
     if not VERSION.fullmatch(version):
         raise ValueError('La versión debe tener la forma 1.2.3 (no "Unreleased")')
     try:
@@ -53,18 +60,11 @@ def changelog_body(commit, version):
             section.append(line.rstrip())
     if not inside:
         raise ValueError(f'CHANGELOG.md no tiene una sección para {version}')
-    english = []
-    in_english = False
-    for line in section:
-        if line.startswith('### '):
-            in_english = line[4:].strip().lower() == 'english'
-        elif in_english:
-            english.append(line)
-    bullets = changelog_bullets(english or section)
+    bullets = changelog_bullets(section)
     if not bullets:
         raise ValueError(f'La sección {version} de CHANGELOG.md no tiene viñetas')
-    # Historical entries are in Spanish. The title and body stay in English.
-    return bullets if english else 'See CHANGELOG.md for the release notes.'
+    # CHANGELOG.md is the English file: its bullets are the public commit body.
+    return bullets
 
 
 def changelog_bullets(lines):
@@ -116,10 +116,86 @@ def check_clone(clone, env):
     index_lock = metadata / 'index.lock'
     if index_lock.exists() or index_lock.is_symlink():
         raise ValueError('El índice del clon está bloqueado (index.lock)')
+    for name in PENDING_OPERATIONS:
+        if (metadata / name).exists() or (metadata / name).is_symlink():
+            raise ValueError(f'El clon tiene una operación de Git pendiente ({name}): termínala o cancélala')
+    check_objects(clone, env)
+    check_index_flags(clone, env)
     if exporter.git('status', '--porcelain', '--ignored', '--untracked-files=all',
                     cwd=clone, env=env).strip():
         raise ValueError('El clon tiene cambios locales (o ficheros ignorados): déjalo limpio')
     return head
+
+
+def check_objects(clone, env):
+    """Every object reachable from the clone must be on disk.
+
+    Git is not allowed to fetch (see `GIT_ENV`): a partial clone would
+    otherwise ask the remote for what is missing.
+    """
+    try:
+        listing = exporter.git('rev-list', '--objects', '--all', '--missing=print',
+                               cwd=clone, env=env)
+    except subprocess.SubprocessError:
+        raise ValueError('Falta un objeto local en el clon: no se descargan objetos')
+    if any(line.startswith(b'?') for line in listing.splitlines()):
+        raise ValueError('Falta un objeto local en el clon: no se descargan objetos')
+
+
+def check_index_flags(clone, env):
+    """No file may hide an edit from `git status`.
+
+    `assume-unchanged` and `skip-worktree` make Git trust the index, so an
+    edited file would pass the clean check and be lost when the clone is replaced.
+    """
+    for record in exporter.git('ls-files', '-v', '-z', cwd=clone, env=env).split(b'\0'):
+        if record and record[:1] != b'H':
+            raise ValueError('El índice del clon oculta cambios (assume-unchanged o skip-worktree): '
+                             'quita la marca y revisa los ficheros')
+
+
+def tag_id(repository, env, tag):
+    """The exact object id of the tag reference, or None when it does not exist."""
+    try:
+        return exporter.git('rev-parse', '--verify', '-q', f'refs/tags/{tag}',
+                            cwd=repository, env=env).decode().strip()
+    except subprocess.SubprocessError:
+        return None
+
+
+def check_tag(clone, env, tag, base):
+    """An existing tag must already point into the checked public history.
+
+    Returns the object id of the tag, or None if there is none. The caller keeps
+    it and compares it later: a tag that moves while the update is prepared,
+    even to another public commit, would otherwise be lost in the replacement.
+    """
+    found = tag_id(clone, env, tag)
+    if found is None:
+        return None
+    try:
+        # Peel the id already read, not the ref again: the ref may move in between.
+        target = exporter.git('rev-parse', '--verify', '-q', f'{found}^{{commit}}',
+                              cwd=clone, env=env).decode().strip()
+    except subprocess.SubprocessError:
+        raise ValueError(f'La etiqueta {tag} no apunta a un commit: no se actualiza')
+    try:
+        exporter.git('merge-base', '--is-ancestor', target, base.decode().strip(),
+                     cwd=clone, env=env)
+    except subprocess.CalledProcessError as error:
+        if error.returncode == 1:
+            raise ValueError(f'La etiqueta {tag} apunta fuera del historial público comprobado: no se actualiza')
+        raise ValueError(f'No se pudo comprobar la etiqueta {tag}')
+    return found
+
+
+def verify_identity(repository, env):
+    """The commit Git created must carry the public identity as author and committer."""
+    fields = exporter.git('show', '-s', '--format=%an%x00%ae%x00%cn%x00%ce', 'HEAD',
+                          cwd=repository, env=env).decode('utf-8').rstrip('\n').split('\0')
+    public = [exporter.PUBLIC_AUTHOR_NAME, exporter.PUBLIC_AUTHOR_EMAIL] * 2
+    if fields != public:
+        raise ValueError('El commit nuevo no tiene la identidad pública como autor y committer')
 
 
 def _writable(function, path, _info):
@@ -138,6 +214,8 @@ def update(revision, clone_path, version):
         raise ValueError('El clon no existe')
     env = clone_env(clone)
     before = check_clone(clone, env)
+    tag = f'v{version}'
+    tag_before = check_tag(clone, env, tag, before)
     message = f'Pastelia {version}\n\n{changelog_body(commit, version)}\n'
     exporter.scan_bytes('mensaje del commit', message.encode('utf-8'))
     selected = exporter.select_files(commit)
@@ -162,20 +240,31 @@ def update(revision, clone_path, version):
                      '-m', message, cwd=staging, env=identity)
         if exporter.git('status', '--porcelain', '--untracked-files=all', cwd=staging, env=stage_env).strip():
             raise ValueError('El clon tiene cambios sin confirmar tras el commit')
+        verify_identity(staging, stage_env)
         parents = exporter.git('rev-list', '--parents', '-1', 'HEAD', cwd=staging, env=stage_env).split()[1:]
         if parents != [before]:
             raise ValueError('El commit nuevo debe tener únicamente la base pública como padre')
-        tag = f'v{version}'
-        if exporter.git('tag', '--list', tag, cwd=staging, env=stage_env).strip():
+        if tag_before:
+            # The copy must carry the tag that was checked, not one that moved meanwhile.
+            if tag_id(staging, stage_env, tag) != tag_before:
+                raise ValueError('El clon cambió mientras se preparaba la actualización')
             tagged = f'la etiqueta {tag} ya existía y no se mueve'
         else:
             exporter.git('-c', 'tag.gpgSign=false', 'tag', '--annotate',
                          '--message', f'Pastelia {version}', tag, cwd=staging, env=identity)
+            created = exporter.git('rev-parse', '--verify', f'refs/tags/{tag}^{{commit}}',
+                                   cwd=staging, env=stage_env).strip()
+            if created != exporter.git('rev-parse', 'HEAD', cwd=staging, env=stage_env).strip():
+                raise ValueError(f'La etiqueta {tag} no apunta al commit público nuevo')
             tagged = f'etiqueta {tag} con la identidad pública'
-        if check_clone(clone, env) != before:
+        # Nothing may have changed in the clone, tags included, before it is replaced.
+        if check_clone(clone, env) != before or check_tag(clone, env, tag, before) != tag_before:
             raise ValueError('El clon cambió mientras se preparaba la actualización')
         clone.rename(backup)
         try:
+            # Last look at the original, now out of reach of other writers under its old path.
+            if tag_id(backup, clone_env(backup), tag) != tag_before:
+                raise ValueError('El clon cambió mientras se preparaba la actualización')
             staging.rename(clone)
             published = True
         except BaseException:

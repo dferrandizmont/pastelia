@@ -1,32 +1,38 @@
-Pastelia is an abstract wallpaper generator. Every wallpaper is drawn on your iPhone's GPU, on the spot, with nothing to download.
+Pastelia makes abstract wallpapers in the colors you choose. Every wallpaper is drawn on your iPhone, on the spot. No downloads, no account and no ads.
 
-Pick from 12 styles: Mesh, Cutout, Module, Relief, Frosted, Ink, Silk, Layers, Dunes, Composition, Blocks and Organic. They range from soft gradients and paper textures to geometric shapes and earthy palettes.
+It is free, works offline and is open source (GPL).
 
-EXPLORE
-• Swipe through the full-screen gallery or pick a wallpaper from the thumbnail strip.
-• Filter by style and color family, or tap "Surprise me".
-• The gallery remembers where you left off.
-
-COMPARE AND ADJUST
-• Try the same wallpaper in other styles. The palette and seed stay the same.
-• Adjust softness, grain and amount.
-• "Another version" gives you a new composition with matching colors, or keeps your own.
-• See how it looks with a sample clock and icons.
+12 STYLES
+Mesh, Cutout, Module, Relief, Frosted, Ink, Silk, Layers, Dunes, Composition, Blocks and Organic. They range from soft gradients and paper textures to geometric shapes and earthy palettes.
 
 YOUR COLORS
 • Choose one to four colors with the wheel, or type them in HEX or RGB.
-• Sample a color from a photo with the eyedropper. It needs no access to your photo library.
+• Sample a color from a photo with the eyedropper and its magnifier. It needs no access to your photo library.
+• Pull the full palette from a photo: pick up to four colors and tap "Use this palette".
+• Tick "Keep these colors" and explore without losing them.
 • Adjust how pastel each color is and see the result right away.
 
-REPRODUCIBLE RECIPES
-Every wallpaper is a recipe: style, seed and palette. The same recipe always gives the same wallpaper.
+EXPLORE AND ADJUST
+• Swipe through the full-screen gallery, filter by style and color, or tap "Surprise me".
+• Try the same wallpaper in other styles. The palette and seed stay the same.
+• "Another version" gives you a new composition. "Back to the previous one" brings back the one you had.
+• Adjust softness, grain and amount.
+• See how it looks with a sample clock and icons on the lock screen.
 
 SAVE AND SET YOUR WALLPAPER
-• Save the image to Photos as a PNG, at your screen's exact resolution and with no watermark. Pastelia only asks for permission to add photos.
+• Save the image to Photos as a PNG, at your screen's exact resolution and with no watermark.
 • Then set it as your wallpaper: in Photos, tap Share and "Use as Wallpaper", or go to Settings › Wallpaper.
-• Save and organize your favorites on your device.
+
+FAVORITES THAT TRAVEL WITH YOU
+• Save your favorites to a file and restore them on another device, including between Android and iPhone.
+• They take almost no space: each favorite is a recipe, not an image.
+
+REPRODUCIBLE RECIPES
+Every wallpaper has a recipe: style, version, colors and adjustments. Copy it and keep it in a note, or send it to someone. The same recipe always gives the same wallpaper.
+
+Try it: open Settings › Open a recipe and paste rc1-0000002a-d.
 
 PRIVATE AND OFFLINE
-No account, no ads and no tracking. It collects no data. It works in airplane mode.
+No account, no ads and no tracking. It collects no data. It works in airplane mode. Pastelia never reads your clipboard on its own.
 
 Available in English and Spanish, with light and dark themes. iPhone only.

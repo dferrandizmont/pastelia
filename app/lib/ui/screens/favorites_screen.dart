@@ -184,12 +184,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     // Two favorites can share style and seed (another version, own colors,
     // an adjustment): those say more than the seed, or a screen reader
     // would read the same name twice.
-    final seen = <String>{};
-    final shared = <String>{};
-    for (final favorite in items) {
-      final recipe = _recipeOf(favorite);
-      if (!seen.add(_sameLook(recipe))) shared.add(_sameLook(recipe));
-    }
+    final shared = sharedLooks(items.map(_recipeOf));
 
     final header = <Widget>[
       PScreenHeader(title: l10n.favoritesTitle),
@@ -259,7 +254,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     count: items.length,
                     recipe: _recipeOf(items[index]),
                     needsDetail: shared.contains(
-                      _sameLook(_recipeOf(items[index])),
+                      recipeLook(_recipeOf(items[index])),
                     ),
                     editing: _editing,
                     onOpen: () {
@@ -326,25 +321,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 }
 
-/// What a screen reader would call a favorite when it has no more to say.
-String _sameLook(Recipe recipe) => '${recipe.style}:${recipe.seed}';
-
-/// What tells a favorite from another with the same style and seed: its
-/// version, own colors or adjustments, and always its place in the list.
-String _recipeDetail(AppL10n l10n, Recipe recipe, int index, int count) {
-  final plain = Recipe(seed: recipe.seed, style: recipe.style);
-  final adjusted =
-      recipe.softness != plain.softness ||
-      recipe.grain != plain.grain ||
-      recipe.amount != plain.amount;
-  return [
-    if (recipe.variant != 0) l10n.recipeHintVersion(recipe.variant),
-    if (recipe.paletteOverride != null) l10n.recipeHintOwnColors,
-    if (adjusted) l10n.recipeHintAdjusted,
-    l10n.favoritePosition(index + 1, count),
-  ].join(', ');
-}
-
 class _FavoriteTile extends StatelessWidget {
   const _FavoriteTile({
     super.key,
@@ -381,7 +357,7 @@ class _FavoriteTile extends StatelessWidget {
     final t = PasteliaTokens.of(context);
     final style = styleLabel(l10n, recipe.style);
     final detail = needsDetail
-        ? _recipeDetail(l10n, recipe, index, count)
+        ? recipeDetail(l10n, recipe, index, count)
         : null;
     final label = detail == null
         ? l10n.openWallpaper(style, recipe.seed)

@@ -178,12 +178,17 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
 
   @override
   void dispose() {
+    _afterSavedSheet?.cancel();
     _code.dispose();
     super.dispose();
   }
 
-  // An explicit palette reopened outside the gallery may come from Your colors.
-  late final _keepInitialPalette =
+  /// «Conservar estos colores»: «Otra versión» changes the composition and
+  /// leaves the colors alone. It starts on for an explicit palette reopened
+  /// outside the gallery (it may come from Your colors) and the user can turn
+  /// it on for any wallpaper. It lives with this screen: it is not saved, so a
+  /// wallpaper opened later starts from what it is, not from a past choice.
+  late var _keepColors =
       widget.recipe.paletteOverride != null &&
       widget.catalogPaletteFamily == null;
   ColorEdits? _colorEdits;
@@ -262,10 +267,31 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
 
   Recipe _recipeForStyle(String id) => _recipe.withStylePinned(id);
 
+  void _setKeepColors(bool keep) => setState(() {
+    _keepColors = keep;
+    // Another version may exist now that the palette stays, or not.
+    _noMoreVersions = false;
+    _status = null;
+  });
+
+  /// «Otra versión» on the instructions that follow «Guardar en Fotos» puts
+  /// the main sheet back, whose «Guardar en Fotos» sits where that button was:
+  /// a second quick tap would save the new version at once. For this long
+  /// after the switch the main button ignores taps (QA 1.3.0, F1 on iOS).
+  static const _switchGuard = Duration(milliseconds: 400);
+  Timer? _afterSavedSheet;
+
+  bool get _applyGuarded => _afterSavedSheet?.isActive ?? false;
+
   void _anotherVersion() {
     if (!_idle) return;
+    if (_saved) {
+      _afterSavedSheet?.cancel();
+      _afterSavedSheet = Timer(_switchGuard, () {});
+    }
+    final changePalette = !_keepColors;
     final next = _recipe.nextVersion(
-      changePalette: !_keepInitialPalette && _colorEdits == null,
+      changePalette: changePalette,
       generatedFamily: _recipe.style == widget.recipe.style
           ? widget.catalogPaletteFamily
           : null,
@@ -280,6 +306,8 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
     setState(() {
       _previous = (recipe: _recipe, edits: _colorEdits);
       _recipe = next;
+      // New colors are no longer the ones typed in Your colors.
+      if (changePalette) _colorEdits = null;
       _status = null;
       _saved = false;
     });
@@ -328,6 +356,8 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
         if (identical(result, _recipe)) return;
         _colorEdits = edits;
         _recipe = result;
+        // Colors the user just chose are colors to keep.
+        _keepColors = true;
         _previous = null;
         _status = null;
         // Whether another version exists depends on the palette, which is new.
@@ -418,8 +448,9 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
   }
 
   Future<void> _apply() async {
-    // Two taps before the next frame must not start two exports.
-    if (!_idle) return;
+    // Two taps before the next frame must not start two exports, nor the
+    // second tap of «Otra versión» that lands here after the sheet switched.
+    if (!_idle || _applyGuarded) return;
     final l10n = AppL10n.of(context);
     final view = View.of(context);
     final target = _target;
@@ -814,6 +845,7 @@ class _MainPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Header(state: state),
+        _KeepColors(state: state),
         _UndoVersion(state: state),
         const SizedBox(height: PasteliaSpace.sm),
         PSegmented<_Tab>(
@@ -863,8 +895,59 @@ class _MainPanel extends StatelessWidget {
   }
 }
 
-/// «Volver al anterior»: only there while the last change was «Otra versión».
-/// It grows in under the header, next to the button that caused it.
+/// «Conservar estos colores»: a checkbox next to «Otra versión». On, the next
+/// versions change the composition and keep the palette, also for a plain
+/// gallery wallpaper. The whole row is the target (48 dp at least), and its
+/// text wraps with large type.
+class _KeepColors extends StatelessWidget {
+  const _KeepColors({required this.state});
+
+  final _DetailScreenState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final t = PasteliaTokens.of(context);
+    final keep = state._keepColors;
+    void toggle() => state._setKeepColors(!keep);
+    return Semantics(
+      container: true,
+      checked: keep,
+      label: l10n.keepColors,
+      hint: keep ? l10n.keepColorsOnHint : l10n.keepColorsOffHint,
+      excludeSemantics: true,
+      onTap: toggle,
+      child: InkWell(
+        onTap: toggle,
+        borderRadius: BorderRadius.circular(PasteliaRadius.chip),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              PCheckMark(selected: keep),
+              const SizedBox(width: PasteliaSpace.sm),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    l10n.keepColors,
+                    style: PasteliaText.style(14, 20, 600, t.ink),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «Volver al anterior»: enabled only while the last change was «Otra versión».
+/// Its place is always taken (dimmed and out of the reading order when there
+/// is nothing to go back to): the card is anchored at the bottom, so a button
+/// that grew in would push «Otra versión» and «Conservar estos colores» up
+/// under the finger of a second quick tap (QA 1.3.0, F1).
 class _UndoVersion extends StatelessWidget {
   const _UndoVersion({required this.state});
 
@@ -873,21 +956,19 @@ class _UndoVersion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
-    return AnimatedSize(
-      duration: shortDuration(context),
-      alignment: Alignment.topCenter,
-      child: state._previous == null
-          ? const SizedBox(width: double.infinity)
-          : Padding(
-              padding: const EdgeInsets.only(top: PasteliaSpace.xs),
-              child: PButton(
-                primary: false,
-                height: kMinTarget,
-                icon: PIcons.undo,
-                label: l10n.backToPrevious,
-                onPressed: state._idle ? state._undoVersion : null,
-              ),
-            ),
+    final available = state._previous != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: PasteliaSpace.xs),
+      child: ExcludeSemantics(
+        excluding: !available,
+        child: PButton(
+          primary: false,
+          height: kMinTarget,
+          icon: PIcons.undo,
+          label: l10n.backToPrevious,
+          onPressed: available && state._idle ? state._undoVersion : null,
+        ),
+      ),
     );
   }
 }
@@ -1136,6 +1217,8 @@ class _SavedPanel extends StatelessWidget {
           PStatusLine(message: status.message, isError: status.isError),
           const SizedBox(height: 10),
         ],
+        _KeepColors(state: state),
+        const SizedBox(height: PasteliaSpace.xxs),
         Row(
           children: [
             Expanded(

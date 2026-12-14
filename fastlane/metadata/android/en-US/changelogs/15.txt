@@ -1,0 +1,1 @@
+Keep these colors: another version changes the shape and keeps the palette. Pick up to 4 colors from one photo in one go. Rotation now shows the last backgrounds your phone displayed, ready to save to favorites, and its generate button fits what is rotating. Plus fixes to rotation and the favorites backup.

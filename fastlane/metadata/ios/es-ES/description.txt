@@ -1,32 +1,38 @@
-Pastelia es un generador de fondos de pantalla abstractos. Cada fondo se dibuja en la GPU de tu iPhone, en el momento, sin descargar nada.
+Pastelia crea fondos de pantalla abstractos con los colores que tú elijas. Cada fondo se dibuja en tu iPhone, en el momento. Sin descargas, sin cuenta y sin anuncios.
 
-Elige entre 12 estilos: Malla, Recorte, Módulo, Relieve, Esmerilado, Tinta, Seda, Capas, Dunas, Composición, Bloques y Orgánico. Van de degradados suaves y texturas de papel a formas geométricas y paletas terrosas.
+Es gratis, funciona sin conexión y su código es abierto (GPL).
 
-EXPLORA
-• Desliza para recorrer la galería a pantalla completa o elige un fondo en la tira de miniaturas.
-• Filtra por estilo y familia de color, o toca «Sorpréndeme».
-• La galería recuerda dónde te quedaste.
-
-COMPARA Y RETOCA
-• Prueba el mismo fondo en otros estilos. La paleta y la semilla se conservan.
-• Ajusta la suavidad, el grano y la cantidad.
-• Con «Otra versión» obtienes una composición nueva con colores armónicos, o conservas los tuyos.
-• Mira cómo queda con un reloj e iconos de ejemplo.
+12 ESTILOS
+Malla, Recorte, Módulo, Relieve, Esmerilado, Tinta, Seda, Capas, Dunas, Composición, Bloques y Orgánico. Van de degradados suaves y texturas de papel a formas geométricas y paletas terrosas.
 
 TUS COLORES
-• Elige de uno a cuatro colores con la rueda o escríbelos en HEX o RGB.
-• Toma un color de una foto con el cuentagotas. No hace falta dar acceso a tu fototeca.
+• Elige de uno a cuatro colores con la rueda, o escríbelos en HEX o RGB.
+• Toma un color de una foto con el cuentagotas y la lupa. No hace falta dar acceso a tu fototeca.
+• Saca la paleta completa de una foto: elige hasta cuatro colores y toca «Usar esta paleta».
+• Marca «Conservar estos colores» y explora sin perderlos.
 • Ajusta el nivel de pastel de cada color y mira el resultado al momento.
 
-RECETAS REPRODUCIBLES
-Cada fondo es una receta: estilo, semilla y paleta. La misma receta da siempre el mismo fondo.
+EXPLORA Y RETOCA
+• Desliza por la galería a pantalla completa, filtra por estilo y color, o toca «Sorpréndeme».
+• Prueba el mismo fondo en otros estilos. La paleta y la semilla se conservan.
+• Con «Otra versión» obtienes una composición nueva. Con «Volver al anterior» recuperas la que tenías.
+• Ajusta la suavidad, el grano y la cantidad.
+• Mira cómo queda con un reloj e iconos de ejemplo en la pantalla de bloqueo.
 
 GUARDA Y PONTE TU FONDO
-• Guarda la imagen en Fotos en PNG, a la resolución exacta de tu pantalla y sin marca de agua. Pastelia solo pide permiso para añadir fotos.
+• Guarda la imagen en Fotos en PNG, a la resolución exacta de tu pantalla y sin marca de agua.
 • Después, ponla como fondo: en Fotos, Compartir y «Usar como fondo de pantalla», o en Ajustes › Fondo de pantalla.
-• Guarda y ordena tus favoritos en el dispositivo.
+
+FAVORITOS QUE VIAJAN CONTIGO
+• Guarda tus favoritos en un archivo y recupéralos en otro dispositivo, también entre Android y iPhone.
+• Casi no ocupan espacio: cada favorito es una receta, no una imagen.
+
+RECETAS REPRODUCIBLES
+Cada fondo tiene una receta: estilo, versión, colores y ajustes. Cópiala y guárdala en una nota, o pásasela a alguien. Con la misma receta sale siempre el mismo fondo.
+
+Pruébalo: abre Ajustes › Abrir receta y pega rc1-0000002a-d.
 
 PRIVADA Y SIN CONEXIÓN
-Sin cuenta, sin anuncios y sin seguimiento. No recoge datos. Funciona en modo avión.
+Sin cuenta, sin anuncios y sin seguimiento. No recoge datos. Funciona en modo avión. Pastelia no lee el portapapeles por su cuenta.
 
 Disponible en español e inglés, con tema claro y oscuro. Solo para iPhone.

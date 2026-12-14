@@ -1,20 +1,26 @@
-Pastelia is a gallery of abstract wallpapers drawn on your device. Explore 12 styles in full screen, from soft gradients and paper textures to geometric shapes and earthy palettes.
+Pastelia draws abstract pastel wallpapers on your own phone: no ads, no account and no internet needed. Explore 12 styles, from soft gradients and paper textures to geometric shapes and earthy palettes.
 
-Swipe through the gallery or pick a wallpaper from the thumbnail strip. The gallery mixes styles and featured wallpapers and remembers where you left off. Filter by style and color family, or tap “Surprise me” to discover a wallpaper that fits your filters.
+THEY CHANGE ON THEIR OWN (ANDROID)
+• Turn on Rotation and your wallpaper changes every day or every time you unlock your phone.
+• Choose where they come from: Surprise with your filters, or your favorites.
+• In "Recent" you see the latest wallpapers your phone showed, and you can save the one you like.
 
-COMPARE AND ADJUST
-• Try the same wallpaper in different styles while keeping its palette and seed.
-• Adjust softness, grain and amount. Try “Another version” for a different composition with new matching colors, or keep your own.
-• See how the wallpaper looks with a sample clock and icons.
+CREATE WITH YOUR COLORS
+• In "Your colors" choose one to four colors with the wheel, in HEX or RGB, or pick up to 4 from a photo in one go.
+• Adjust how pastel each color is and see the result right away.
+• "Another version" gives you a different composition. Turn on "Keep these colors" and only the composition changes.
+• Try the same wallpaper in other styles, adjust softness, grain and amount, and see how it looks with a sample clock and icons.
 
-YOUR COLORS
-• Choose one to four colors with the wheel, enter HEX or RGB values, or sample a photo with the eyedropper.
-• Adjust how pastel each color is and see the result on the wallpaper.
-• Explore suggested palettes based on a single color.
+FAVORITES AND RECIPES
+• Save your favorites on your device. They take very little space, because they are stored as a recipe.
+• Export a backup of your favorites to a file and import it on another device, including between Android and iPhone.
+• Copy a wallpaper's recipe, share it and open it on another phone from Settings, "Open a recipe".
 
-KEEP YOUR WALLPAPERS
-• Set a wallpaper on your home screen, lock screen or both.
-• Save the image at your screen’s resolution, with no watermark.
-• Save and organize your favorites on your device.
+TRY IT NOW
+Open Settings, choose "Open a recipe" and paste this code: rc1-0000002a-d
 
-Pastelia is free and works offline, with no account, ads or purchases. Available in English and Spanish, with light and dark themes.
+SET IT AS YOUR WALLPAPER
+• On your home screen, lock screen or both.
+• Save the image at your screen's resolution, with no watermark.
+
+Pastelia is free, has no ads or purchases, and everything is generated on your device. Available in English and Spanish, with light and dark themes.

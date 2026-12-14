@@ -1,7 +1,7 @@
 name: pastelia
 description: "Fondos de pantalla pastel generados en el móvil"
 publish_to: 'none'
-version: 1.2.2+12
+version: 1.3.0+15
 
 environment:
   sdk: ^3.13.5

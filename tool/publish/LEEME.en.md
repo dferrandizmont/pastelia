@@ -24,9 +24,10 @@ before connecting it to `github.com/dferrandizmont/pastelia` for publication.
 ## Later releases
 
 Prepare a `## X.Y.Z · date` section with release bullets in the source commit's
-`CHANGELOG.md`. A `### English` subsection supplies the bullets for the public
-commit body. Historical Spanish entries stay in the changelog and the commit
-body points to the file in English.
+`CHANGELOG.md`, which is written in English. Its bullets become the public
+commit body as they are; the command fails if the section is missing, is
+`Unreleased` or has no bullets. `CHANGELOG.es.md` is the Spanish copy: it is
+published but never read.
 
 Use a clean local clone of the public repository, on `main` and up to date
 with its local `origin/main` reference. Both branches must point to the same commit.
@@ -38,8 +39,16 @@ git -C ../pastelia-public show --stat HEAD
 
 The command updates the tree, adds a `Pastelia X.Y.Z` commit to the public
 history, and creates an annotated `vX.Y.Z` tag with the public identity. An
-existing tag keeps its reference. Publishing the commit and tag is a separate
-step.
+existing tag keeps its reference, but only if it points into the checked public
+history; otherwise the command aborts. Publishing the commit and tag is a
+separate step.
+
+Before it replaces the clone, the command aborts if the clone has a pending Git
+operation (cherry-pick, merge, revert, rebase...), if any file is marked
+`assume-unchanged` or `skip-worktree` (it would hide local edits that would be
+lost), if a local object is missing, or if the created commit does not carry the
+public identity as author and committer. Git never uses the network: every
+transport is blocked and missing objects are not downloaded.
 
 ## Selection and checks
 

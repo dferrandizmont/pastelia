@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
 import '../../data/settings_store.dart';
+import '../../engine/recipe.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/wallpaper_applier.dart';
 import '../../rotation/rotation_controller.dart';
@@ -14,6 +15,9 @@ import '../rotation_summary.dart';
 import '../theme/tokens.dart';
 import '../widgets/controls.dart';
 import '../widgets/icons.dart';
+import '../widgets/thumbnail_tile.dart';
+import 'detail_screen.dart';
+import 'favorites_screen.dart';
 
 /// Rotation settings. Reached from Favoritos once `kRotationEnabled` is on.
 ///
@@ -25,11 +29,15 @@ class RotationScreen extends StatefulWidget {
     super.key,
     this.openWallpaperPicker = openLiveWallpaperPicker,
     this.getWallpaperState = getRotationWallpaperState,
+    this.getRecentRecipes = recentRotationRecipes,
   });
 
   final Future<bool> Function() openWallpaperPicker;
 
   final Future<RotationWallpaperState> Function() getWallpaperState;
+
+  /// The last backgrounds the service showed, newest first.
+  final Future<List<RecentRotationRecipe>> Function() getRecentRecipes;
 
   @override
   State<RotationScreen> createState() => _RotationScreenState();
@@ -39,6 +47,16 @@ class _RotationScreenState extends State<RotationScreen>
     with WidgetsBindingObserver {
   /// `null` until Android has answered.
   RotationWallpaperState? _wallpaperState;
+
+  /// Only the newest answer about the wallpaper counts.
+  var _wallpaperChecks = 0;
+
+  /// This screen is the current route, not covered by another (the detail of
+  /// a recent background, say).
+  var _current = false;
+
+  /// The mode seen last, to notice when the rotation is switched off or on.
+  RotationMode? _mode;
 
   final _scroll = ScrollController();
   SettingsStore? _store;
@@ -52,17 +70,46 @@ class _RotationScreenState extends State<RotationScreen>
   /// A regeneration was asked for and has not ended yet.
   var _regenerating = false;
 
+  /// The last backgrounds the service showed, newest first (at most six).
+  List<RecentRotationRecipe> _recent = const [];
+  var _recentLoads = 0;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _checkWallpaper();
+    _loadRecent();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _store = AppScope.of(context).settings;
+    final services = AppScope.of(context);
+    _store = services.settings;
+    _modeMayHaveChanged(services);
+    // Asked when the screen opens and whenever it comes back to the front: the
+    // detail of a recent background can set a still wallpaper over the
+    // animated one without the app ever leaving the foreground.
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (current && !_current) unawaited(_checkWallpaper());
+    _current = current;
+  }
+
+  /// Switching the rotation off empties what the service showed: the list is
+  /// cleared and any answer still on its way is dropped, so it cannot come
+  /// back when the rotation is switched on again. Switching it on asks again,
+  /// once the controller has brought the files up to date.
+  void _modeMayHaveChanged(AppServices services) {
+    final mode = services.settings.value.rotationMode;
+    final previous = _mode;
+    _mode = mode;
+    if (previous == null || previous == mode) return;
+    if (mode == RotationMode.never) {
+      _recentLoads++;
+      _recent = const [];
+    } else if (previous == RotationMode.never) {
+      unawaited(_loadRecent(after: services.rotation?.synchronization));
+    }
   }
 
   @override
@@ -79,10 +126,40 @@ class _RotationScreenState extends State<RotationScreen>
   /// Back from the system wallpaper picker, the answer may have changed.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _checkWallpaper();
+    if (state == AppLifecycleState.resumed) {
+      _checkWallpaper();
+      _loadRecent();
+    }
+  }
+
+  /// Asks the service for the backgrounds it showed last. Only the newest
+  /// answer counts, and a failure leaves the row hidden. [after] holds the
+  /// question until the controller has brought the service's files up to date.
+  Future<void> _loadRecent({Future<void>? after}) async {
+    final load = ++_recentLoads;
+    var recent = const <RecentRotationRecipe>[];
+    // Nothing is shown while the rotation is off, so there is nothing to ask.
+    final off = _store?.value.rotationMode == RotationMode.never;
+    if (!off && defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        if (after != null) await after;
+        recent = (await widget.getRecentRecipes()).take(_maxRecent).toList();
+      } on Object {
+        recent = const [];
+      }
+    }
+    if (!mounted || load != _recentLoads) return;
+    final same =
+        recent.length == _recent.length &&
+        [
+          for (var i = 0; i < recent.length; i++)
+            recent[i].recipe.toCode() == _recent[i].recipe.toCode(),
+        ].every((equal) => equal);
+    if (!same) setState(() => _recent = recent);
   }
 
   Future<void> _checkWallpaper() async {
+    final check = ++_wallpaperChecks;
     var state = RotationWallpaperState.none;
     // The rotation is hidden on iOS, which has no animated wallpaper to ask.
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -92,7 +169,7 @@ class _RotationScreenState extends State<RotationScreen>
         state = RotationWallpaperState.unknown;
       }
     }
-    if (mounted && _wallpaperState != state) {
+    if (mounted && check == _wallpaperChecks && _wallpaperState != state) {
       setState(() => _wallpaperState = state);
     }
   }
@@ -157,11 +234,15 @@ class _RotationScreenState extends State<RotationScreen>
   Future<void> _regenerate() async {
     final rotation = AppScope.of(context).rotation;
     if (rotation == null || _regenerating) return;
+    final kind = rotation.regenerateKind;
+    if (kind == RegenerateKind.nothingToRenew) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => const _RegenerateDialog(),
+      builder: (_) => _RegenerateDialog(kind: kind),
     );
     if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = AppL10n.of(context).rotationRegenerateFailed;
     setState(() => _regenerating = true);
     // The progress shows at the top, where the person was not looking.
     if (_scroll.hasClients) {
@@ -173,13 +254,23 @@ class _RotationScreenState extends State<RotationScreen>
         ),
       );
     }
+    var result = RegenerateResult.failed;
     try {
-      await rotation.regenerate();
+      result = await rotation.regenerate();
     } on Object {
-      // The controller logs its own failures.
+      // The controller logs its own failures; the person is told below.
     } finally {
       if (mounted) setState(() => _regenerating = false);
     }
+    if (result == RegenerateResult.failed && mounted) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(failure)));
+    }
+  }
+
+  void _editFavorites() {
+    Navigator.of(context).push(fadeRoute((_) => const FavoritesScreen()));
   }
 
   Future<void> _openPicker(BuildContext context) async {
@@ -208,17 +299,19 @@ class _RotationScreenState extends State<RotationScreen>
     final l10n = AppL10n.of(context);
     final services = AppScope.of(context);
     final settings = services.settings.value;
+    final rotation = services.rotation;
     final summary = rotationSummary(
       settings,
       services.favorites.value.map((favorite) => favorite.recipe),
+      excludedVariants: rotation?.favoriteVariantExclusions.value ?? const {},
     );
-    final rotation = services.rotation;
     final shownCount = _draftCount ?? settings.rotationCount;
     // The count only matters where the backgrounds are new: Surprise, or
     // Favorites while there are none to rotate.
     final usesCount =
         summary.origin == RotationOrigin.surprise ||
         summary.origin == RotationOrigin.surpriseNoFavorites;
+    final favorites = services.favorites;
     final media = MediaQuery.of(context);
     final top = math.max(media.padding.top, 20.0) + 8;
     return PStatusScrim(
@@ -249,6 +342,15 @@ class _RotationScreenState extends State<RotationScreen>
                     ? () => _openPicker(context)
                     : null,
               ),
+              if (settings.rotationMode != RotationMode.never &&
+                  _recent.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _RecentCard(
+                  recent: _recent,
+                  isFavorite: (recipe) => favorites.contains(recipe),
+                  onOpen: (recipe) => DetailScreen.open(context, recipe),
+                ),
+              ],
               const SizedBox(height: 14),
               PCardGroup(
                 title: l10n.rotationChange,
@@ -336,9 +438,11 @@ class _RotationScreenState extends State<RotationScreen>
                         final busy = _regenerating || progress.isGenerating;
                         final on = settings.rotationMode != RotationMode.never;
                         return _GenerateRow(
+                          kind: rotation.regenerateKind,
                           busy: busy,
                           rotationOn: on,
                           onPressed: on && !busy ? _regenerate : null,
+                          onEditFavorites: _editFavorites,
                         );
                       },
                     ),
@@ -646,35 +750,69 @@ class _CountRow extends StatelessWidget {
   }
 }
 
-/// «Generar fondos nuevos», with what it does and why it may be off.
+/// What the regenerate action does for the current source: a new batch, new
+/// versions around the favorites, or nothing, which it explains instead of
+/// offering a button that would only repeat the same backgrounds.
 class _GenerateRow extends StatelessWidget {
   const _GenerateRow({
+    required this.kind,
     required this.busy,
     required this.rotationOn,
     required this.onPressed,
+    required this.onEditFavorites,
   });
 
+  final RegenerateKind kind;
   final bool busy;
   final bool rotationOn;
   final VoidCallback? onPressed;
+  final VoidCallback onEditFavorites;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final t = PasteliaTokens.of(context);
+    if (kind == RegenerateKind.nothingToRenew) {
+      return Padding(
+        padding: const EdgeInsets.all(PasteliaSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.rotationNothingToRenew, style: PasteliaText.row(t)),
+            const SizedBox(height: PasteliaSpace.xxs),
+            Text(
+              l10n.rotationNothingToRenewHint,
+              style: PasteliaText.caption(t),
+            ),
+            const SizedBox(height: PasteliaSpace.sm),
+            PButton(
+              primary: false,
+              height: 48,
+              icon: PIcons.heart,
+              label: l10n.rotationEditFavorites,
+              onPressed: onEditFavorites,
+            ),
+          ],
+        ),
+      );
+    }
+    final renew = kind == RegenerateKind.renewVersions;
     return Padding(
       padding: const EdgeInsets.all(PasteliaSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.rotationGenerateDesc, style: PasteliaText.caption(t)),
+          Text(
+            renew ? l10n.rotationRenewDesc : l10n.rotationGenerateDesc,
+            style: PasteliaText.caption(t),
+          ),
           const SizedBox(height: PasteliaSpace.sm),
           PButton(
             primary: false,
             height: 48,
             icon: PIcons.refresh,
             busy: busy,
-            label: l10n.rotationGenerate,
+            label: renew ? l10n.rotationRenewVersions : l10n.rotationGenerate,
             onPressed: onPressed,
           ),
           if (!rotationOn) ...[
@@ -692,14 +830,25 @@ class _GenerateRow extends StatelessWidget {
 
 /// Asks before the backgrounds made so far are thrown away.
 class _RegenerateDialog extends StatelessWidget {
-  const _RegenerateDialog();
+  const _RegenerateDialog({required this.kind});
+
+  final RegenerateKind kind;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
+    final renew = kind == RegenerateKind.renewVersions;
     return AlertDialog(
-      title: Text(l10n.rotationGenerateConfirmTitle),
-      content: Text(l10n.rotationGenerateConfirmBody),
+      title: Text(
+        renew
+            ? l10n.rotationRenewConfirmTitle
+            : l10n.rotationGenerateConfirmTitle,
+      ),
+      content: Text(
+        renew
+            ? l10n.rotationRenewConfirmBody
+            : l10n.rotationGenerateConfirmBody,
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
@@ -707,9 +856,154 @@ class _RegenerateDialog extends StatelessWidget {
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.rotationGenerateConfirm),
+          child: Text(
+            renew ? l10n.rotationRenewConfirm : l10n.rotationGenerateConfirm,
+          ),
         ),
       ],
+    );
+  }
+}
+
+/// How many recent backgrounds the row shows at most.
+const _maxRecent = 6;
+
+/// The last backgrounds the service showed, as tiles that open the detail
+/// screen, where one can be saved to Favorites, tweaked or set. A small heart
+/// marks the ones already saved.
+class _RecentCard extends StatelessWidget {
+  const _RecentCard({
+    required this.recent,
+    required this.isFavorite,
+    required this.onOpen,
+  });
+
+  final List<RecentRotationRecipe> recent;
+  final bool Function(Recipe recipe) isFavorite;
+  final void Function(Recipe recipe) onOpen;
+
+  /// Phone wallpaper proportions, and well over the 48 px touch target.
+  static const _tileWidth = 72.0;
+  static const _tileHeight = 128.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final t = PasteliaTokens.of(context);
+    final shared = sharedLooks(recent.map((entry) => entry.recipe));
+    return PCardGroup(
+      title: l10n.rotationRecentTitle,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PasteliaSpace.md,
+                PasteliaSpace.md,
+                PasteliaSpace.md,
+                PasteliaSpace.sm,
+              ),
+              child: Text(
+                l10n.rotationRecentDesc,
+                style: PasteliaText.caption(t),
+              ),
+            ),
+            SizedBox(
+              height: _tileHeight + PasteliaSpace.md,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(
+                  PasteliaSpace.md,
+                  0,
+                  PasteliaSpace.md,
+                  PasteliaSpace.md,
+                ),
+                itemCount: recent.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: PasteliaSpace.xs),
+                itemBuilder: (context, index) {
+                  final recipe = recent[index].recipe;
+                  final saved = isFavorite(recipe);
+                  final style = styleLabel(l10n, recipe.style);
+                  // Two recent backgrounds can share style and seed (the
+                  // versions that fill out a single favorite do): then the
+                  // label says what differs, and where each one is, as it
+                  // does in Favorites.
+                  final detail = shared.contains(recipeLook(recipe))
+                      ? recipeDetail(l10n, recipe, index, recent.length)
+                      : null;
+                  final label = switch ((saved, detail)) {
+                    (true, null) => l10n.rotationRecentOpenFavorite(
+                      style,
+                      recipe.seed,
+                    ),
+                    (true, final detail?) =>
+                      l10n.rotationRecentOpenFavoriteAmong(
+                        style,
+                        recipe.seed,
+                        detail,
+                      ),
+                    (false, null) => l10n.openWallpaper(style, recipe.seed),
+                    (false, final detail?) => l10n.openWallpaperAmong(
+                      style,
+                      recipe.seed,
+                      detail,
+                    ),
+                  };
+                  return SizedBox(
+                    width: _tileWidth,
+                    child: ThumbnailTile(
+                      key: ValueKey(recipe.toCode()),
+                      recipe: recipe,
+                      radius: PasteliaRadius.chip,
+                      semanticsLabel: label,
+                      onTap: () => onOpen(recipe),
+                      overlay: saved ? const _SavedMark() : null,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A heart on a tile that is already in Favorites. The tile's own label says
+/// so for screen readers.
+class _SavedMark extends StatelessWidget {
+  const _SavedMark();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = PasteliaTokens.of(context);
+    return Positioned(
+      top: PasteliaSpace.xxs,
+      right: PasteliaSpace.xxs,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: t.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: t.line),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: PIcon(
+                PIcons.heart,
+                size: 14,
+                color: t.favorite,
+                fill: t.favorite,
+                strokeWidth: 2,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -801,10 +1095,19 @@ class _StateRow extends StatelessWidget {
           l10n.rotationStateOnBody(frequency, rotationCountText(l10n, summary)),
         ),
     };
+    // Say it when only one screen changes (Android 14+ can tell; older
+    // versions report «both»).
+    final String? screens = mode == RotationMode.never
+        ? null
+        : switch (wallpaperState) {
+            RotationWallpaperState.home => l10n.rotationStateOnlyHome,
+            RotationWallpaperState.lock => l10n.rotationStateOnlyLock,
+            _ => null,
+          };
     return Semantics(
       container: true,
       liveRegion: true,
-      label: '$title. $body',
+      label: screens == null ? '$title. $body' : '$title. $body. $screens',
       excludeSemantics: true,
       child: Container(
         color: on ? t.selectedFill : null,
@@ -831,6 +1134,8 @@ class _StateRow extends StatelessWidget {
                 children: [
                   Text(title, style: PasteliaText.rowStrong(t)),
                   Text(body, style: PasteliaText.caption(t)),
+                  if (screens != null)
+                    Text(screens, style: PasteliaText.caption(t)),
                 ],
               ),
             ),

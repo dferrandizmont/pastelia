@@ -116,13 +116,31 @@ class ScannerTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             exporter.scan_file('app/test/engine/a_test.dart', b'sk' + b'-' + b'a' * 40)
 
+    def test_internal_script_names_are_rejected_after_an_underscore(self):
+        # The literals are split: the exporter scans this very file too.
+        for value in [b'sh tool/run_' + b'dele' + b'gate.sh', b'dele' + b'gate_out',
+                      b'my_' + b'dele' + b'gate', b'/dele' + b'gate/', b'-dele' + b'gate.']:
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'Referencia interna'):
+                exporter.scan_file('app/lib/a.dart', value)
+        with self.assertRaisesRegex(ValueError, 'Referencia interna'):
+            exporter.scan_file('tool/run_' + 'dele' + 'gate.sh', b'innocent')
+        # Longer words and the Flutter and UIKit uses stay allowed.
+        exporter.scan_file('app/lib/a.dart', b'Slidingdele' + b'gates')
+        exporter.scan_file('app/lib/ui/app.dart', b'GlobalMaterialLocalizations.' + b'dele' + b'gate,')
+        exporter.scan_file('app/lib/ui/screens/favorites_screen.dart',
+                           b'dele' + b'gate: SliverChildBuilderDelegate(')
+        exporter.scan_file('app/ios/Runner/FavoritesBackupFiles.swift',
+                           b'picker.' + b'dele' + b'gate = self')
+        with self.assertRaises(ValueError):
+            exporter.scan_file('app/lib/ui/other.dart', b'dele' + b'gate: SliverChildBuilderDelegate(')
+
     def test_new_secret_patterns_are_rejected(self):
         # The literals are split: the exporter scans this very file too.
         for value in [b'AI' + b'za' + b'0' * 35, b'sk' + b'_live_' + b'a' * 24,
                       b'xox' + b'b-1234-5678-abcdef', b'appl' + b'_' + b'A' * 24,
                       b'goog' + b'_' + b'a' * 24,
                       b'eyJhbGciOiJIUzI1NiJ9' + b'.' + b'eyJzdWIiOiIxIn0' + b'.abc',
-                      b'storePassword' + b' = hunter2', b'keyPassword' + b'=hunter2']:
+                      b'store' + b'Password = hunter2', b'key' + b'Password=hunter2']:
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     exporter.scan_file('app/lib/a.dart', value)
@@ -142,6 +160,43 @@ class ScannerTest(unittest.TestCase):
         # The name of the field on its own is not a password.
         exporter.scan_file('app/lib/a.dart', b'el campo store' + b'Password se guarda cifrado')
         exporter.scan_file('app/lib/a.dart', b'`store' + b'Password` y `key' + b'Password`')
+
+    def test_password_with_properties_and_json_separators(self):
+        # The literals are split: the exporter scans this very file too.
+        for value in [b'store' + b'Password hunter2',
+                      b'key' + b'Password\thunter2',
+                      b'store' + b'Password   hunter2\n',
+                      b'store' + b'Password \\\n    hunter2',
+                      b'{"key' + b'Password"\n: "synthetic"}',
+                      b'{"store' + b'Password"\r\n    :"synthetic"}',
+                      b'{"key' + b'Password"  \n\t: 1}',
+                      # An unquoted value may start with any character.
+                      b'store' + b'Password ;example', b'key' + b'Password ,example',
+                      b'store' + b'Password ]example', b'key' + b'Password }example',
+                      b'store' + b'Password )example', b'  key' + b'Password\t;example\n']:
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'Posible secreto'):
+                exporter.scan_file('app/assets/signing.properties', value)
+        # A name that is only mentioned, or read by key, is not a password.
+        exporter.scan_file('app/lib/a.dart', b'getProperty("store' + b'Password")')
+        exporter.scan_file('app/lib/a.dart', b'`store' + b'Password`, `key' + b'Password`.')
+        exporter.scan_file('app/lib/a.dart', b'store' + b'Password\n')
+        # In prose the field is only named, even when a word follows it.
+        exporter.scan_file('app/lib/a.dart', b'the store' + b'Password value is read from a file')
+
+    def test_gradle_exception_stays_limited_to_the_signing_block(self):
+        name = 'app/android/app/build.gradle.kts'
+        lookup = b'file(keyProps.getProperty("passwordFile")).readText().trim()'
+        block = (
+            b'create("upload") {\n    val pass = ' + lookup + b'\n'
+            b'    storeFile = file(keyProps.getProperty("storeFile"))\n'
+            b'    store' + b'Password = pass\n'
+            b'    keyAlias = keyProps.getProperty("keyAlias")\n'
+            b'    key' + b'Password = pass\n}\n'
+        )
+        exporter.scan_file(name, block)
+        for extra in [b'store' + b'Password hunter2\n', b'key' + b'Password ;example\n', b'{"key' + b'Password"\n: "x"}\n']:
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, 'Posible secreto'):
+                exporter.scan_file(name, block + extra)
 
     def test_signing_requires_pastelia_password_file_lookup(self):
         name = 'app/android/app/build.gradle.kts'
@@ -189,6 +244,18 @@ class ScannerTest(unittest.TestCase):
                     exporter.scan_file(name, b'innocent')
         exporter.scan_file('lib/config.dart', b'innocent')
 
+    def test_files_named_only_as_a_private_extension_are_forbidden(self):
+        # `PurePosixPath('.pem').suffix` is empty: the name itself must match.
+        for name in ['app/assets/.pem', 'app/assets/.PEM', 'app/.key', 'a/.p12/b.txt',
+                     'app/android/.jks', 'x/.mobileprovision']:
+            with self.subTest(name=name):
+                self.assertTrue(exporter.forbidden(name))
+                with self.assertRaisesRegex(ValueError, 'Fichero prohibido'):
+                    exporter.scan_file(name, b'innocent')
+        for name in ['app/assets/pem.txt', 'app/assets/my.pem.txt', 'docs/keys.md', 'lib/config.dart']:
+            with self.subTest(name=name):
+                self.assertFalse(exporter.forbidden(name))
+
     def test_binary_locations(self):
         png = b'\x89PNG\r\n\x1a\n\x00'
         zip_header = b'PK\x03\x04\x00\x00'
@@ -221,6 +288,66 @@ class ScannerTest(unittest.TestCase):
         for name in ['docs/ARCHITECTURE.md', 'docs/RELEASING.md', 'docs/privacy.md',
                      'docs/legal/politica-privacidad.md']:
             exporter.scan_file(name, b'innocent')
+
+
+class GitEnvironmentTest(unittest.TestCase):
+    """Git may not use the network, not even to fetch an object that is missing."""
+
+    def test_environment_blocks_every_transport(self):
+        env = exporter.GIT_ENV
+        self.assertEqual(env['GIT_ALLOW_PROTOCOL'], '')
+        self.assertEqual(env['GIT_NO_LAZY_FETCH'], '1')
+        self.assertEqual(env['GIT_TERMINAL_PROMPT'], '0')
+        pairs = {env[f'GIT_CONFIG_KEY_{i}']: env[f'GIT_CONFIG_VALUE_{i}']
+                 for i in range(int(env['GIT_CONFIG_COUNT']))}
+        self.assertEqual(pairs['protocol.allow'], 'never')
+        self.assertEqual(len(pairs), int(env['GIT_CONFIG_COUNT']))
+
+    def test_a_missing_object_is_an_error_and_is_not_downloaded(self):
+        with tempfile.TemporaryDirectory(prefix='pastelia-partial-test-') as temporary:
+            base = Path(temporary)
+            plain = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+            plain.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
+                         GIT_AUTHOR_NAME='Test', GIT_AUTHOR_EMAIL='test@example.org',
+                         GIT_COMMITTER_NAME='Test', GIT_COMMITTER_EMAIL='test@example.org')
+
+            def git(*args, cwd, env=plain):
+                return subprocess.check_output(['git', *args], cwd=cwd, env=env, stderr=subprocess.PIPE)
+
+            origin = base / 'origin'
+            origin.mkdir()
+            git('init', '--quiet', '--initial-branch=main', cwd=origin)
+            git('config', 'uploadpack.allowFilter', 'true', cwd=origin)
+            git('config', 'uploadpack.allowAnySHA1InWant', 'true', cwd=origin)
+            (origin / 'lib.txt').write_text('only in the remote\n', encoding='utf-8')
+            git('add', '--all', cwd=origin)
+            git('-c', 'commit.gpgSign=false', 'commit', '--quiet', '-m', 'One', cwd=origin)
+            blob = git('rev-parse', 'HEAD:lib.txt', cwd=origin).decode().strip()
+            partial = base / 'partial'
+            git('clone', '--quiet', '--no-checkout', '--filter=blob:none', origin.as_uri(),
+                str(partial), cwd=base)
+            absent = dict(plain, GIT_NO_LAZY_FETCH='1')
+
+            def present():
+                return subprocess.run(['git', 'cat-file', '-e', blob], cwd=partial, env=absent,
+                                      capture_output=True).returncode == 0
+
+            self.assertFalse(present())
+            guarded = dict(exporter.GIT_ENV)
+            count = int(guarded['GIT_CONFIG_COUNT'])
+            guarded.update(GIT_CONFIG_COUNT=str(count + 1),
+                           **{f'GIT_CONFIG_KEY_{count}': 'safe.directory',
+                              f'GIT_CONFIG_VALUE_{count}': str(partial)})
+            with self.assertRaises(subprocess.CalledProcessError):
+                exporter.git('cat-file', '-p', blob, cwd=partial, env=guarded)
+            self.assertFalse(present())
+            # Sanity check: the same environment without the three guards downloads it.
+            open_env = {k: v for k, v in guarded.items()
+                        if k not in ('GIT_ALLOW_PROTOCOL', 'GIT_NO_LAZY_FETCH')}
+            open_env['GIT_CONFIG_VALUE_6'] = 'always'
+            self.assertEqual(git('cat-file', '-p', blob, cwd=partial, env=open_env).strip(),
+                             b'only in the remote')
+            self.assertTrue(present())
 
 
 class ExportTest(unittest.TestCase):

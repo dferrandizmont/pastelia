@@ -923,6 +923,39 @@ void main() {
         expect(find.text('Seed 17 · version 1'), findsOneWidget);
       });
     });
+
+    // QA 1.3.0, F1 on iOS: the sheet that comes back has «Save to Photos» where
+    // «Another version» was, so a second quick tap saved the new version.
+    testWidgets('two quick taps on another version do not save again', (
+      tester,
+    ) async {
+      await withPlatform(TargetPlatform.iOS, () async {
+        final applier = FakeWallpaperApplier(supportsDirectApply: false);
+        await openDetail(tester, Recipe(seed: 17), applier: applier);
+        await tester.tap(find.text('Save to Photos'));
+        await tester.pumpAndSettle();
+        expect(applier.saved, hasLength(1));
+        final spot = tester.getCenter(find.text('Another version'));
+        await tester.tapAt(spot);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        // The main sheet is back and its button is under the finger.
+        expect(
+          tester.getRect(find.widgetWithText(PButton, 'Save to Photos')),
+          isA<Rect>().having((r) => r.contains(spot), 'under the tap', true),
+        );
+        await tester.tapAt(spot);
+        await tester.pumpAndSettle();
+        expect(applier.saved, hasLength(1));
+        expect(find.text('Save to Photos'), findsOneWidget);
+        expect(find.text('Seed 17 · version 1'), findsOneWidget);
+        // A deliberate tap a moment later saves as always.
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.tap(find.text('Save to Photos'));
+        await tester.pumpAndSettle();
+        expect(applier.saved, hasLength(2));
+      });
+    });
   });
 
   testWidgets('the detail works with large text and in dark', (tester) async {
@@ -941,7 +974,7 @@ void main() {
     await tester.tap(find.text('Adjust'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(kMinTarget, 44);
+    expect(kMinTarget, 48);
   });
 
   group('formats', () {

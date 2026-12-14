@@ -285,8 +285,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
               right: PasteliaSpace.edge,
               child: Row(
                 children: [
-                  Flexible(child: PTitleCard(l10n.appTitle)),
-                  const Spacer(),
+                  // Takes all the room the buttons leave: the title is
+                  // never squeezed into half of it (QA 1.3.0, F2).
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: PTitleCard(l10n.appTitle, oneLine: true),
+                    ),
+                  ),
+                  const SizedBox(width: PasteliaSpace.xs),
                   PIconButton(
                     icon: PIcons.heart,
                     label: l10n.favoritesTooltip,
