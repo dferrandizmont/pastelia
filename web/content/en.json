@@ -38,19 +38,19 @@
     "A gallery with no end",
     "Twelve styles",
     "Your colors",
-    "Another version and tweaks",
-    "Surprise me",
+    "Another version, same colors",
+    "Rotation",
     "Apply or save",
-    "Favorites with Undo"
+    "Favorites with Undo and backup"
   ],
   "features": [
-    "The wallpaper fills the whole screen, just as it will look. Swipe and new ones keep coming, each from a seed, so you can always open the same one again.",
+    "The wallpaper fills the whole screen, just as it will look. Swipe and new ones keep coming, each from a seed, so you can always open the same one again. Filter by style and by color family, and “Surprise me” respects the filter you picked.",
     "Mesh, Cutout, Module, Relief, Frosted, Ink, Silk, Layers, Dunes, Composition, Blocks and Organic. In the detail view you switch style with a tap and the palette and the seed carry over.",
-    "Pick one to four colors by HEX or RGB, with the wheel, or with the eyedropper on one of your photos, chosen in the system picker with no permissions. Each color sits next to its pastel version, which you adjust with a slider, and you get suggested palettes from a single color.",
-    "“Another version” changes the shape and the colors of the wallpaper, unless you are using your colors. You can also adjust the softness, the grain and the amount.",
-    "Filter by style and by color family: lilac, pink, peach, butter, mint, blue, neutral or earthy. “Surprise me” respects the filter you picked.",
+    "Pick one to four colors by HEX or RGB, with the wheel, or with the eyedropper on one of your photos, chosen in the system picker with no permissions. You can take up to four colors from the photo at once, each sits next to its pastel version, and you get suggested palettes from a single color.",
+    "“Another version” changes the composition and the colors of the wallpaper. Tick “Keep these colors” and it changes only the composition, also for gallery wallpapers, and “Back to the previous one” undoes it. You can also adjust the softness, the grain and the amount.",
+    "On Android, turn on a live wallpaper that changes every day or every time you unlock, using your favorites or Surprise me. “Recent” shows the last backgrounds your phone displayed, so you can save one to your favorites. iPhone has no rotation.",
     "On Android you apply it to Home, Lock or Both. On iPhone it is saved to Photos, with instructions to set it. Either way, you can save the image at your screen's resolution, with no watermark.",
-    "A favorite is the wallpaper's recipe, not an image, so it takes almost no space. If you remove one by mistake, “Undo” brings it back, and you can put them in the order you like."
+    "A favorite is the wallpaper's recipe, not an image, so it takes almost no space. If you remove one by mistake, “Undo” brings it back. You can save your favorites to a file and restore them on another device, even between Android and iPhone."
   ],
   "families_label": "Color families",
   "families": [
@@ -108,6 +108,10 @@
       "answer": "You pick one to four colors (by HEX or RGB code, with the wheel, or taken from one of your photos) and Pastelia draws the wallpapers with them. Each color is shown next to its pastel version, and you decide how pastel you want it."
     },
     {
+      "question": "What is Rotation?",
+      "answer": "On Android, Pastelia can set a live wallpaper that changes every day or every time you unlock your phone, using your favorites or new wallpapers from Surprise me. iPhone does not allow this, so there you set each wallpaper yourself."
+    },
+    {
       "question": "What happens to my photo if I use the eyedropper?",
       "answer": "You choose it in the system photo picker, which gives Pastelia only that photo and asks for no permissions. The app reads it on your phone, keeps only the color you tap and does not send it anywhere."
     },
@@ -136,13 +140,13 @@
   "toc": "In this policy",
   "back_home": "Back to Pastelia",
   "screenshot_alts": {
-    "01-d-gallery": "The full-screen gallery: a pastel wallpaper filling the whole screen, with its style and color card and the Surprise me button",
-    "02-d-detail": "The detail of a wallpaper: a cream card with Another version, Adjust, Save image and the choice to apply it to Home, Lock or Both",
-    "03-d-styles": "The row of the 12 styles, each with a thumbnail of the same color and seed, to switch style with a tap",
-    "04-d-colors": "Your colors: the HEX or RGB field, the From a photo option and each color next to its pastel version with a slider",
-    "05-d-suggestions": "Suggested palettes built from one color, ordered from most to least pastel",
-    "06-d-favorites": "Favorites: the saved wallpapers in a grid, with the Undo notice after removing one",
-    "07-d-dark": "The gallery in the dark theme"
+    "01-gallery": "Full-screen gallery showing a mint Frosted wallpaper, a thumbnail strip of styles, an All filter and the Surprise me button",
+    "02-rotation": "Rotation screen with Rotation is on, the Recent strip of six backgrounds with hearts, and the options for when it changes and where backgrounds come from",
+    "03-styles": "Wallpaper detail with a clock preview, the Keep these colors checkbox, Back to the previous one, the style strip and the Home, Lock and Both buttons",
+    "04-photo": "Pick your colors screen with a photo of pastel discs, a palette of three of four colors, the colors found in your photo and the Use this palette button",
+    "05-favorites": "Favorites grid of six saved wallpapers under a Rotation card that says Every unlock, 6 backgrounds",
+    "06-apply": "Adjust tab of a blue Silk wallpaper with softness, grain and amount sliders, Your colors, Copy recipe and Apply to lock",
+    "07-d-dark": "Full-screen gallery in the dark theme, showing a pink Cutout wallpaper"
   },
   "privacy_date": "2026-12-10"
 }

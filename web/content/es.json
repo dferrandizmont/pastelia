@@ -38,19 +38,19 @@
     "Una galería sin final",
     "Doce estilos",
     "Tus colores",
-    "Otra versión y retoques",
-    "Sorpréndeme",
+    "Otra versión, mismos colores",
+    "Rotación",
     "Aplicar o guardar",
-    "Favoritos con «Deshacer»"
+    "Favoritos con «Deshacer» y copia"
   ],
   "features": [
-    "El fondo ocupa toda la pantalla, tal como quedará. Desliza y aparecen fondos nuevos sin parar; cada uno sale de una semilla y lo puedes volver a abrir igual cuando quieras.",
+    "El fondo ocupa toda la pantalla, tal como quedará. Desliza y aparecen fondos nuevos sin parar; cada uno sale de una semilla y lo puedes volver a abrir igual cuando quieras. Filtra por estilo y por familia de color, y «Sorpréndeme» respeta el filtro que hayas elegido.",
     "Malla, Recorte, Módulo, Relieve, Esmerilado, Tinta, Seda, Capas, Dunas, Composición, Bloques y Orgánico. En el detalle cambias de estilo con un toque y se conservan la paleta y la semilla.",
-    "Elige de uno a cuatro colores por HEX o RGB, con la rueda o con el cuentagotas sobre una foto tuya, que eliges en el selector del sistema y sin dar permisos. Cada color se ve junto a su versión pastel, que ajustas con un deslizador, y tienes paletas sugeridas a partir de un solo color.",
-    "«Otra versión» cambia la forma y los colores del fondo, salvo si usas tus colores. Y puedes retocar la suavidad, el grano y la cantidad.",
-    "Filtra por estilo y por familia de color: lila, rosa, melocotón, mantequilla, menta, azul, neutro o terrosa. «Sorpréndeme» respeta el filtro que hayas elegido.",
+    "Elige de uno a cuatro colores por HEX o RGB, con la rueda o con el cuentagotas sobre una foto tuya, que eliges en el selector del sistema y sin dar permisos. De la foto puedes tomar hasta cuatro colores de una vez, cada uno se ve junto a su versión pastel y tienes paletas sugeridas a partir de un solo color.",
+    "«Otra versión» cambia la composición y los colores del fondo. Marca «Conservar estos colores» y cambia solo la composición, también en los fondos de la galería, y «Volver al anterior» lo deshace. Y puedes retocar la suavidad, el grano y la cantidad.",
+    "En Android, activa un fondo animado que cambia cada día o cada vez que desbloqueas, con tus favoritos o con Sorpréndeme. «Recientes» muestra los últimos fondos que ha puesto el móvil, para guardar uno en favoritos. En iPhone no hay rotación.",
     "En Android lo aplicas en Inicio, Bloqueo o Ambas. En iPhone se guarda en Fotos, con instrucciones para ponerlo. En los dos puedes guardar la imagen a la resolución de tu pantalla, sin marca de agua.",
-    "Un favorito es la receta del fondo, no una imagen, así que casi no ocupa. Si quitas uno sin querer, «Deshacer» lo recupera, y puedes reordenarlos a tu gusto."
+    "Un favorito es la receta del fondo, no una imagen, así que casi no ocupa. Si quitas uno sin querer, «Deshacer» lo recupera. Puedes guardar tus favoritos en un archivo y restaurarlos en otro dispositivo, también entre Android y iPhone."
   ],
   "families_label": "Familias de color",
   "families": [
@@ -108,6 +108,10 @@
       "answer": "Eliges de uno a cuatro colores (por código HEX o RGB, con la rueda o tomándolos de una foto tuya) y Pastelia dibuja los fondos con ellos. Cada color se muestra junto a su versión pastel, y tú decides cuánto pastel quieres."
     },
     {
+      "question": "¿Qué es la rotación?",
+      "answer": "En Android, Pastelia puede poner un fondo animado que cambia cada día o cada vez que desbloqueas el móvil, con tus favoritos o con fondos nuevos de Sorpréndeme. iPhone no lo permite, así que allí pones cada fondo tú."
+    },
+    {
       "question": "¿Qué pasa con mi foto si uso el cuentagotas?",
       "answer": "La eliges en el selector de fotos del sistema, que solo le da a Pastelia esa foto y no pide permisos. La app la lee en tu móvil, se queda únicamente con el color que tocas y no la envía a ningún sitio."
     },
@@ -136,13 +140,13 @@
   "toc": "En esta política",
   "back_home": "Volver a Pastelia",
   "screenshot_alts": {
-    "01-d-gallery": "La galería a pantalla completa: un fondo pastel que ocupa toda la pantalla, con su tarjeta de estilo y color y el botón Sorpréndeme",
-    "02-d-detail": "El detalle de un fondo: una tarjeta crema con Otra versión, Retocar, Guardar imagen y la elección de aplicarlo en Inicio, Bloqueo o Ambas",
-    "03-d-styles": "La fila de los 12 estilos, cada uno con una miniatura del mismo color y la misma semilla, para cambiar de estilo con un toque",
-    "04-d-colors": "Tus colores: el campo HEX o RGB, la opción Desde una foto y cada color junto a su versión pastel con un deslizador",
-    "05-d-suggestions": "Las paletas sugeridas a partir de un color, ordenadas de más a menos pastel",
-    "06-d-favorites": "Favoritos: los fondos guardados en una rejilla, con el aviso Deshacer al quitar uno",
-    "07-d-dark": "La galería con el tema oscuro"
+    "01-gallery": "Galería a pantalla completa con un fondo Esmerilado menta, una tira de miniaturas de estilos, el filtro Todos y el botón Sorpréndeme",
+    "02-rotation": "Pantalla de Rotación con la rotación activada, la tira de Recientes con seis fondos y corazones, y las opciones de cuándo cambia y de dónde salen los fondos",
+    "03-styles": "Detalle del fondo con vista previa de reloj, la casilla Conservar estos colores, Volver al anterior, la tira de estilos y los botones Inicio, Bloqueo y Ambas",
+    "04-photo": "Pantalla Elige tus colores con una foto de discos pastel, una paleta de tres de cuatro colores, los colores de tu foto y el botón Usar esta paleta",
+    "05-favorites": "Rejilla de favoritos con seis fondos guardados bajo una tarjeta de Rotación que indica Cada desbloqueo, 6 fondos",
+    "06-apply": "Pestaña Retocar de un fondo Seda azul con deslizadores de suavidad, grano y cantidad, Tus colores, Copiar receta y Aplicar en Bloqueo",
+    "07-d-dark": "Galería a pantalla completa en tema oscuro, con un fondo Recorte rosa"
   },
   "privacy_date": "2026-12-10"
 }

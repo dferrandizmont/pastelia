@@ -37,19 +37,19 @@ Disponible para Android 10 o posterior en Google Play o como APK desde GitHub, y
 ## Capturas
 
 <p>
-  <a href="docs/readme/es/01-gallery.png"><img src="docs/readme/es/01-gallery.png" width="19%" alt="Galería a pantalla completa con un fondo Recorte rosa, la tira de miniaturas y el botón Sorpréndeme"></a>
-  <a href="docs/readme/es/02-styles.png"><img src="docs/readme/es/02-styles.png" width="19%" alt="Detalle del fondo con vista previa de reloj e iconos, tira de estilos y botones para aplicar"></a>
-  <a href="docs/readme/es/03-colors.png"><img src="docs/readme/es/03-colors.png" width="19%" alt="Pantalla Tus colores con entrada HEX y RGB, cuentagotas desde una foto, ideas de paleta y deslizador de pastel"></a>
-  <a href="docs/readme/es/04-ideas.png"><img src="docs/readme/es/04-ideas.png" width="19%" alt="Paletas sugeridas a partir de un color, ordenadas de más a menos pastel"></a>
-  <a href="docs/readme/es/05-favorites.png"><img src="docs/readme/es/05-favorites.png" width="19%" alt="Rejilla de favoritos con los fondos guardados"></a>
+  <a href="docs/readme/es/01-gallery.png"><img src="docs/readme/es/01-gallery.png" width="19%" alt="Galería a pantalla completa con un fondo Esmerilado menta, una tira de miniaturas de estilos, el filtro Todos y el botón Sorpréndeme"></a>
+  <a href="docs/readme/es/02-rotation.png"><img src="docs/readme/es/02-rotation.png" width="19%" alt="Pantalla de Rotación con la rotación activada, la tira de Recientes con seis fondos y corazones, y las opciones de cuándo cambia y de dónde salen los fondos"></a>
+  <a href="docs/readme/es/03-styles.png"><img src="docs/readme/es/03-styles.png" width="19%" alt="Detalle del fondo con vista previa de reloj, la casilla Conservar estos colores, Volver al anterior, la tira de estilos y los botones Inicio, Bloqueo y Ambas"></a>
+  <a href="docs/readme/es/04-photo.png"><img src="docs/readme/es/04-photo.png" width="19%" alt="Pantalla Elige tus colores con una foto de discos pastel, una paleta de tres de cuatro colores, los colores de tu foto y el botón Usar esta paleta"></a>
+  <a href="docs/readme/es/05-favorites.png"><img src="docs/readme/es/05-favorites.png" width="19%" alt="Rejilla de favoritos con seis fondos guardados bajo una tarjeta de Rotación que indica Cada desbloqueo, 6 fondos"></a>
 </p>
 
 <details>
 <summary>Más capturas</summary>
 
 <p>
-  <a href="docs/readme/es/06-style.png"><img src="docs/readme/es/06-style.png" width="19%" alt="La misma semilla y paleta cambiadas al estilo Esmerilado con un toque"></a>
-  <a href="docs/readme/es/07-d-dark.png"><img src="docs/readme/es/07-d-dark.png" width="19%" alt="Galería a pantalla completa en tema oscuro"></a>
+  <a href="docs/readme/es/06-apply.png"><img src="docs/readme/es/06-apply.png" width="19%" alt="Pestaña Retocar de un fondo Seda azul con deslizadores de suavidad, grano y cantidad, Tus colores, Copiar receta y Aplicar en Bloqueo"></a>
+  <a href="docs/readme/es/07-d-dark.png"><img src="docs/readme/es/07-d-dark.png" width="19%" alt="Galería a pantalla completa en tema oscuro, con un fondo Recorte rosa"></a>
 </p>
 
 </details>
@@ -58,20 +58,23 @@ Pulsa una captura para ampliarla.
 
 ## Funciones
 
-- **Galería sin final.** Cada fondo se dibuja en tu dispositivo a partir de una semilla, mezclando los 12 estilos y fondos destacados para que nunca se acaben.
-- **Doce estilos.** Cambia entre Malla, Recorte, Módulo, Relieve, Esmerilado, Tinta, Seda, Capas, Dunas, Composición, Bloques y Orgánico con un toque, conservando la paleta y la semilla.
-- **Tus colores.** Elige de uno a cuatro colores por código HEX o RGB, en la rueda de color o con el cuentagotas sobre una foto tuya, y ajusta el nivel de pastel de cada uno.
-- **Ideas de paleta.** Parte de un solo color y explora armonías sugeridas, desde un solo tono hasta un cuarteto, ordenadas de más a menos pastel.
-- **Otra versión y retoques.** Prueba otra composición con colores armónicos nuevos, o conserva tu propia paleta, y ajusta la suavidad, el grano y la cantidad.
-- **Aplicar o guardar.** Aplica el fondo en Inicio, Bloqueo o Ambas en Android, o guarda un PNG a la resolución de tu pantalla sin marca de agua (con instrucciones paso a paso para ponerlo en iPhone).
+- **Galería sin final.** Cada fondo se dibuja en tu dispositivo a partir de una semilla, así que nunca se acaban.
+- **Doce estilos.** Cambia entre Malla, Recorte, Esmerilado, Seda, Dunas, Orgánico y seis más con un toque, conservando la paleta y la semilla.
+- **Rotación.** En Android, un fondo animado cambia cada día o al desbloquear, con tus favoritos o con Sorpréndeme. En iPhone no hay rotación.
+- **Tus colores.** Elige de uno a cuatro colores por HEX o RGB, en la rueda o desde una foto, hasta cuatro de una vez, y ajusta lo pastel que es cada uno.
+- **Otra versión.** Prueba otra composición y marca Conservar estos colores para cambiar solo las formas.
+- **Aplicar o guardar.** Aplica en Inicio, Bloqueo o Ambas en Android, o guarda un PNG a la resolución de tu pantalla sin marca de agua (en iPhone, con instrucciones para ponerlo).
 
 <details>
 <summary>Más funciones</summary>
 
-- **Filtros y Sorpréndeme.** Filtra la galería por estilo y familia de color (lila, rosa, melocotón, mantequilla, menta, azul, neutro o terrosa), y baraja dentro del filtro elegido.
-- **Vista previa de reloj e iconos.** Aparta la tarjeta de controles para ver cómo queda el fondo con un reloj e iconos de ejemplo.
-- **Favoritos ligeros.** Cada favorito se guarda como receta y no como imagen, así que casi no ocupa espacio; puedes reordenar la lista y deshacer el último borrado mientras la lista siga sin cambios.
-- **Reproduce un fondo con su receta.** Un motor determinista y los shaders vuelven a dibujar el mismo fondo a partir de la misma receta (estilo, semilla, paleta y retoques), de forma idéntica en el mismo dispositivo.
+- **Recientes en Rotación.** Mira los últimos seis fondos que ha mostrado el móvil y guarda uno en favoritos.
+- **Ideas de paleta.** Parte de un color y explora armonías sugeridas, de más a menos pastel.
+- **Filtros y Sorpréndeme.** Filtra la galería por estilo y familia de color, y baraja dentro del filtro.
+- **Vista previa de reloj e iconos.** Mira el fondo con un reloj e iconos de ejemplo.
+- **Favoritos ligeros.** Cada favorito se guarda como receta y no como imagen, así que casi no ocupa. Puedes reordenarlos y deshacer un borrado.
+- **Copia y recetas.** Guarda tus favoritos en un archivo y restáuralos en otro dispositivo, también entre Android y iPhone.
+- **Reproduce un fondo con su receta.** La misma receta (estilo, semilla, paleta y retoques) redibuja el mismo fondo en el mismo dispositivo.
 - **Temas e idiomas.** Elige tema claro, oscuro o del sistema, y cambia entre español e inglés dentro de la app.
 
 </details>
@@ -84,7 +87,7 @@ Pastelia funciona por completo en tu dispositivo, sin cuentas, sin anuncios, sin
 
 ## Novedades
 
-Consulta [CHANGELOG.es.md](CHANGELOG.es.md) o las [versiones publicadas](https://github.com/dferrandizmont/pastelia/releases).
+La versión 1.3.0 añade fondos Recientes a Rotación en Android, Conservar estos colores en Otra versión y hasta cuatro colores de una foto. Consulta [CHANGELOG.es.md](CHANGELOG.es.md) o las [versiones publicadas](https://github.com/dferrandizmont/pastelia/releases).
 
 ## Contribuir
 

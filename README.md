@@ -37,19 +37,19 @@ Available for Android 10 or later on Google Play or as an APK from GitHub, and f
 ## Screenshots
 
 <p>
-  <a href="docs/readme/en/01-gallery.png"><img src="docs/readme/en/01-gallery.png" width="19%" alt="Full-screen gallery showing a pink Cutout wallpaper, thumbnail strip and Surprise me button"></a>
-  <a href="docs/readme/en/02-styles.png"><img src="docs/readme/en/02-styles.png" width="19%" alt="Wallpaper detail with clock and icons preview, style strip and apply buttons"></a>
-  <a href="docs/readme/en/03-colors.png"><img src="docs/readme/en/03-colors.png" width="19%" alt="Your colors screen with HEX and RGB input, photo eyedropper, palette ideas and pastel slider"></a>
-  <a href="docs/readme/en/04-ideas.png"><img src="docs/readme/en/04-ideas.png" width="19%" alt="Suggested palettes created from one color, ordered from more to less pastel"></a>
-  <a href="docs/readme/en/05-favorites.png"><img src="docs/readme/en/05-favorites.png" width="19%" alt="Favorites grid displaying saved wallpapers"></a>
+  <a href="docs/readme/en/01-gallery.png"><img src="docs/readme/en/01-gallery.png" width="19%" alt="Full-screen gallery showing a mint Frosted wallpaper, a thumbnail strip of styles, an All filter and the Surprise me button"></a>
+  <a href="docs/readme/en/02-rotation.png"><img src="docs/readme/en/02-rotation.png" width="19%" alt="Rotation screen with Rotation is on, the Recent strip of six backgrounds with hearts, and the options for when it changes and where backgrounds come from"></a>
+  <a href="docs/readme/en/03-styles.png"><img src="docs/readme/en/03-styles.png" width="19%" alt="Wallpaper detail with a clock preview, the Keep these colors checkbox, Back to the previous one, the style strip and the Home, Lock and Both buttons"></a>
+  <a href="docs/readme/en/04-photo.png"><img src="docs/readme/en/04-photo.png" width="19%" alt="Pick your colors screen with a photo of pastel discs, a palette of three of four colors, the colors found in your photo and the Use this palette button"></a>
+  <a href="docs/readme/en/05-favorites.png"><img src="docs/readme/en/05-favorites.png" width="19%" alt="Favorites grid of six saved wallpapers under a Rotation card that says Every unlock, 6 backgrounds"></a>
 </p>
 
 <details>
 <summary>More screenshots</summary>
 
 <p>
-  <a href="docs/readme/en/06-style.png"><img src="docs/readme/en/06-style.png" width="19%" alt="Same seed and palette switched to the Frosted style in one tap"></a>
-  <a href="docs/readme/en/07-d-dark.png"><img src="docs/readme/en/07-d-dark.png" width="19%" alt="Full-screen gallery in the dark theme"></a>
+  <a href="docs/readme/en/06-apply.png"><img src="docs/readme/en/06-apply.png" width="19%" alt="Adjust tab of a blue Silk wallpaper with softness, grain and amount sliders, Your colors, Copy recipe and Apply to lock"></a>
+  <a href="docs/readme/en/07-d-dark.png"><img src="docs/readme/en/07-d-dark.png" width="19%" alt="Full-screen gallery in the dark theme, showing a pink Cutout wallpaper"></a>
 </p>
 
 </details>
@@ -58,20 +58,23 @@ Tap a screenshot to enlarge it.
 
 ## Features
 
-- **Endless gallery.** Every wallpaper is drawn on your device from a seed, mixing all 12 styles and featured wallpapers so you never run out.
-- **Twelve styles.** Switch between Mesh, Cutout, Module, Relief, Frosted, Ink, Silk, Layers, Dunes, Composition, Blocks and Organic in one tap while keeping the same palette and seed.
-- **Your colors.** Pick one to four colors by HEX or RGB, on the color wheel, or from one of your photos with the eyedropper, and adjust how pastel each color is.
-- **Palette ideas.** Start from a single color and browse suggested harmonies, from one hue to a four-color quartet, ordered from more to less pastel.
-- **Another version and tweaks.** Try another composition with matching colors, or keep your own palette, and adjust softness, grain and amount.
-- **Apply or save.** Apply directly to Home, Lock or Both on Android, or save a PNG at your screen's resolution with no watermark (with step-by-step instructions to set it on iPhone).
+- **Endless gallery.** Every wallpaper is drawn on your device from a seed, so you never run out.
+- **Twelve styles.** Switch between Mesh, Cutout, Frosted, Silk, Dunes, Organic and six more in one tap, keeping the palette and seed.
+- **Rotation.** On Android, a live wallpaper changes every day or on every unlock, from your favorites or Surprise me. iPhone has no rotation.
+- **Your colors.** Pick one to four colors by HEX or RGB, on the wheel, or from a photo, up to four at once, and adjust how pastel each is.
+- **Another version.** Try another composition, and tick Keep these colors to change only the shapes.
+- **Apply or save.** Apply to Home, Lock or Both on Android, or save a PNG at your screen's resolution with no watermark (iPhone gets set-up instructions).
 
 <details>
 <summary>More features</summary>
 
-- **Filters and Surprise me.** Filter the gallery by style and color family (lilac, pink, peach, butter, mint, blue, neutral or earthy), and shuffle within your chosen filter.
-- **Clock and icons preview.** Put the card aside to see how a wallpaper looks behind a sample clock and app icons.
-- **Lightweight favorites.** Favorites are stored as recipes instead of images, so they take almost no space; you can reorder the list and undo the last removal while the list stays unchanged.
-- **Reproduce a wallpaper from its recipe.** A deterministic engine and shader pipeline redraw the same wallpaper from the same recipe (style, seed, palette and tweaks), identically on the same device.
+- **Recent in Rotation.** See the last six backgrounds your phone showed and save one to your favorites.
+- **Palette ideas.** Start from one color and browse suggested harmonies, from more to less pastel.
+- **Filters and Surprise me.** Filter the gallery by style and color family, and shuffle within your filter.
+- **Clock and icons preview.** See a wallpaper behind a sample clock and app icons.
+- **Lightweight favorites.** Favorites are stored as recipes instead of images, so they take almost no space. You can reorder them and undo a removal.
+- **Back up and share.** Save your favorites to a file and restore them on another device, also between Android and iPhone.
+- **Reproduce a wallpaper from its recipe.** The same recipe (style, seed, palette and tweaks) redraws the same wallpaper on the same device.
 - **Themes and languages.** Choose light, dark or system theme, and switch between English and Spanish inside the app.
 
 </details>
@@ -84,7 +87,7 @@ Pastelia runs entirely on your device with no accounts, no ads, no analytics and
 
 ## What's new
 
-See [CHANGELOG.md](CHANGELOG.md) or the [releases](https://github.com/dferrandizmont/pastelia/releases).
+Version 1.3.0 adds Recent backgrounds to Rotation on Android, Keep these colors for Another version, and up to four colors from one photo. See [CHANGELOG.md](CHANGELOG.md) or the [releases](https://github.com/dferrandizmont/pastelia/releases).
 
 ## Contributing
 

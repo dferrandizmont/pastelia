@@ -12,15 +12,14 @@ contact_email = "pastelia@mainshai.com"
 version = "1.3.0"
 privacy_omit_title = true
 privacy_omit_date = true
-# Interface D «Pase» (0.2.0). Until the real captures exist, docs/readme/{es,en}/NN-d-*.png are labelled placeholders
-# (1080x2400): overwrite each one with the capture of the same name and update the alts in content/*.json if needed.
+# Interface D «Pase» (1.3.0). Captures live in docs/readme/{es,en}/NN-name.png (1080x2400), shared with the README.
 screenshots = [
-  "01-d-gallery",
-  "02-d-detail",
-  "03-d-styles",
-  "04-d-colors",
-  "05-d-suggestions",
-  "06-d-favorites",
+  "01-gallery",
+  "02-rotation",
+  "03-styles",
+  "04-photo",
+  "05-favorites",
+  "06-apply",
   "07-d-dark",
 ]
 privacy = { es = "docs/legal/politica-privacidad.md", en = "docs/legal/politica-privacidad.en.md" }
