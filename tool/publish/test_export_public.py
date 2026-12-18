@@ -131,8 +131,10 @@ class ScannerTest(unittest.TestCase):
                            b'dele' + b'gate: SliverChildBuilderDelegate(')
         exporter.scan_file('app/ios/Runner/FavoritesBackupFiles.swift',
                            b'picker.' + b'dele' + b'gate = self')
+        # The Flutter sliver builder is fine in any Dart screen, never outside Dart.
+        exporter.scan_file('app/lib/ui/other.dart', b'dele' + b'gate: SliverChildBuilderDelegate(')
         with self.assertRaises(ValueError):
-            exporter.scan_file('app/lib/ui/other.dart', b'dele' + b'gate: SliverChildBuilderDelegate(')
+            exporter.scan_file('docs/other.md', b'dele' + b'gate: SliverChildBuilderDelegate(')
 
     def test_new_secret_patterns_are_rejected(self):
         # The literals are split: the exporter scans this very file too.
