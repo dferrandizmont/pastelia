@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../engine/recipe.dart';
+import '../engine/styles/styles.dart';
 import 'versioned_store.dart';
 
 final class Favorite {
@@ -78,6 +79,7 @@ final class FavoritesStore extends VersionedStore<List<Favorite>> {
   }
 
   Future<void> add(Recipe recipe) => commit((current) {
+    if (!_isPublished(recipe)) return current;
     final code = recipe.toCode();
     if (current.any((favorite) => favorite.code == code)) return current;
     return List.unmodifiable([...current, Favorite._(code, _clock().toUtc())]);
@@ -229,22 +231,30 @@ final class FavoritesStore extends VersionedStore<List<Favorite>> {
         throw const FormatException('Invalid favorite timestamp');
       }
       final rawCode = entry['code']! as String;
-      final code = _canonicalCode(rawCode);
-      if (code == null) {
-        if (importing && !Recipe.hasUnsupportedCodePrefix(rawCode)) {
-          throw const FormatException('Invalid favorite recipe');
-        }
+      final recipe = _tryRecipe(rawCode);
+      if (recipe == null &&
+          importing &&
+          !Recipe.hasUnsupportedCodePrefix(rawCode)) {
+        throw const FormatException('Invalid favorite recipe');
+      }
+      if (recipe == null || !_isPublished(recipe)) {
         favorites.add(_SkippedFavorite(rawCode, addedAt, entry));
-      } else if (importing || seen.add(code)) {
-        favorites.add(Favorite._(code, addedAt));
+      } else {
+        final code = recipe.toCode();
+        if (importing || seen.add(code)) {
+          favorites.add(Favorite._(code, addedAt));
+        }
       }
     }
     return List.unmodifiable(favorites);
   }
 
-  static String? _canonicalCode(String code) {
+  static bool _isPublished(Recipe recipe) =>
+      styleFor(recipe.style, engineVersion: recipe.engineVersion)!.available;
+
+  static Recipe? _tryRecipe(String code) {
     try {
-      return Recipe.fromCode(code).toCode();
+      return Recipe.fromCode(code);
     } on FormatException {
       return null;
     } on ArgumentError {

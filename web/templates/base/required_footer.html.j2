@@ -4,7 +4,7 @@
   <div class="ft-strip" aria-hidden="true">{% for n in ['malla-2', 'recorte-2', 'modulo-2', 'relieve-1', 'esmerilado-2', 'tinta-2', 'seda-2', 'capas-2', 'dunas-2', 'composicion-2', 'bloques-1', 'organico-2'] %}<span class="ft-slice"><img src="{{ ('cards/card-' ~ n ~ '.webp') | asset }}" alt="" width="270" height="480" decoding="async"></span>{% endfor %}</div>
   <div class="wrap ft-in">
     <div class="ft-brand">
-      <a class="brand" href="{{ route(lang) }}"><img src="/icon.png" alt="" width="32" height="32" loading="lazy"><span>{{ c.name }}</span></a>
+      <a class="brand" href="{{ route(lang) }}" aria-label="{{ c.name }}"><img src="/icon.png" alt="" width="32" height="32" loading="lazy"><span>{{ c.name }}</span></a>
       <p class="ft-line">{{ c.footer_line }}</p>
       {% set author_parts = t.author.split('DanielMF') %}<p>{{ author_parts[0].format(app=c.name) }}<a href="https://mainshai.com">DanielMF</a>{{ author_parts[1] }}</p>
       <p class="muted">{{ c.open_source_note }}</p>

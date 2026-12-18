@@ -252,6 +252,28 @@ void main() {
     ]);
   });
 
+  test(
+    'a formerly hidden favorite is restored while a future version is kept',
+    () async {
+      const cantos = 'ct1-00000008-d';
+      const future = 'ct2-00000008-d';
+      final store = await FavoritesStore.open(directory, clock: () => date);
+      final source = backup([first.toCode(), cantos, future]);
+      final result = await store.importJson(source);
+      expect(result.added, 2);
+      expect(result.preservedUnreadable, 1);
+      final visible = [first.toCode(), cantos];
+      expect(store.value.map((favorite) => favorite.code), visible);
+      expect(jsonDecode(store.exportJson()), jsonDecode(source));
+      store.dispose();
+
+      final reopened = await FavoritesStore.open(directory);
+      addTearDown(reopened.dispose);
+      expect(reopened.value.map((favorite) => favorite.code), visible);
+      expect(jsonDecode(reopened.exportJson()), jsonDecode(source));
+    },
+  );
+
   test('the import is noticed, even when it adds nothing', () async {
     final store = await FavoritesStore.open(directory, clock: () => date);
     addTearDown(store.dispose);
@@ -325,6 +347,46 @@ void main() {
     ]);
     expect(jsonDecode(reopened.exportJson()), jsonDecode(backup));
   });
+
+  test(
+    'backups round-trip ct1, pr1 and te1 favorites with their edits',
+    () async {
+      final original = await FavoritesStore.open(directory, clock: () => date);
+      addTearDown(original.dispose);
+      final recipes = [
+        for (final code in [
+          'ct1-0000000f-d',
+          'pr1-0000000d-d',
+          'te1-00000009-d',
+        ])
+          Recipe.fromCode(code)
+              .nextVersion(changePalette: true)!
+              .copyWith(grain: .33, amount: .75),
+      ];
+      for (final recipe in recipes) {
+        await original.add(recipe);
+      }
+      final backup = original.exportJson();
+      final destination = await directory.createTemp('import-');
+      final imported = await FavoritesStore.open(destination);
+      final result = await imported.importJson(backup);
+      expect(result.added, 3);
+      expect(result.preservedUnreadable, 0);
+      expect(imported.exportJson(), backup);
+      imported.dispose();
+
+      final reopened = await FavoritesStore.open(destination);
+      addTearDown(reopened.dispose);
+      expect(
+        reopened.value.map((favorite) => favorite.code),
+        recipes.map((recipe) => recipe.toCode()),
+      );
+      expect(
+        reopened.value.map((favorite) => favorite.recipe.toJson()),
+        recipes.map((recipe) => recipe.toJson()),
+      );
+    },
+  );
 
   test(
     'publication replaces complete JSON and recovers after a failed rename',

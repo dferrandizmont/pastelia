@@ -613,7 +613,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get welcomeBrowseBody =>
-      'Explore 12 styles and discover wallpapers with different shapes, textures and palettes.';
+      'Explore 15 styles and discover wallpapers with different shapes, textures and palettes.';
 
   @override
   String get welcomeTweakTitle => 'Tap one and adjust it';
@@ -672,6 +672,47 @@ class AppL10nEn extends AppL10n {
   String get filterAll => 'All';
 
   @override
+  String filterAllBut(int count) {
+    return 'All but $count';
+  }
+
+  @override
+  String filterAllButStyle(String style) {
+    return 'All but $style';
+  }
+
+  @override
+  String filterHideStylesOne(String style) {
+    return 'Styles I don\'t want to see: $style';
+  }
+
+  @override
+  String get filterHideStyles => 'Styles I don\'t want to see';
+
+  @override
+  String filterHideStylesCount(int count) {
+    return 'Styles I don\'t want to see: $count';
+  }
+
+  @override
+  String get filterHideStylesNeedsAll =>
+      'Styles I don\'t want to see. Choose All styles first.';
+
+  @override
+  String get excludeTitle => 'Styles to show';
+
+  @override
+  String get excludeHint =>
+      'Uncheck the styles you don\'t want to see in the gallery, in Surprise me and in the rotation. One always stays on.';
+
+  @override
+  String get excludeLastOne =>
+      'This one stays on: at least one style must be shown.';
+
+  @override
+  String get excludeShowAll => 'Show all styles';
+
+  @override
   String wallpaperCaption(String family, int seed) {
     return '$family · Seed $seed';
   }
@@ -714,6 +755,15 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get styleOrganico => 'Organic';
+
+  @override
+  String get styleCantos => 'Pebbles';
+
+  @override
+  String get stylePrisma => 'Prism';
+
+  @override
+  String get styleTerrazo => 'Terrazzo';
 
   @override
   String get styleSoon => 'Soon';
@@ -1207,4 +1257,33 @@ class AppL10nEn extends AppL10n {
   String removeFromFavoritesAmong(String style, int seed, String detail) {
     return 'Remove wallpaper $style, seed $seed, $detail, from favorites';
   }
+
+  @override
+  String get allStylesAction => 'See all';
+
+  @override
+  String get allStylesActionLabel => 'See all styles with these colors';
+
+  @override
+  String get allStylesTitle => 'All styles';
+
+  @override
+  String get allStylesColors => 'With these colors';
+
+  @override
+  String get allStylesNote =>
+      'Tap one to go back to the wallpaper in that style. The colors and the seed stay the same.';
+
+  @override
+  String get backToOriginal => 'Back to the original';
+
+  @override
+  String get backToOriginalHint =>
+      'Brings back the wallpaper as it was when you opened it, with its style, colors and adjustments.';
+
+  @override
+  String get galleryColorsHint => 'Change this wallpaper\'s colors';
+
+  @override
+  String get galleryToStart => 'Back to the start';
 }

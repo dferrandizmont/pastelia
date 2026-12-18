@@ -135,6 +135,7 @@ Future<Harness> openHarness(
   Iterable<Recipe> favorites = const [],
   Iterable<Recipe> featured = const [],
   AppSettings Function(AppSettings)? settings,
+  String? initialSettingsJson,
   String? corruptFavorites,
   bool readOnly = false,
   ScriptedPhotoColors? photos,
@@ -161,10 +162,16 @@ Future<Harness> openHarness(
       settingsStore = SettingsStore.unavailable(error);
       favoritesStore = FavoritesStore.unavailable(error);
     } else {
+      if (initialSettingsJson != null) {
+        await File.fromUri(directory.uri.resolve('settings.json'))
+            .writeAsString(initialSettingsJson);
+      }
       settingsStore = await SettingsStore.open(directory);
-      await settingsStore.update(
-        (s) => (settings?.call(s) ?? s).copyWith(welcomeSeen: welcomeSeen),
-      );
+      if (initialSettingsJson == null || settings != null) {
+        await settingsStore.update(
+          (s) => (settings?.call(s) ?? s).copyWith(welcomeSeen: welcomeSeen),
+        );
+      }
       favoritesStore = await FavoritesStore.open(directory);
       for (final recipe in favorites) {
         await favoritesStore.add(recipe);

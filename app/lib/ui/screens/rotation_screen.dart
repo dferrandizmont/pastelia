@@ -403,7 +403,7 @@ class _RotationScreenState extends State<RotationScreen>
                     label: l10n.rotationSourceSurprise,
                     description:
                         '${l10n.rotationSourceSurpriseDesc(shownCount)}\n'
-                        '${_filtersNow(l10n, settings.galleryPosition)}',
+                        '${_filtersNow(l10n, settings)}',
                     selected:
                         settings.rotationSource == RotationSource.surprise,
                     onTap: () => _save(
@@ -457,9 +457,13 @@ class _RotationScreenState extends State<RotationScreen>
   }
 
   /// The gallery's current style and color filters, which «Sorpresa» follows.
-  static String _filtersNow(AppL10n l10n, GalleryPosition position) {
+  static String _filtersNow(AppL10n l10n, AppSettings settings) {
+    final position = settings.galleryPosition;
     final parts = [
       if (position.style != null) styleLabel(l10n, position.style!),
+      // A fixed style has nothing left out.
+      if (position.style == null && settings.excludedStyles.isNotEmpty)
+        allButLabel(l10n, settings.excludedStyles),
       if (position.family != null) familyLabel(l10n, position.family!),
     ];
     return parts.isEmpty

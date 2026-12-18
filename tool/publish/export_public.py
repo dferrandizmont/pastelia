@@ -222,8 +222,8 @@ def scan_bytes(name, data):
         data = FLUTTER_LOCALIZATION.sub(b'', data)
         if name == 'app/lib/l10n/app_localizations.dart':
             data = GENERATED_LOCALIZATION.sub(b'', data)
-        if name == 'app/lib/ui/screens/favorites_screen.dart':
-            data = FLUTTER_SLIVER.sub(b'', data)
+        # Flutter's sliver builder parameter, allowed in any screen.
+        data = FLUTTER_SLIVER.sub(b'', data)
     if name == 'app/ios/Runner/FavoritesBackupFiles.swift':
         data = UIKIT_PICKER.sub(b'', data)
     if INTERNAL_TEXT.search(data):

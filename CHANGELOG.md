@@ -2,6 +2,25 @@
 
 # Changelog
 
+## 1.4.0 · 2026-12-18
+
+### Added
+
+- Three new styles: Pebbles (smooth ceramic stones with soft volume), Prism (fluted glass over soft color) and Terrazzo (polished stone with mineral chips). Fifteen styles in all, each with its own featured wallpapers.
+- "See all" next to the style strip in the detail view: a grid with every style drawn with your colors and seed. Tap one to go back to the wallpaper in that style; close it without choosing and nothing changes.
+- "Back to the original" in the Adjust tab: it brings back the wallpaper exactly as it was when you opened it (style, version, colors and adjustments), however much you changed since.
+- In the gallery, the color squares are now a shortcut to "Your colors" for the wallpaper on show. Closing it without confirming leaves the gallery where it was.
+- The gallery remembers where you left each filter. Going back to a style or a color finds its place instead of the first wallpaper, and "Back to the start" in the filter panel takes you to the featured ones.
+- "Styles I don't want to see" in the gallery filter, under "All styles": uncheck the styles you would rather not see (for example "all but Terrazzo"). They stay out of the mixed gallery, "Surprise me" and the Android Surprise rotation; one style always stays on. "See all" in the detail view still shows every style. The gallery says "All but 2" in its filter and keeps a place for it, apart from "All".
+
+### Fixed
+
+- The magnifier in the photo color picker shows the real colors of the photo, no longer darkened by its shadow.
+- The colored squares at the top of the detail view match the colors you chose in "Your colors" (three colors, three squares), not a fourth one derived from them.
+- Text buttons ("Get started", "Open", "Surprise me", "Back to the previous one"...) now announce their name as one button to screen readers.
+- Two quick taps on "Another version" now always make two versions, even if the first one is still being drawn.
+- In the gallery card, with very large text the style name (for example "Composition") no longer breaks mid-word: "Open" moves below the name when they do not fit side by side.
+
 ## 1.3.0 · 2026-12-14
 
 - Rotation shows the last backgrounds your phone displayed (up to six, newest first). Tap one to open it and save it to your favorites, tweak it or set it. Hearts mark the ones you already saved.

@@ -538,7 +538,7 @@ void main() {
     Recipe shown(WidgetTester tester) =>
         tester.widget<WallpaperView>(find.byType(WallpaperView)).recipe;
 
-    testWidgets('shows the 12 styles, all of them built and enabled', (
+    testWidgets('shows the 15 styles, all of them built and enabled', (
       tester,
     ) async {
       final harness = await openDetail(tester, Recipe(seed: 12));
@@ -553,7 +553,7 @@ void main() {
       );
       expect(find.text('Soon'), findsNothing);
       expect(find.bySemanticsLabel(RegExp('coming soon')), findsNothing);
-      expect(find.textContaining('1 of 12'), findsOneWidget);
+      expect(find.textContaining('1 of 15'), findsOneWidget);
       expect(registry.styles.values.every((s) => s.available), isTrue);
 
       // Thumbnails are asked for built styles, at 64 px wide.
@@ -577,7 +577,7 @@ void main() {
       expect(cutout.seed, 77);
       expect(cutout.softness, 0.2);
       expect(cutout.toCode(), isNot(recipe.toCode()));
-      expect(find.textContaining('2 of 12'), findsOneWidget);
+      expect(find.textContaining('2 of 15'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Mesh').last);
       await tester.pumpAndSettle();
       expect(shown(tester).style, recipe.style);
@@ -618,6 +618,75 @@ void main() {
       expect(shown(tester).toCode(), recipe.toCode());
       semantics.dispose();
     });
+
+    for (final (style, label, position) in [
+      ('cantos', 'Pebbles', 13),
+      ('prisma', 'Prism', 14),
+      ('terrazo', 'Terrazzo', 15),
+    ]) {
+      testWidgets('$label works from the strip with Your colors and variants', (
+        tester,
+      ) async {
+        final recipe = Recipe(seed: 77, softness: .2, grain: .7);
+        await openDetail(tester, recipe);
+        final semantics = tester.ensureSemantics();
+        final choice = find.bySemanticsLabel(label);
+        final strip = tester.widget<ListView>(
+          find.descendant(
+            of: find.byType(StyleStrip),
+            matching: find.byType(ListView),
+          ),
+        ).controller!;
+        strip.jumpTo(strip.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(choice.hitTestable(), findsOneWidget);
+        final thumbnail = tester
+            .widgetList<ThumbnailTile>(find.byType(ThumbnailTile))
+            .singleWhere((tile) => tile.recipe.style == style);
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+        final selected = shown(tester);
+        expect(selected.toCode(), thumbnail.recipe.toCode());
+        expect(selected.toCode(), recipe.withStylePinned(style).toCode());
+        expect(find.textContaining('$position of 15'), findsOneWidget);
+
+        await tester.tap(find.bySemanticsLabel('Another version'));
+        await tester.pumpAndSettle();
+        final variation = shown(tester);
+        expect(
+          variation.toCode(),
+          selected.nextVersion(changePalette: true)!.toCode(),
+        );
+        expect(variation.variant, 1);
+
+        await tester.tap(find.bySemanticsLabel('Your colors'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ColorsScreen), findsOneWidget);
+        await tester.enterText(find.byType(TextField), '#D56AA4');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Use these 3 colors'));
+        await tester.pumpAndSettle();
+        final edited = shown(tester);
+        expect(edited.style, style);
+        expect(edited.paletteOverride, isNotNull);
+        expect(
+          edited.effectivePalette.map(toHex),
+          isNot(variation.effectivePalette.map(toHex)),
+        );
+
+        await tester.tap(find.bySemanticsLabel('Another version'));
+        await tester.pumpAndSettle();
+        final next = shown(tester);
+        expect(next.style, style);
+        expect(next.variant, edited.variant + 1);
+        expect(
+          next.effectivePalette.map(toHex),
+          edited.effectivePalette.map(toHex),
+        );
+        expect(next.toCode(), edited.anotherVersion(next.variant)!.toCode());
+        semantics.dispose();
+      });
+    }
 
     testWidgets(
       'Organic and Mesh use the same pigments in the strip and detail',

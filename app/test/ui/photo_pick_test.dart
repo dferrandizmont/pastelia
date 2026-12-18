@@ -115,6 +115,21 @@ void main() {
     }
   });
 
+  group('F3: the loupe shows the real colors', () {
+    testWidgets('its decoration has no shadow over the lens', (tester) async {
+      await _open(tester);
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(_area()) + const Offset(60, 100),
+      );
+      await tester.pump();
+      final magnifier = tester.widget<RawMagnifier>(find.byType(RawMagnifier));
+      // A shadow is painted over the lens and tinted the photo by 60 %.
+      expect(magnifier.decoration.shadows, isNull);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('F5: a removal clears the color on the finger', () {
     Finder marker() => find.descendant(
       of: _area(),

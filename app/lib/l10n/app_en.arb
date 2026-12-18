@@ -323,7 +323,7 @@
   "settingsFootnote": "No ads, no account and no internet.",
   "welcomeTitle": "Pastel wallpapers, drawn on your device",
   "welcomeBrowseTitle": "Browse without end",
-  "welcomeBrowseBody": "Explore 12 styles and discover wallpapers with different shapes, textures and palettes.",
+  "welcomeBrowseBody": "Explore 15 styles and discover wallpapers with different shapes, textures and palettes.",
   "welcomeTweakTitle": "Tap one and adjust it",
   "welcomeTweakBody": "Adjust softness, grain or amount, and create your own palette with Your colors.",
   "welcomeApplyTitle": "Apply it or save it",
@@ -357,6 +357,44 @@
   "filterAllStyles": "All styles",
   "familyAll": "All colors",
   "filterAll": "All",
+  "filterAllBut": "All but {count}",
+  "@filterAllBut": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterAllButStyle": "All but {style}",
+  "@filterAllButStyle": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "filterHideStylesOne": "Styles I don't want to see: {style}",
+  "@filterHideStylesOne": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "filterHideStyles": "Styles I don't want to see",
+  "filterHideStylesCount": "Styles I don't want to see: {count}",
+  "@filterHideStylesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterHideStylesNeedsAll": "Styles I don't want to see. Choose All styles first.",
+  "excludeTitle": "Styles to show",
+  "excludeHint": "Uncheck the styles you don't want to see in the gallery, in Surprise me and in the rotation. One always stays on.",
+  "excludeLastOne": "This one stays on: at least one style must be shown.",
+  "excludeShowAll": "Show all styles",
   "wallpaperCaption": "{family} · Seed {seed}",
   "@wallpaperCaption": {
     "placeholders": {
@@ -381,6 +419,9 @@
   "styleComposicion": "Composition",
   "styleBloques": "Blocks",
   "styleOrganico": "Organic",
+  "styleCantos": "Pebbles",
+  "stylePrisma": "Prism",
+  "styleTerrazo": "Terrazzo",
   "styleSoon": "Soon",
   "styleStripTitle": "Style · changes as you tap",
   "styleStripPosition": "{name} · {n} of {total}",
@@ -735,5 +776,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "allStylesAction": "See all",
+  "allStylesActionLabel": "See all styles with these colors",
+  "allStylesTitle": "All styles",
+  "allStylesColors": "With these colors",
+  "allStylesNote": "Tap one to go back to the wallpaper in that style. The colors and the seed stay the same.",
+  "backToOriginal": "Back to the original",
+  "backToOriginalHint": "Brings back the wallpaper as it was when you opened it, with its style, colors and adjustments.",
+  "galleryColorsHint": "Change this wallpaper's colors",
+  "galleryToStart": "Back to the start"
 }

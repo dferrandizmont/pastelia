@@ -24,13 +24,21 @@ final class StyleRenderer {
   /// uses it to switch style on the very next frame.
   static StyleRenderer? peek(String id, {int? engineVersion}) {
     final style = styleFor(id, engineVersion: engineVersion);
-    return style == null ? null : _ready[(id, style.engineVersion)];
+    return style == null || !style.available
+        ? null
+        : _ready[(id, style.engineVersion)];
   }
 
-  static Future<StyleRenderer> load(String id, {int? engineVersion}) async {
+  static Future<StyleRenderer> load(
+    String id, {
+    int? engineVersion,
+    bool allowUnavailable = false,
+  }) async {
     final style = styleFor(id, engineVersion: engineVersion);
     if (style == null) throw ArgumentError.value((id, engineVersion), 'style');
-    if (!style.available) throw UnimplementedError('Estilo pendiente: $id');
+    if (!style.available && !allowUnavailable) {
+      throw UnimplementedError('Estilo pendiente: $id');
+    }
 
     final key = (id, style.engineVersion);
     return _loaded.putIfAbsent(key, () async {

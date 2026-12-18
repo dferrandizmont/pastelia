@@ -117,10 +117,54 @@ void main() {
           style: 'seda',
           family: ColorFamily.mint,
           code: null,
+          excluded: '',
         ),
       ),
     );
     expect(find.textContaining('Right now: Silk · Mint'), findsOneWidget);
+
+    // The styles left out of the gallery are left out of Surprise too.
+    await openRotation(
+      tester,
+      settings: (s) => s.copyWith(
+        excludedStyles: ['terrazo', 'prisma'],
+        galleryPosition: (
+          index: 0,
+          style: null,
+          family: ColorFamily.mint,
+          code: null,
+          excluded: 'prisma,terrazo',
+        ),
+      ),
+    );
+    expect(
+      find.textContaining('Right now: All but 2 · Mint'),
+      findsOneWidget,
+    );
+
+    // One style left out is named.
+    await openRotation(
+      tester,
+      settings: (s) => s.copyWith(excludedStyles: ['terrazo']),
+    );
+    expect(find.textContaining('Right now: All but Terrazzo'), findsOneWidget);
+
+    // With a style fixed there is nothing left out.
+    await openRotation(
+      tester,
+      settings: (s) => s.copyWith(
+        excludedStyles: ['terrazo'],
+        galleryPosition: (
+          index: 0,
+          style: 'seda',
+          family: null,
+          code: null,
+          excluded: '',
+        ),
+      ),
+    );
+    expect(find.textContaining('Right now: Silk'), findsOneWidget);
+    expect(find.textContaining('All but'), findsNothing);
   });
 
   testWidgets('the summary counts the backgrounds of each source', (
@@ -1634,6 +1678,7 @@ void main() {
             style: 'composicion',
             family: ColorFamily.terrosa,
             code: null,
+            excluded: '',
           ),
         ),
       );

@@ -2,7 +2,7 @@
 {% if site.languages | length > 1 %}<details class="lang" data-lang-switcher>
   <summary class="lang-btn" aria-label="{{ c.lang_menu_label }}: {{ t.languages[lang] }}" title="{{ c.lang_menu_label }}"><span>{{ lang | upper }}</span><svg class="ico s16 chev" aria-hidden="true" focusable="false"><use href="#i-chev"></use></svg></summary>
   <ul class="lang-menu">
-    {% for code in site.languages %}<li><a href="{{ route(code, page_kind == 'privacy') }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == lang %} aria-current="page"{% endif %}><span class="code" aria-hidden="true">{{ code | upper }}</span>{{ t.languages[code] }}</a></li>
+    {% for code in site.languages %}<li><a href="{{ route(code, page_kind == 'privacy') }}" lang="{{ code }}" hreflang="{{ code }}" aria-label="{{ t.languages[code] }}"{% if code == lang %} aria-current="page"{% endif %}><span class="code" aria-hidden="true">{{ code | upper }}</span>{{ t.languages[code] }}</a></li>
     {% endfor %}
   </ul>
 </details>{% endif %}

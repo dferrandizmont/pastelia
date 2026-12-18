@@ -73,9 +73,14 @@ final class Catalog {
   static int _seedAt(int position) =>
       (_offset + position * _stride) & uint32Mask;
 
-  Recipe recipeAt(int index, {String? style, ColorFamily? family}) {
+  Recipe recipeAt(
+    int index, {
+    String? style,
+    ColorFamily? family,
+    Iterable<String> excluded = const [],
+  }) {
     RangeError.checkNotNegative(index, 'index');
-    final selectedStyles = _selectedStyles(style, family);
+    final selectedStyles = _selectedStyles(style, family, excluded);
     final selectedStyle = selectedStyles[index % selectedStyles.length];
     var rank = index ~/ selectedStyles.length;
     for (final item in _featuredByStyle[selectedStyle] ?? const []) {
@@ -92,16 +97,23 @@ final class Catalog {
     int index, {
     String? style,
     ColorFamily? family,
+    Iterable<String> excluded = const [],
   }) {
     RangeError.checkNotNegative(index, 'index');
-    final selectedStyles = _selectedStyles(style, family);
+    final selectedStyles = _selectedStyles(style, family, excluded);
     final slot = selectedStyles.indexOf(recipe.style);
     if (slot < 0) return null;
     final cycleLength = selectedStyles.length;
     final center = index ~/ cycleLength * cycleLength + slot;
     final code = recipe.toCode();
     bool matches(int candidate) =>
-        recipeAt(candidate, style: style, family: family).toCode() == code;
+        recipeAt(
+          candidate,
+          style: style,
+          family: family,
+          excluded: excluded,
+        ).toCode() ==
+        code;
     if (matches(center)) return center;
     for (var cycle = 1; cycle <= 24; cycle++) {
       final before = center - cycle * cycleLength;
@@ -112,14 +124,104 @@ final class Catalog {
     return null;
   }
 
-  List<String> _selectedStyles(String? style, ColorFamily? family) {
+  /// The index of [recipe] in the gallery of [style] and [family], worked out
+  /// from the recipe itself, or null when it is not one of the gallery's.
+  ///
+  /// [findNearby] only looks 24 cycles around a past index, so it loses a
+  /// position once the catalog gains styles and the cycles get longer. This
+  /// goes straight to the recipe's own slot and rank, and then checks the
+  /// whole code, so it never answers with a different wallpaper.
+  int? indexOf(
+    Recipe recipe, {
+    String? style,
+    ColorFamily? family,
+    Iterable<String> excluded = const [],
+  }) {
+    final selectedStyles = _selectedStyles(style, family, excluded);
+    final slot = selectedStyles.indexOf(recipe.style);
+    if (slot < 0) return null;
+    final code = recipe.toCode();
+    var rank = 0;
+    var found = false;
+    for (final item in _featuredByStyle[recipe.style] ?? const []) {
+      if (family != null && item.family != family) continue;
+      if (item.recipe.toCode() == code) {
+        found = true;
+        break;
+      }
+      rank++;
+    }
+    if (!found) {
+      final position = _positionOf(recipe.seed);
+      if (family == null) {
+        // The generated rank skips the positions held by featured recipes.
+        final held = (_reservedPositions[recipe.style] ?? const <int>[])
+            .where((reserved) => reserved < position)
+            .length;
+        rank += position - held;
+      } else {
+        // Mixed fallbacks store their block in the variant, since their
+        // seed comes from the fixed reserves rather than the block itself.
+        rank += style == null && recipe.variant > 0
+            ? recipe.variant - 1
+            : position ~/ _scanLimit;
+      }
+    }
+    final index = rank * selectedStyles.length + slot;
+    return recipeAt(
+              index,
+              style: style,
+              family: family,
+              excluded: excluded,
+            ).toCode() ==
+            code
+        ? index
+        : null;
+  }
+
+  int cycleLength({
+    String? style,
+    ColorFamily? family,
+    Iterable<String> excluded = const [],
+  }) => _selectedStyles(style, family, excluded).length;
+
+  /// The styles the user does not want to see, as they are kept: the ones of
+  /// [ids] that are styles of the catalog, without repeats, in alphabetical
+  /// order. An exclusion that would leave no style at all is none, so there
+  /// is always one active.
+  static List<String> normalizeExcluded(Iterable<String> ids) {
+    final known = ids.where(styles.contains).toSet().toList()..sort();
+    return known.length >= styles.length
+        ? const []
+        : List<String>.unmodifiable(known);
+  }
+
+  /// The slots of one cycle, in the registry's order. A fixed [style] ignores
+  /// [excluded] (and is the whole cycle). With none excluded this is the
+  /// whole catalog, so its order and its codes are the ones of every
+  /// release before the exclusions existed.
+  List<String> _selectedStyles(
+    String? style,
+    ColorFamily? family,
+    Iterable<String> excluded,
+  ) {
     if (style != null) {
       if (!styles.contains(style)) throw ArgumentError.value(style, 'style');
       return [style];
     }
-    return family == null || family == ColorFamily.terrosa
+    final all = family == null || family == ColorFamily.terrosa
         ? styles
         : _pastelStyles;
+    if (excluded.isEmpty) return all;
+    final skipped = excluded is Set<String> ? excluded : excluded.toSet();
+    List<String> keep(List<String> from) =>
+        from.where((id) => !skipped.contains(id)).toList();
+    final kept = keep(all);
+    if (kept.isNotEmpty) return kept;
+    // Only styles that pastel colors skip are left: they take part anyway,
+    // as in a fixed style. Never an empty cycle.
+    final rest = keep(styles);
+    return rest.isEmpty ? all : rest;
   }
 
   Recipe _generated(
@@ -190,11 +292,17 @@ final class Catalog {
     int length, {
     String? style,
     ColorFamily? family,
+    Iterable<String> excluded = const [],
   }) {
     RangeError.checkNotNegative(start, 'start');
     return List.generate(
       length,
-      (offset) => recipeAt(start + offset, style: style, family: family),
+      (offset) => recipeAt(
+        start + offset,
+        style: style,
+        family: family,
+        excluded: excluded,
+      ),
       growable: false,
     );
   }
@@ -206,8 +314,13 @@ final class Catalog {
 
   /// Draws an index to pass to [recipeAt] with the same [style] and [family].
   /// Each eligible style has the same chance in the mixed gallery.
-  int randomIndex(Random rng, {String? style, ColorFamily? family}) {
-    final selectedStyles = _selectedStyles(style, family);
+  int randomIndex(
+    Random rng, {
+    String? style,
+    ColorFamily? family,
+    Iterable<String> excluded = const [],
+  }) {
+    final selectedStyles = _selectedStyles(style, family, excluded);
     final cycles = (uint32Mask + 1) ~/ (family == null ? 1 : _scanLimit);
     final slot = selectedStyles.length == 1
         ? 0

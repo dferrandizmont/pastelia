@@ -21,7 +21,7 @@ final class Recipe {
     this.organicoAccent,
     this.paletteFamily = PaletteFamily.pastel,
     this.variant = 0,
-  }) : engineVersion = engineVersion ?? styles[style]?.engineVersion ?? 1,
+  }) : engineVersion = engineVersion ?? styleFor(style)?.engineVersion ?? 1,
        paletteOverride = paletteOverride == null
            ? null
            : List.unmodifiable(paletteOverride) {
@@ -208,7 +208,9 @@ final class Recipe {
     final next = variant + 1;
     if (!changePalette) return anotherVersion(next);
     final definition = styleFor(style, engineVersion: engineVersion)!;
-    if (!definition.available) return null;
+    if (!definition.available && definition.generator is! StyleWithVariants) {
+      return null;
+    }
 
     final family = generatedFamily ?? _seededPaletteFamily;
     final current = effectivePalette;
@@ -373,17 +375,18 @@ final class Recipe {
     final match = _codePattern.firstMatch(code);
     return match != null &&
         match.end == code.length &&
-        styleForCodePrefix(match[1]!) == null;
+        styleForCodePrefix(match[1]!)?.available != true;
   }
 
-  factory Recipe.fromCode(String code) {
+  /// Unpublished codes can be replayed by explicitly opting into preview.
+  factory Recipe.fromCode(String code, {bool allowUnavailable = false}) {
     final match = _codePattern.firstMatch(code);
     if (match == null || match.end != code.length) {
       throw const FormatException('Código de receta no válido');
     }
     final prefix = match[1]!;
     final style = styleForCodePrefix(prefix);
-    if (style == null) {
+    if (style == null || (!style.available && !allowUnavailable)) {
       throw FormatException('Prefijo de estilo o versión desconocido: $prefix');
     }
     final seed = int.parse(match[2]!, radix: 16);

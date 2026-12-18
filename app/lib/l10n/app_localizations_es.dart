@@ -617,7 +617,7 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get welcomeBrowseBody =>
-      'Explora 12 estilos y descubre fondos con distintas formas, texturas y paletas.';
+      'Explora 15 estilos y descubre fondos con distintas formas, texturas y paletas.';
 
   @override
   String get welcomeTweakTitle => 'Toca uno y retócalo';
@@ -675,6 +675,47 @@ class AppL10nEs extends AppL10n {
   String get filterAll => 'Todos';
 
   @override
+  String filterAllBut(int count) {
+    return 'Todos menos $count';
+  }
+
+  @override
+  String filterAllButStyle(String style) {
+    return 'Todos menos $style';
+  }
+
+  @override
+  String filterHideStylesOne(String style) {
+    return 'Estilos que no quiero ver: $style';
+  }
+
+  @override
+  String get filterHideStyles => 'Estilos que no quiero ver';
+
+  @override
+  String filterHideStylesCount(int count) {
+    return 'Estilos que no quiero ver: $count';
+  }
+
+  @override
+  String get filterHideStylesNeedsAll =>
+      'Estilos que no quiero ver. Elige antes Todos los estilos.';
+
+  @override
+  String get excludeTitle => 'Estilos que quiero ver';
+
+  @override
+  String get excludeHint =>
+      'Desmarca los estilos que no quieres ver en la galería, en Sorpréndeme y en la rotación. Siempre queda uno activo.';
+
+  @override
+  String get excludeLastOne =>
+      'Este se queda activo: tiene que haber al menos un estilo.';
+
+  @override
+  String get excludeShowAll => 'Ver todos los estilos';
+
+  @override
   String wallpaperCaption(String family, int seed) {
     return '$family · Semilla $seed';
   }
@@ -717,6 +758,15 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get styleOrganico => 'Orgánico';
+
+  @override
+  String get styleCantos => 'Cantos';
+
+  @override
+  String get stylePrisma => 'Prisma';
+
+  @override
+  String get styleTerrazo => 'Terrazo';
 
   @override
   String get styleSoon => 'Pronto';
@@ -1213,4 +1263,33 @@ class AppL10nEs extends AppL10n {
   String removeFromFavoritesAmong(String style, int seed, String detail) {
     return 'Quitar de favoritos el fondo $style, semilla $seed, $detail';
   }
+
+  @override
+  String get allStylesAction => 'Ver todos';
+
+  @override
+  String get allStylesActionLabel => 'Ver todos los estilos con estos colores';
+
+  @override
+  String get allStylesTitle => 'Todos los estilos';
+
+  @override
+  String get allStylesColors => 'Con estos colores';
+
+  @override
+  String get allStylesNote =>
+      'Toca uno para volver al fondo con ese estilo. Los colores y la semilla no cambian.';
+
+  @override
+  String get backToOriginal => 'Volver al original';
+
+  @override
+  String get backToOriginalHint =>
+      'Recupera el fondo tal como lo abriste, con su estilo, colores y ajustes.';
+
+  @override
+  String get galleryColorsHint => 'Cambia los colores de este fondo';
+
+  @override
+  String get galleryToStart => 'Volver al principio';
 }

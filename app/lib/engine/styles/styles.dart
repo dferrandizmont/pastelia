@@ -1,5 +1,6 @@
 import '../palette.dart';
 import 'bloques.dart';
+import 'cantos.dart';
 import 'capas.dart';
 import 'composicion.dart';
 import 'dunas.dart';
@@ -7,9 +8,11 @@ import 'malla.dart';
 import 'modulo.dart';
 import 'organico.dart';
 import 'papel.dart';
+import 'prisma.dart';
 import 'relieve.dart';
 import 'seda.dart';
 import 'style_generator.dart';
+import 'terrazo.dart';
 import 'tinta.dart';
 import 'vidrio.dart';
 
@@ -48,11 +51,17 @@ const _versions = [
     codePrefix: 'or',
     defaultPaletteFamily: PaletteFamily.terrosa,
   ),
+  Style(CantosGenerator(), codePrefix: 'ct'),
+  Style(PrismaGenerator(), codePrefix: 'pr'),
+  Style(TerrazoGenerator(), codePrefix: 'te'),
 ];
 
-/// Current engine version of each style, in gallery order.
+final _current = {for (final style in _versions) style.id: style};
+
+/// Current engine version of each published style, in gallery order.
 final Map<String, Style> styles = Map.unmodifiable({
-  for (final style in _versions) style.id: style,
+  for (final style in _current.values)
+    if (style.available) style.id: style,
 });
 
 final _byCodePrefix = {
@@ -63,7 +72,7 @@ final _byCodePrefix = {
 Style? styleForCodePrefix(String prefix) => _byCodePrefix[prefix];
 
 Style? styleFor(String id, {int? engineVersion}) {
-  final current = styles[id];
+  final current = _current[id];
   if (engineVersion == null || current?.engineVersion == engineVersion) {
     return current;
   }

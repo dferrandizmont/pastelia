@@ -171,6 +171,31 @@ final class RotationQueue {
         _ => 0,
       };
 
+  int _surpriseStartIndex(
+    Map<String, Object?> previous,
+    String? style,
+    ColorFamily? family,
+  ) {
+    final index = _nextCatalogIndex(previous);
+    if (index == 0 || previous.containsKey('catalogStyleCount')) return index;
+
+    // Through 1.3.0 the mixed catalog had 12 slots, or 11 for pastel.
+    // Favorites manifests did not keep the last Surprise filters.
+    final oldStyle = previous.containsKey('style') ? previous['style'] : style;
+    if (oldStyle != null) return index;
+    final oldFamily = previous.containsKey('family')
+        ? ColorFamily.values.asNameMap()[previous['family']]
+        : family;
+    final oldLength = oldFamily == null || oldFamily == ColorFamily.terrosa
+        ? 12
+        : 11;
+    final newLength = _catalog.cycleLength(family: oldFamily);
+    // Resume just after the last scanned slot, including any newly appended
+    // styles in that cycle. Earlier cycles of old styles are already used.
+    final last = index - 1;
+    return (last ~/ oldLength) * newLength + last % oldLength + 1;
+  }
+
   static int _favoriteGeneration(Map<String, Object?> manifest) =>
       switch (manifest['favoriteGeneration']) {
         final int value when value > 0 => value,
@@ -342,6 +367,7 @@ final class RotationQueue {
     required int width,
     required int height,
     required bool Function() cancelled,
+    List<String> excluded = const [],
     int count = defaultRotationCount,
     Object? regeneration,
     bool Function()? paused,
@@ -374,6 +400,7 @@ final class RotationQueue {
         favorites: favorites,
         style: style,
         family: family,
+        excluded: excluded,
         width: width,
         height: height,
         count: 1,
@@ -394,6 +421,7 @@ final class RotationQueue {
       favorites: favorites,
       style: style,
       family: family,
+      excluded: excluded,
       width: width,
       height: height,
       count: count.clamp(minRotationCount, maxRotationCount),
@@ -411,6 +439,7 @@ final class RotationQueue {
     required List<Recipe> favorites,
     required String? style,
     required ColorFamily? family,
+    required List<String> excluded,
     required int width,
     required int height,
     required int count,
@@ -438,13 +467,15 @@ final class RotationQueue {
         for (final entry in previousEntries) entry['file']: entry['sha256'],
         ..._stagedHashes,
       };
-      final startIndex = _nextCatalogIndex(previous);
-      var index = startIndex;
       var favoriteGeneration = _favoriteGeneration(previous);
       final surpriseExclusions = _surpriseExclusions(previous).toSet();
       final variantExclusions = _favoriteVariantExclusions(previous);
       final effectiveSource = _effectiveSource(source, favorites);
       final isSurprise = effectiveSource == RotationSource.surprise;
+      final startIndex = isSurprise
+          ? _surpriseStartIndex(previous, style, family)
+          : _nextCatalogIndex(previous);
+      var index = startIndex;
       final wasSurprise = _wasSurprise(
         previous,
         previousEntries.length,
@@ -460,7 +491,9 @@ final class RotationQueue {
             previous.containsKey('style') &&
             previous.containsKey('family') &&
             previous['style'] == style &&
-            previous['family'] == family?.name;
+            previous['family'] == family?.name &&
+            // A manifest without the list (1.3.0) hid no style.
+            _sameStyles(previous['excluded'], excluded);
         final kept = canKeep
             ? previousCodes
                   .map(_decodeRecipe)
@@ -475,6 +508,7 @@ final class RotationQueue {
             index,
             style,
             family,
+            excluded,
             count - kept.length,
             {...previousCodes, ...surpriseExclusions},
           );
@@ -593,10 +627,16 @@ final class RotationQueue {
               'width': width,
               'height': height,
               'nextCatalogIndex': index,
+              if (isSurprise)
+                'catalogStyleCount': Catalog.styles.length
+              else if (previous.containsKey('catalogStyleCount'))
+                'catalogStyleCount': previous['catalogStyleCount'],
               'source': effectiveSource.name,
               'selectedSource': source.name,
               if (isSurprise) 'style': style,
               if (isSurprise) 'family': family?.name,
+              if (isSurprise && excluded.isNotEmpty)
+                'excluded': (excluded.toSet().toList()..sort()),
               if (favoriteGeneration > 0)
                 'favoriteGeneration': favoriteGeneration,
               'queueRevision': _queueRevision(previous),
@@ -625,6 +665,14 @@ final class RotationQueue {
         await _discardStaged();
       }
     }
+  }
+
+  static bool _sameStyles(Object? saved, List<String> excluded) {
+    final styles = switch (saved) {
+      final List<Object?> ids => ids.whereType<String>().toSet(),
+      _ => <String>{},
+    };
+    return styles.length == excluded.length && styles.containsAll(excluded);
   }
 
   static Recipe? _decodeRecipe(String code) {
@@ -689,12 +737,18 @@ Future<(List<Recipe>, int)> _surpriseRecipes(
   int index,
   String? style,
   ColorFamily? family,
+  List<String> excluded,
   int count,
   Set<String> seen,
 ) => Isolate.run(() {
   final recipes = <Recipe>[];
   while (recipes.length < count) {
-    final recipe = catalog.recipeAt(index++, style: style, family: family);
+    final recipe = catalog.recipeAt(
+      index++,
+      style: style,
+      family: family,
+      excluded: excluded,
+    );
     if (seen.add(recipe.toCode())) recipes.add(recipe);
   }
   return (recipes, index);

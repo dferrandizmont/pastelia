@@ -16,13 +16,14 @@ import '../../platform/wallpaper_applier.dart';
 import '../../render/style_renderer.dart';
 import '../labels.dart';
 import '../theme/app_theme.dart';
-import '../theme/color_utils.dart';
 import '../theme/tokens.dart';
+import '../widgets/colors_shortcut.dart';
 import '../widgets/controls.dart';
 import '../widgets/icons.dart';
 import '../widgets/launcher_preview.dart';
 import '../widgets/style_strip.dart';
 import '../widgets/wallpaper_view.dart';
+import 'all_styles_screen.dart';
 import 'colors_screen.dart';
 import 'rotation_screen.dart';
 
@@ -57,10 +58,13 @@ Route<void> restorableDetailRoute(BuildContext context, Object? arguments) {
               engineVersion: recipe.engineVersion,
             ) !=
             null) {
+          final edits = DetailScreen._handedEdits;
+          DetailScreen._handedEdits = null;
           return fadeRoute(
             (_) => DetailScreen(
               recipe: recipe,
               catalogPaletteFamily: paletteFamily,
+              colorEdits: edits,
             ),
           );
         }
@@ -104,9 +108,19 @@ class DetailScreen extends StatefulWidget {
     super.key,
     required this.recipe,
     this.catalogPaletteFamily,
+    this.colorEdits,
     this.styles,
     this.loadRenderer = StyleRenderer.load,
   });
+
+  /// The edits of «Tus colores» that [recipe] was drawn with, when it comes
+  /// from there (the gallery's shortcut), so the squares of the header count
+  /// the colors that were chosen and a new editor starts from them.
+  final ColorEdits? colorEdits;
+
+  /// Passes [colorEdits] to the route built by [restorableDetailRoute] while
+  /// [open] pushes it. They cannot be restored with the route, only handed on.
+  static ColorEdits? _handedEdits;
 
   /// Opens the detail so that it comes back after the system recreates the
   /// app (a change of theme or system font, or a process killed in the
@@ -115,14 +129,20 @@ class DetailScreen extends StatefulWidget {
     BuildContext context,
     Recipe recipe, {
     PaletteFamily? catalogPaletteFamily,
+    ColorEdits? colorEdits,
   }) {
-    Navigator.of(context).restorablePush<void>(
-      restorableDetailRoute,
-      arguments: <String, Object?>{
-        'code': recipe.toCode(),
-        'family': catalogPaletteFamily?.name,
-      },
-    );
+    _handedEdits = colorEdits;
+    try {
+      Navigator.of(context).restorablePush<void>(
+        restorableDetailRoute,
+        arguments: <String, Object?>{
+          'code': recipe.toCode(),
+          'family': catalogPaletteFamily?.name,
+        },
+      );
+    } finally {
+      _handedEdits = null;
+    }
   }
 
   final Recipe recipe;
@@ -188,10 +208,11 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
   /// outside the gallery (it may come from Your colors) and the user can turn
   /// it on for any wallpaper. It lives with this screen: it is not saved, so a
   /// wallpaper opened later starts from what it is, not from a past choice.
-  late var _keepColors =
+  bool get _keepColorsAtOpening =>
       widget.recipe.paletteOverride != null &&
       widget.catalogPaletteFamily == null;
-  ColorEdits? _colorEdits;
+  late var _keepColors = _keepColorsAtOpening;
+  late ColorEdits? _colorEdits = widget.colorEdits;
   var _preview = true;
 
   /// Whether the simulated clock and icons are drawn light. It only changes
@@ -283,8 +304,37 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
 
   bool get _applyGuarded => _afterSavedSheet?.isActive ?? false;
 
+  /// «Otra versión» taps that arrived before the first one was drawn. Each
+  /// one counts: they are applied in order, one per frame, so a tap made while
+  /// the previous version is still being rendered is never lost (QA 1.3.0, R1).
+  var _pendingVersions = 0;
+  var _drainingVersions = false;
+
   void _anotherVersion() {
     if (!_idle) return;
+    _pendingVersions++;
+    if (_drainingVersions) return;
+    _drainingVersions = true;
+    unawaited(_drainVersions());
+  }
+
+  Future<void> _drainVersions() async {
+    try {
+      // The first tap is applied at once, in the tap itself.
+      while (mounted && _pendingVersions > 0) {
+        _pendingVersions--;
+        if (!_idle || _noMoreVersions) break;
+        _applyAnotherVersion();
+        // Let this version be drawn before the next tap is applied.
+        await WidgetsBinding.instance.endOfFrame;
+      }
+    } finally {
+      _pendingVersions = 0;
+      _drainingVersions = false;
+    }
+  }
+
+  void _applyAnotherVersion() {
     if (_saved) {
       _afterSavedSheet?.cancel();
       _afterSavedSheet = Timer(_switchGuard, () {});
@@ -313,9 +363,16 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
     });
   }
 
+  /// The squares of the header: as many as the colors the person chose in
+  /// Your colors, not the six the engine derives from them (QA 1.3.0, F8).
+  List<OkLch> _headerColors(Recipe recipe) {
+    final chosen = _colorEdits?.colors.length ?? 4;
+    return recipe.effectivePalette.take(chosen).toList();
+  }
+
   void _undoVersion() {
     final previous = _previous;
-    if (!_idle || previous == null) return;
+    if (!_idle || previous == null || _drainingVersions) return;
     setState(() {
       _recipe = previous.recipe;
       _colorEdits = previous.edits;
@@ -324,6 +381,45 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
       _noMoreVersions = false;
       _status = null;
     });
+  }
+
+  /// Whether what is on screen is, to the last character of its code, the
+  /// recipe the detail was opened with.
+  bool get _isOriginal => _recipe.toCode() == widget.recipe.toCode();
+
+  /// «Volver al original»: the recipe the detail opened with, whole (variant,
+  /// palette, Orgánico's accent, adjustments), and the state of the editor
+  /// that came with it. Going back by the strip would not do: choosing a style
+  /// again starts at variant zero. It is not «Volver al anterior», which only
+  /// takes back the last «Otra versión», nor «Restablecer», which only puts the
+  /// three adjustments back to their defaults.
+  void _backToOriginal() {
+    if (!_idle || _drainingVersions || _isOriginal) return;
+    setState(() {
+      _recipe = widget.recipe;
+      _colorEdits = widget.colorEdits;
+      _keepColors = _keepColorsAtOpening;
+      _previous = null;
+      _noMoreVersions = false;
+      _status = null;
+    });
+  }
+
+  /// «Ver todos»: the grid of every style with these colors. Choosing one
+  /// comes back with that style; closing it leaves the recipe as it was.
+  Future<void> _viewAllStyles() async {
+    if (!_idle) return;
+    final id = await Navigator.of(context).push<String>(
+      fadeRoute(
+        (_) => AllStylesScreen(
+          recipe: _recipe,
+          colors: _headerColors(_recipe),
+          recipeForStyle: _recipeForStyle,
+          styles: widget.styles,
+        ),
+      ),
+    );
+    if (id != null && mounted) _selectStyle(id);
   }
 
   Future<void> _copyRecipe() async {
@@ -709,8 +805,8 @@ class _Header extends StatelessWidget {
               ),
               Row(
                 children: [
-                  _ColorsShortcut(
-                    colors: recipe.effectivePalette.take(4).toList(),
+                  ColorsShortcut(
+                    colors: state._headerColors(recipe),
                     label: l10n.yourColors,
                     onPressed: idle && state._drawable
                         ? state._openColors
@@ -754,67 +850,6 @@ class _Header extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// The palette swatches of the header, as a shortcut to «Tus colores».
-/// A plain rectangle with the system radius and a 48 dp target (the
-/// accessibility minimum, a little above [kMinTarget]); the layers
-/// icon is the same one the Retocar tab uses for it.
-class _ColorsShortcut extends StatelessWidget {
-  const _ColorsShortcut({
-    required this.colors,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final List<OkLch> colors;
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = PasteliaTokens.of(context);
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(PasteliaRadius.chip),
-    );
-    return Opacity(
-      opacity: onPressed == null ? 0.45 : 1,
-      child: Semantics(
-        container: true,
-        button: true,
-        enabled: onPressed != null,
-        label: label,
-        excludeSemantics: true,
-        onTap: onPressed,
-        child: Material(
-          color: Colors.transparent,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            customBorder: shape,
-            onTap: onPressed,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final color in colors) ...[
-                      PSwatch(colorOf(color)),
-                      const SizedBox(width: 3),
-                    ],
-                    const SizedBox(width: 3),
-                    PIcon(PIcons.layers, size: 16, color: t.ink),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -864,6 +899,7 @@ class _MainPanel extends StatelessWidget {
             styles: state.widget.styles,
             enabled: idle,
             onSelected: state._selectStyle,
+            onViewAll: state._viewAllStyles,
           ),
           _Tab.retouch => _RetouchPanel(state: state),
         },
@@ -1061,12 +1097,28 @@ class _RetouchPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: PasteliaSpace.xs),
-        PButton(
-          primary: false,
-          height: kMinTarget,
-          icon: PIcons.copy,
-          label: l10n.copyRecipe,
-          onPressed: state._idle && state._drawable ? state._copyRecipe : null,
+        // «Volver al original» sits beside «Copiar receta», both without an
+        // icon so the pair is alike (they stack on large text), so the card is
+        // no taller than before. Its place is always taken, dimmed while there
+        // is nothing to go back to, so nothing below it jumps when it comes on.
+        PButtonPair(
+          first: PButton(
+            primary: false,
+            height: kMinTarget,
+            label: l10n.backToOriginal,
+            semanticsHint: l10n.backToOriginalHint,
+            onPressed: state._idle && !state._isOriginal
+                ? state._backToOriginal
+                : null,
+          ),
+          second: PButton(
+            primary: false,
+            height: kMinTarget,
+            label: l10n.copyRecipe,
+            onPressed: state._idle && state._drawable
+                ? state._copyRecipe
+                : null,
+          ),
         ),
       ],
     );

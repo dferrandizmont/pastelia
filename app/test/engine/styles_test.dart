@@ -20,10 +20,13 @@ void main() {
       'composicion',
       'bloques',
       'organico',
+      'cantos',
+      'prisma',
+      'terrazo',
     ]);
     expect(
       styles.values.map((style) => style.codePrefix).toSet(),
-      hasLength(12),
+      hasLength(15),
     );
     const size = (width: 357.5, height: 800.0);
     for (final MapEntry(key: id, value: style) in styles.entries) {

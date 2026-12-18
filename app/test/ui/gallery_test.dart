@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -145,7 +148,7 @@ void main() {
     }
   });
 
-  testWidgets('the filter lists the 12 styles and none is marked as soon', (
+  testWidgets('the filter lists the 15 styles and none is marked as soon', (
     tester,
   ) async {
     usePhone(tester);
@@ -166,6 +169,9 @@ void main() {
       'Composition',
       'Blocks',
       'Organic',
+      'Pebbles',
+      'Prism',
+      'Terrazzo',
     ]) {
       expect(find.text(style), findsOneWidget, reason: style);
     }
@@ -185,7 +191,15 @@ void main() {
     expect(find.text('Sorpréndeme'), findsOneWidget);
     await tester.tap(find.text('Todos'));
     await tester.pumpAndSettle();
-    for (final style in ['Recorte', 'Módulo', 'Esmerilado', 'Orgánico']) {
+    for (final style in [
+      'Recorte',
+      'Módulo',
+      'Esmerilado',
+      'Orgánico',
+      'Cantos',
+      'Prisma',
+      'Terrazo',
+    ]) {
       expect(find.text(style), findsOneWidget);
     }
   });
@@ -271,6 +285,7 @@ void main() {
           style: 'organico',
           family: ColorFamily.pink,
           code: null,
+          excluded: '',
         ),
       ),
     );
@@ -315,6 +330,7 @@ void main() {
       style: 'malla',
       family: ColorFamily.pink,
       code: recipe.toCode(),
+      excluded: '',
     );
     final store = harness.services.settings;
     await settleIo(
@@ -359,6 +375,7 @@ void main() {
           style: 'malla',
           family: null,
           code: saved.toCode(),
+          excluded: '',
         ),
       ),
     );
@@ -379,6 +396,7 @@ void main() {
       style: 'malla',
       family: ColorFamily.pink,
       code: null,
+      excluded: '',
     );
     final harness = await openHarness(
       tester,
@@ -400,6 +418,7 @@ void main() {
       style: legacy.style,
       family: legacy.family,
       code: restored.toCode(),
+      excluded: '',
     );
     await settleIo(
       tester,
@@ -412,6 +431,33 @@ void main() {
     await settleIo(tester);
     expect(shown(tester).toCode(), restored.toCode());
     expect(writes, 1);
+  });
+
+  testWidgets('restores a 1.3.0 settings file after catalog expansion', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final codes = jsonDecode(
+      File('assets/featured.json').readAsStringSync(),
+    ) as List<dynamic>;
+    final harness = await openHarness(
+      tester,
+      featured: codes.cast<String>().map(Recipe.fromCode),
+      initialSettingsJson: File('test/fixtures/settings_v1_3_0.json')
+          .readAsStringSync(),
+    );
+    final store = harness.services.settings;
+    final saved = store.value.galleryPosition;
+    expect(saved.index, 2400);
+    expect(saved.family, ColorFamily.pink);
+    expect(saved.code, 'mo1-30247df8-d');
+    await pumpApp(tester, harness);
+    expect(shown(tester).toCode(), saved.code);
+    const migratedIndex = 3054; // Round 218, slot 2 of 14 pastel styles.
+    expect(
+      tester.widget<ListView>(find.byType(ListView)).controller!.offset,
+      50 * migratedIndex,
+    );
   });
 
   for (final (label, index) in [
@@ -429,6 +475,7 @@ void main() {
             style: 'malla',
             family: null,
             code: index == 1 ? Recipe(seed: 741, variant: 12).toCode() : null,
+            excluded: '',
           ),
         ),
       );

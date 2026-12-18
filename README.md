@@ -11,7 +11,7 @@
 [![Downloads](https://img.shields.io/github/downloads/dferrandizmont/pastelia/total?label=downloads&color=C8714C)](https://github.com/dferrandizmont/pastelia/releases)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/danielmf.dev)
 
-Pastelia draws abstract pastel wallpapers on your device from a reproducible seed, across 12 styles from soft meshes to paper cutouts, silk and organic shapes. Swipe through an endless full-screen gallery, adjust any wallpaper or build a palette from your own colors, with no photos required, no AI and no downloads.
+Pastelia draws abstract pastel wallpapers on your device from a reproducible seed, across 15 styles from soft meshes to paper cutouts, silk and organic shapes. Swipe through an endless full-screen gallery, adjust any wallpaper or build a palette from your own colors, with no photos required, no AI and no downloads.
 
 **Free · No ads · No account · Works offline · Open source**
 
@@ -59,7 +59,7 @@ Tap a screenshot to enlarge it.
 ## Features
 
 - **Endless gallery.** Every wallpaper is drawn on your device from a seed, so you never run out.
-- **Twelve styles.** Switch between Mesh, Cutout, Frosted, Silk, Dunes, Organic and six more in one tap, keeping the palette and seed.
+- **Fifteen styles.** Switch between Mesh, Cutout, Frosted, Silk, Pebbles, Prism, Terrazzo and eight more in one tap, keeping the palette and seed.
 - **Rotation.** On Android, a live wallpaper changes every day or on every unlock, from your favorites or Surprise me. iPhone has no rotation.
 - **Your colors.** Pick one to four colors by HEX or RGB, on the wheel, or from a photo, up to four at once, and adjust how pastel each is.
 - **Another version.** Try another composition, and tick Keep these colors to change only the shapes.
@@ -87,7 +87,7 @@ Pastelia runs entirely on your device with no accounts, no ads, no analytics and
 
 ## What's new
 
-Version 1.3.0 adds Recent backgrounds to Rotation on Android, Keep these colors for Another version, and up to four colors from one photo. See [CHANGELOG.md](CHANGELOG.md) or the [releases](https://github.com/dferrandizmont/pastelia/releases).
+Version 1.4.0 adds three new styles (Pebbles, Prism and Terrazzo, fifteen in all), See all to view your colors in every style at once, Back to the original, and a way to hide the styles you don't want to see in the gallery and in rotation. See [CHANGELOG.md](CHANGELOG.md) or the [releases](https://github.com/dferrandizmont/pastelia/releases).
 
 ## Contributing
 

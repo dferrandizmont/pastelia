@@ -31,6 +31,7 @@ class _Tappable extends StatelessWidget {
     required this.onPressed,
     required this.child,
     this.label,
+    this.hint,
     this.selected,
     this.minHeight = kMinTarget,
     this.minWidth = 0,
@@ -43,6 +44,7 @@ class _Tappable extends StatelessWidget {
   final VoidCallback? onPressed;
   final Widget child;
   final String? label;
+  final String? hint;
   final bool? selected;
   final double minHeight;
   final double minWidth;
@@ -58,6 +60,7 @@ class _Tappable extends StatelessWidget {
       selected: selected,
       inMutuallyExclusiveGroup: inGroup ? true : null,
       label: label,
+      hint: hint,
       excludeSemantics: excludeChildSemantics,
       // The node that screen readers find has to carry the tap itself.
       onTap: onPressed,
@@ -72,6 +75,73 @@ class _Tappable extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A bare tappable area with the system radius and a [kMinTarget] square at
+/// least, for content that is not a button by itself (a row of swatches, a
+/// text link). It is dimmed while [onPressed] is null and reads to screen
+/// readers as one button named [label].
+class PTapTarget extends StatelessWidget {
+  const PTapTarget({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    required this.child,
+    this.hint,
+  });
+
+  final String label;
+  final String? hint;
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: onPressed == null ? 0.45 : 1,
+    child: _Tappable(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PasteliaRadius.chip),
+      ),
+      color: Colors.transparent,
+      onPressed: onPressed,
+      label: label,
+      hint: hint,
+      excludeChildSemantics: true,
+      minWidth: kMinTarget,
+      child: child,
+    ),
+  );
+}
+
+/// The ink outline around the style that is chosen, drawn 4 dp outside the
+/// tile it is stacked on. Used in the strip of the detail and in the grid of
+/// all styles, so both mark the choice alike. Place it in a [Stack] with
+/// clipping off; [width] grows for the keyboard focus.
+class PSelectionRing extends StatelessWidget {
+  const PSelectionRing({super.key, this.width = 2});
+
+  static const outset = 4.0;
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: -outset,
+    right: -outset,
+    top: -outset,
+    bottom: -outset,
+    child: IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: PasteliaTokens.of(context).ink,
+            width: width,
+          ),
+          borderRadius: BorderRadius.circular(PasteliaRadius.chip),
+        ),
+      ),
+    ),
+  );
 }
 
 enum PIconButtonStyle {
@@ -181,10 +251,16 @@ class PButton extends StatelessWidget {
     this.height = 52,
     this.selected,
     this.semanticsLabel,
+    this.semanticsHint,
+    this.maxLines,
   });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// Lines the label may take before it ends in an ellipsis; unlimited when
+  /// null.
+  final int? maxLines;
 
   /// Ink fill when true, a thin ink outline when false.
   final bool primary;
@@ -198,6 +274,9 @@ class PButton extends StatelessWidget {
 
   /// Replaces the label for screen readers, when it says more than the text.
   final String? semanticsLabel;
+
+  /// What a screen reader adds after the name: what the button will do.
+  final String? semanticsHint;
 
   static const _padding = EdgeInsets.symmetric(horizontal: 16, vertical: 8);
   static const _iconSize = 20.0;
@@ -259,6 +338,8 @@ class PButton extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
+              maxLines: maxLines,
+              overflow: maxLines == null ? null : TextOverflow.ellipsis,
               style: _textStyle(foreground),
             ),
           ),
@@ -279,8 +360,11 @@ class PButton extends StatelessWidget {
         color: primary ? t.primary : Colors.transparent,
         onPressed: enabled ? onPressed : null,
         selected: selected,
-        label: semanticsLabel,
-        excludeChildSemantics: semanticsLabel != null,
+        // The button itself carries the name (the node is a container, so the
+        // label would otherwise sit on a child node: QA 1.3.0, F9).
+        label: semanticsLabel ?? label,
+        hint: semanticsHint,
+        excludeChildSemantics: true,
         minHeight: height,
         child: Center(child: child),
       ),
@@ -320,7 +404,11 @@ class PButtonPair extends StatelessWidget {
         if (!inline) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [first, const SizedBox(height: gap), second],
+            children: [
+              first,
+              const SizedBox(height: gap),
+              second,
+            ],
           );
         }
         final equal = math.max(a, b) * 2 <= room;
@@ -886,6 +974,100 @@ class PRadioRow extends StatelessWidget {
                   const SizedBox(width: 14),
                   PCheckMark(selected: selected),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A chip with a checkbox, for a set of options where several are on. It is
+/// filled while [checked]. Without [onTap] it keeps its state and does not
+/// answer, dimmed, and [hint] says why to a screen reader.
+class PCheckChip extends StatelessWidget {
+  const PCheckChip({
+    super.key,
+    required this.label,
+    required this.checked,
+    required this.onTap,
+    this.hint,
+  });
+
+  final String label;
+  final bool checked;
+  final VoidCallback? onTap;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = PasteliaTokens.of(context);
+    final enabled = onTap != null;
+    final ink = checked ? t.onPrimary : t.ink;
+    final shape = _shape(
+      PasteliaRadius.chip,
+      checked ? BorderSide.none : BorderSide(color: t.ink, width: 1.5),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      checked: checked,
+      enabled: enabled,
+      label: label,
+      hint: hint,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.6,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTarget),
+          child: Material(
+            color: checked ? t.primary : Colors.transparent,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              customBorder: shape,
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(color: ink, width: 1.5),
+                      ),
+                      alignment: Alignment.center,
+                      child: checked
+                          ? PIcon(
+                              PIcons.check,
+                              size: 12,
+                              color: ink,
+                              strokeWidth: 2.6,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: PasteliaSpace.xs),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: PasteliaText.style(
+                          14,
+                          18,
+                          checked ? 700 : 600,
+                          ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

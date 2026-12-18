@@ -27,14 +27,15 @@ const _exportWidth = 1080;
 const _exportHeight = 2412;
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
+    ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.onlyPumps;
 
   testWidgets(
-    'rendimiento de cambio de estilo y exportacion PNG en los 12 estilos',
+    'rendimiento de cambio de estilo y exportacion PNG en los 15 estilos',
     timeout: const Timeout(Duration(minutes: 10)),
     (tester) async {
       final styles = Recipe.supportedStyles;
-      expect(styles, hasLength(12));
+      expect(styles, hasLength(15));
 
       late AppServices services;
       await tester.runAsync(() async {
@@ -261,7 +262,8 @@ Future<Map<String, Object?>> _measureStyleSwitch(
     timings.addAll(batch);
   }
 
-  WidgetsBinding.instance.addTimingsCallback(onTimings);
+  final binding = tester.binding;
+  binding.addTimingsCallback(onTimings);
 
   final tapWallUs = DateTime.now().microsecondsSinceEpoch;
   var visible = false;
@@ -285,11 +287,12 @@ Future<Map<String, Object?>> _measureStyleSwitch(
     );
     for (var frame = 0; frame < 120; frame++) {
       int? frameNumber;
-      final callbackId = WidgetsBinding.instance.scheduleFrameCallback((_) {
-        frameNumber = ui.PlatformDispatcher.instance.frameData.frameNumber;
+      // Flutter updates frameData after the begin-frame callbacks run.
+      // Read it after paint, on the very frame inspected below.
+      binding.addPostFrameCallback((_) {
+        frameNumber = binding.platformDispatcher.frameData.frameNumber;
       });
-      await tester.pump(const Duration(milliseconds: 16));
-      WidgetsBinding.instance.cancelFrameCallbackWithId(callbackId);
+      await tester.pump();
       expect(frameNumber, isNotNull, reason: 'No se produjo el fotograma');
       firstFrameNumber ??= frameNumber;
       lastFrameNumber = frameNumber;
@@ -319,13 +322,10 @@ Future<Map<String, Object?>> _measureStyleSwitch(
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
-        if (!hasTiming(targetFrameNumber) || !hasTiming(lastFrameNumber)) {
-          await tester.pump();
-        }
       }
     }
   } finally {
-    WidgetsBinding.instance.removeTimingsCallback(onTimings);
+    binding.removeTimingsCallback(onTimings);
   }
 
   expect(
@@ -343,13 +343,15 @@ Future<Map<String, Object?>> _measureStyleSwitch(
     isTrue,
     reason:
         'No se recibio FrameTiming para el primer fotograma visible de '
-        '"$targetStyle"',
+        '"$targetStyle" (n.º $targetFrameNumber)',
   );
 
   expect(
     timings.any((timing) => timing.frameNumber == lastFrameNumber),
     isTrue,
-    reason: 'No se recibio FrameTiming para el ultimo fotograma del fundido',
+    reason:
+        'No se recibio FrameTiming para el ultimo fotograma del fundido de '
+        '"$targetStyle" (n.º $lastFrameNumber)',
   );
   final targetTiming = timings.firstWhere(
     (timing) => timing.frameNumber == targetFrameNumber,

@@ -1,0 +1,1 @@
+Tres estilos nuevos: Cantos, Prisma y Terrazo. «Ver todos» enseña tus colores en los 15 estilos a la vez. «Volver al original» recupera el fondo tal como lo abriste. Puedes ocultar los estilos que no quieras ver en la galería y en la rotación. La galería recuerda dónde dejaste cada filtro. Además, arreglos de accesibilidad y de la lupa.

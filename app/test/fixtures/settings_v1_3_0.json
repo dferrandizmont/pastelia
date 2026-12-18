@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "theme": "system",
+  "language": "en",
+  "welcomeSeen": true,
+  "rotationMode": "never",
+  "rotationSource": "favorites",
+  "rotationCount": 14,
+  "rotationHintSeen": false,
+  "galleryPosition": {
+    "index": 2400,
+    "style": null,
+    "family": "pink",
+    "code": "mo1-30247df8-d"
+  }
+}

@@ -1,8 +1,8 @@
 # Política de privacidad
 
-*Última actualización: 2026-12-10 · Se aplica a Pastelia para Android e iOS (todas las versiones).*
+*Última actualización: 2026-12-18 · Se aplica a Pastelia para Android e iOS (todas las versiones).*
 
-Pastelia es una galería sin fin de fondos de pantalla pastel abstractos que se dibujan en tu dispositivo a partir de una semilla. Es gratuita y funciona por completo en tu dispositivo. Publicaremos su código fuente con licencia GPL-3.0; cuando esté publicado, lo enlazaremos desde la app y desde esta página.
+Pastelia es una galería sin fin de fondos de pantalla pastel abstractos que se dibujan en tu dispositivo a partir de una semilla. Es gratuita y funciona por completo en tu dispositivo. Su código fuente está publicado con licencia GPL-3.0 en [github.com/dferrandizmont/pastelia](https://github.com/dferrandizmont/pastelia).
 
 El responsable de los datos que se describen aquí es Daniel Mont Ferrandiz (DanielMF), España. Contacto: pastelia@mainshai.com.
 
@@ -40,7 +40,7 @@ Para borrar los favoritos, quítalos desde la pantalla *Favoritos*. También pue
 
 ## Enlaces
 
-En *Ajustes › Acerca de* hay un enlace a esta política de privacidad, otro para apoyar el proyecto con una donación (solo en Android) y, cuando el código fuente esté publicado, otro a su repositorio en GitHub. El de donaciones abre nuestra página en un servicio de donaciones externo: Buy Me a Coffee (https://buymeacoffee.com/danielmf.dev) o, en las versiones de la app anteriores al cambio de servicio, Ko-fi. Al tocarlos, el enlace se abre en otra app de tu dispositivo, normalmente tu navegador, y a partir de ahí se aplican las condiciones de esa web. La app no envía nada al abrirlos. *Licencias* muestra dentro de la app las licencias del software que usa, sin conectarse a nada.
+En *Ajustes › Acerca de* hay un enlace a esta política de privacidad, otro para apoyar el proyecto con una donación (solo en Android) y, en las versiones de la app que lo incluyan, otro al repositorio de su código fuente en GitHub. El de donaciones abre nuestra página en un servicio de donaciones externo: Buy Me a Coffee (https://buymeacoffee.com/danielmf.dev) o, en las versiones de la app anteriores al cambio de servicio, Ko-fi. Al tocarlos, el enlace se abre en otra app de tu dispositivo, normalmente tu navegador, y a partir de ahí se aplican las condiciones de esa web. La app no envía nada al abrirlos. *Licencias* muestra dentro de la app las licencias del software que usa, sin conectarse a nada.
 
 ## Donaciones
 
@@ -72,7 +72,7 @@ Cloudflare, Google y Resend pueden tratar datos en Estados Unidos. Cloudflare, I
 
 Puedes escribir a pastelia@mainshai.com para acceder a tus datos, rectificarlos, solicitar su supresión o la limitación del tratamiento, u oponerte al tratamiento basado en nuestro interés legítimo. Si donaste, puedes pedir además la portabilidad de los datos de tu donación. Asimismo, puedes reclamar ante la Agencia Española de Protección de Datos.
 
-Cuando el repositorio del proyecto en GitHub sea público, si abres una incidencia en él, lo que escribas será público y se aplicará la política de privacidad de GitHub.
+El repositorio del proyecto en GitHub es público: si abres una incidencia en él, lo que escribas será público y se aplicará la política de privacidad de GitHub.
 
 ## Menores
 

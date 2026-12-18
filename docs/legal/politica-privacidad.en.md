@@ -1,10 +1,10 @@
 # Privacy policy
 
-*Last updated: 2026-12-10 · Applies to Pastelia for Android and iOS (all versions).*
+*Last updated: 2026-12-18 · Applies to Pastelia for Android and iOS (all versions).*
 
 Courtesy translation. The Spanish version of this policy is the one that applies.
 
-Pastelia is an endless gallery of abstract pastel wallpapers that are drawn on your device from a seed. It is free of charge and works entirely on your device. We will publish its source code under the GPL-3.0 license; once it is published, we will link to it from the app and from this page.
+Pastelia is an endless gallery of abstract pastel wallpapers that are drawn on your device from a seed. It is free of charge and works entirely on your device. Its source code is published under the GPL-3.0 license at [github.com/dferrandizmont/pastelia](https://github.com/dferrandizmont/pastelia).
 
 The data controller for everything described here is Daniel Mont Ferrandiz (DanielMF), Spain. Contact: pastelia@mainshai.com.
 
@@ -42,7 +42,7 @@ To delete favorites, remove them on the *Favorites* screen. You can also clear t
 
 ## Links
 
-*Settings › About* has a link to this privacy policy, another to support the project with a donation (Android only) and, once the source code is published, another to its GitHub repository. The donation link opens our page on an external donation service: Buy Me a Coffee (https://buymeacoffee.com/danielmf.dev) or, in versions of the app from before the change of service, Ko-fi. Tapping them opens the link in another app on your device, normally your browser, and from then on that website's own terms apply. The app sends nothing when it opens them. *Licenses* shows the licenses of the software the app uses, inside the app and without connecting to anything.
+*Settings › About* has a link to this privacy policy, another to support the project with a donation (Android only) and, in versions of the app that include it, another to its source code repository on GitHub. The donation link opens our page on an external donation service: Buy Me a Coffee (https://buymeacoffee.com/danielmf.dev) or, in versions of the app from before the change of service, Ko-fi. Tapping them opens the link in another app on your device, normally your browser, and from then on that website's own terms apply. The app sends nothing when it opens them. *Licenses* shows the licenses of the software the app uses, inside the app and without connecting to anything.
 
 ## Donations
 
@@ -74,7 +74,7 @@ Cloudflare, Google and Resend may process data in the United States. Cloudflare,
 
 You can email pastelia@mainshai.com to access or correct your data, request erasure or restriction of processing, or object to processing based on our legitimate interests. If you donated, you can also ask for the portability of your donation data. In addition, you can complain to the Spanish data protection authority (Agencia Española de Protección de Datos).
 
-Once the project's GitHub repository is public, if you open an issue there, what you write will be public and GitHub's privacy policy will apply.
+The project's GitHub repository is public: if you open an issue there, what you write will be public and GitHub's privacy policy will apply.
 
 ## Children
 

@@ -1,9 +1,9 @@
 {
   "name": "Pastelia",
   "title": "Pastelia · Fondos de pantalla pastel que no se acaban",
-  "description": "Fondos de pantalla pastel en 12 estilos, dibujados en tu móvil a partir de una semilla. Crea tu paleta con tus colores. Gratis, sin anuncios, sin cuenta y sin internet.",
-  "og_text": "Fondos pastel en 12 estilos que se dibujan en tu móvil. Gratis, sin anuncios, sin cuenta y sin internet.",
-  "intro": "Pastelia dibuja en tu móvil fondos de pantalla abstractos en tonos pastel, en 12 estilos distintos: de las mallas suaves al papel recortado, la seda o las formas orgánicas. Cada fondo sale de una semilla, así que la galería no tiene final, y puedes hacerlos con tus propios colores.",
+  "description": "Fondos de pantalla pastel en 15 estilos, dibujados en tu móvil a partir de una semilla. Crea tu paleta con tus colores. Gratis, sin anuncios, sin cuenta y sin internet.",
+  "og_text": "Fondos pastel en 15 estilos que se dibujan en tu móvil. Gratis, sin anuncios, sin cuenta y sin internet.",
+  "intro": "Pastelia dibuja en tu móvil fondos de pantalla abstractos en tonos pastel, en 15 estilos distintos: de las mallas suaves al papel recortado, la seda o las formas orgánicas. Cada fondo sale de una semilla, así que la galería no tiene final, y puedes hacerlos con tus propios colores.",
   "key_facts": "Gratis · Sin anuncios · Sin cuenta · Sin internet",
   "nav_label": "Secciones",
   "theme_toggle": "Cambiar entre tema claro y oscuro",
@@ -36,7 +36,7 @@
   "features_title": "Hojea, toca y hazlo tuyo",
   "feature_titles": [
     "Una galería sin final",
-    "Doce estilos",
+    "Quince estilos",
     "Tus colores",
     "Otra versión, mismos colores",
     "Rotación",
@@ -63,9 +63,9 @@
     "Neutro",
     "Terrosa"
   ],
-  "styles_title": "12 estilos, una galería",
+  "styles_title": "15 estilos, una galería",
   "styles_lead": "Cada estilo dibuja a su manera. En el detalle cambias de uno a otro con un toque y se conservan la paleta y la semilla.",
-  "styles_figure": "Un fondo de muestra de cada uno de los 12 estilos",
+  "styles_figure": "Un fondo de muestra de cada uno de los 15 estilos",
   "styles": [
     "Malla",
     "Recorte",
@@ -78,7 +78,10 @@
     "Dunas",
     "Composición",
     "Bloques",
-    "Orgánico"
+    "Orgánico",
+    "Cantos",
+    "Prisma",
+    "Terrazo"
   ],
   "tweak_title": "Pruébalo con un fondo de verdad",
   "tweak_text": "Mueve la suavidad y el grano. En la app el fondo se vuelve a dibujar entero; aquí lo imitamos con un fondo real de Pastelia.",
@@ -101,7 +104,7 @@
     },
     {
       "question": "¿De dónde salen los fondos?",
-      "answer": "Los dibuja la app en tu móvil a partir de una semilla, en uno de sus 12 estilos. No son fotos, no los hace una IA y no se descarga nada."
+      "answer": "Los dibuja la app en tu móvil a partir de una semilla, en uno de sus 15 estilos. No son fotos, no los hace una IA y no se descarga nada."
     },
     {
       "question": "¿Qué es «Tus colores»?",
@@ -148,5 +151,5 @@
     "06-apply": "Pestaña Retocar de un fondo Seda azul con deslizadores de suavidad, grano y cantidad, Tus colores, Copiar receta y Aplicar en Bloqueo",
     "07-d-dark": "Galería a pantalla completa en tema oscuro, con un fondo Recorte rosa"
   },
-  "privacy_date": "2026-12-10"
+  "privacy_date": "2026-12-18"
 }

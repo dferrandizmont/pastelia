@@ -1,0 +1,51 @@
+appId: es.pastelia.app
+name: walkthrough-140
+---
+# New in 1.4.0: filter panel, "Ver todos" grid, "Volver al original" in Retocar.
+- launchApp
+- extendedWaitUntil:
+    visible: "Get started|Empezar|Comenzar|Open|Abrir"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Get started|Empezar|Comenzar"
+    commands:
+      - tapOn: "Get started|Empezar|Comenzar"
+- extendedWaitUntil:
+    visible: "Open|Abrir"
+    timeout: 20000
+- takeScreenshot: 140-gallery
+- tapOn: ".*(Filter|Filtro).*"
+- extendedWaitUntil:
+    visible: ".*(All styles|Todos los estilos).*"
+    timeout: 10000
+- takeScreenshot: 140-filter-panel
+- back
+- extendedWaitUntil:
+    visible: "Open|Abrir"
+    timeout: 10000
+- tapOn: "Open|Abrir"
+- extendedWaitUntil:
+    visible: ".*(See all styles|Ver todos los estilos).*"
+    timeout: 15000
+- takeScreenshot: 140-detail
+- tapOn: ".*(See all styles|Ver todos los estilos).*"
+- extendedWaitUntil:
+    visible: ".*(With these colors|Con estos colores).*"
+    timeout: 15000
+- takeScreenshot: 140-all-styles
+- scroll
+- scroll
+- scroll
+- takeScreenshot: 140-all-styles-bottom
+- back
+- extendedWaitUntil:
+    visible: ".*(Adjust|Retocar).*"
+    timeout: 10000
+- tapOn: ".*(Adjust|Retocar).*"
+- takeScreenshot: 140-adjust
+- scrollUntilVisible:
+    element: ".*(Back to the original|Volver al original).*"
+    timeout: 15000
+- takeScreenshot: 140-back-to-original
+- back

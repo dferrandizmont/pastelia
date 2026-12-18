@@ -57,6 +57,7 @@ void main() {
     RotationSource source = RotationSource.favorites,
     String? style,
     ColorFamily? family,
+    List<String> excluded = const [],
     int width = 1080,
     int count = defaultRotationCount,
     bool Function()? cancelled,
@@ -68,6 +69,7 @@ void main() {
     favorites: favorites,
     style: style,
     family: family,
+    excluded: excluded,
     width: width,
     height: 2400,
     count: count,
@@ -256,6 +258,105 @@ void main() {
     },
   );
 
+  for (final (style, family, oldLength, newLength) in [
+    (null, null, 12, 15),
+    (null, ColorFamily.pink, 11, 14),
+    ('seda', ColorFamily.pink, 1, 1),
+  ]) {
+    test(
+      '1.3.0 Surprise keeps its PNGs and advances with ${style ?? family ?? 'all styles'}',
+      () async {
+        catalog = Catalog.fromFeaturedJson(
+          await File('assets/featured.json').readAsString(),
+        );
+        generator = RotationQueue(files, catalog, render);
+        const rounds = 10;
+        const count = 5;
+        final oldCursor = rounds * oldLength;
+        final migratedCursor = (rounds - 1) * newLength + oldLength;
+        Recipe recipeAt(int index) =>
+            catalog.recipeAt(index, style: style, family: family);
+        final alreadyPlayed = [
+          for (var i = 0; i < oldCursor; i++)
+            recipeAt(i ~/ oldLength * newLength + i % oldLength),
+        ];
+        await queue.create(recursive: true);
+        final published = <Map<String, String>>[];
+        for (final recipe in alreadyPlayed.skip(oldCursor - count)) {
+          final code = recipe.toCode();
+          final name = '${sha256.convert(utf8.encode('1080:2400:$code'))}.png';
+          final bytes = png(recipe, 1080, 2400);
+          await File.fromUri(queue.uri.resolve(name)).writeAsBytes(bytes);
+          published.add({
+            'file': name,
+            'recipe': code,
+            'sha256': sha256.convert(bytes).toString(),
+          });
+        }
+        await manifest.writeAsString(
+          jsonEncode({
+            'width': 1080,
+            'height': 2400,
+            'nextCatalogIndex': oldCursor,
+            'source': 'surprise',
+            'selectedSource': 'surprise',
+            'style': style,
+            'family': family?.name,
+            'queueRevision': 3,
+            'entries': published,
+          }),
+        );
+
+        Future<void> refill(int size, {Object? regeneration}) => rebuild(
+          [],
+          source: RotationSource.surprise,
+          style: style,
+          family: family,
+          count: size,
+          regeneration: regeneration,
+        );
+
+        await refill(count);
+        expect(rendered, isEmpty);
+        expect(await entries(), published);
+        expect((await readManifest())['queueRevision'], 3);
+        expect((await readManifest())['nextCatalogIndex'], migratedCursor);
+
+        generator = RotationQueue(files, catalog, render);
+        await refill(8);
+        final added = [
+          for (var i = 0; i < 3; i++) recipeAt(migratedCursor + i),
+        ];
+        if (style == null) {
+          expect(added.map((recipe) => recipe.style), [
+            'cantos',
+            'prisma',
+            'terrazo',
+          ]);
+        }
+        final expanded = await entries();
+        expect(expanded.take(count), published);
+        expect(codes(expanded).skip(count), added.map((r) => r.toCode()));
+        expect(rendered.map((call) => call.$1), added.map((r) => r.toCode()));
+        expect((await readManifest())['nextCatalogIndex'], migratedCursor + 3);
+
+        generator = RotationQueue(files, catalog, render);
+        await refill(count, regeneration: Object());
+        final next = codes(await entries());
+        expect(next, [
+          for (var i = 3; i < 3 + count; i++)
+            recipeAt(migratedCursor + i).toCode(),
+        ]);
+        final seen = {
+          ...alreadyPlayed.map((recipe) => recipe.toCode()),
+          ...added.map((recipe) => recipe.toCode()),
+        };
+        expect(next.toSet().intersection(seen), isEmpty);
+        expect((await readManifest())['nextCatalogIndex'], migratedCursor + 8);
+      },
+    );
+  }
+
   for (final (source, hasFavorites, effectiveSource) in [
     (RotationSource.surprise, true, RotationSource.surprise),
     (RotationSource.favorites, false, RotationSource.surprise),
@@ -280,6 +381,7 @@ void main() {
               style: 'seda',
               family: ColorFamily.lilac,
               code: null,
+              excluded: '',
             ),
           ),
         );
@@ -1020,7 +1122,7 @@ void main() {
           rotationMode: RotationMode.daily,
           rotationSource: RotationSource.surprise,
           rotationCount: 5,
-          galleryPosition: (index: 0, style: style, family: null, code: null),
+          galleryPosition: (index: 0, style: style, family: null, code: null, excluded: ''),
         ),
       );
       final controller = RotationController(
@@ -1055,7 +1157,7 @@ void main() {
       await settings.update(
         (value) => value.copyWith(
           rotationSource: RotationSource.surprise,
-          galleryPosition: (index: 0, style: null, family: null, code: null),
+          galleryPosition: (index: 0, style: null, family: null, code: null, excluded: ''),
         ),
       );
       await controller.pending;
@@ -2209,7 +2311,7 @@ void main() {
         (value) => value.copyWith(
           rotationMode: RotationMode.onUnlock,
           rotationSource: RotationSource.surprise,
-          galleryPosition: (index: 0, style: 'seda', family: null, code: null),
+          galleryPosition: (index: 0, style: 'seda', family: null, code: null, excluded: ''),
         ),
       );
       final firstRefill = controller.pending;
@@ -2229,6 +2331,7 @@ void main() {
               style: 'capas',
               family: null,
               code: null,
+              excluded: '',
             ),
           ),
         );
@@ -2250,4 +2353,142 @@ void main() {
       expect(await queue.list().length, 15);
     },
   );
+  group('styles I do not want to see', () {
+    final skipped = (Catalog.styles.take(6).toList()..sort());
+    List<String> stylesOf(List<Map<String, Object?>> list) => [
+      for (final entry in list)
+        Recipe.fromCode(entry['recipe']! as String).style,
+    ];
+
+    test('the Surprise queue has none of them and follows the new cycle', () async {
+      await rebuild(
+        [],
+        source: RotationSource.surprise,
+        excluded: skipped,
+        count: 20,
+      );
+      final published = await entries();
+      expect(published, hasLength(20));
+      expect(stylesOf(published).toSet().intersection(skipped.toSet()), isEmpty);
+      expect(codes(published), [
+        for (var i = 0; i < 20; i++)
+          catalog.recipeAt(i, excluded: skipped).toCode(),
+      ]);
+      final manifest = await readManifest();
+      expect(manifest['excluded'], skipped);
+      expect(manifest['nextCatalogIndex'], 20);
+    });
+
+    test('the same exclusions keep the queue, in any order', () async {
+      await rebuild([], source: RotationSource.surprise, excluded: skipped);
+      final original = await readManifest();
+      rendered.clear();
+      await rebuild(
+        [],
+        source: RotationSource.surprise,
+        excluded: skipped.reversed.toList(),
+      );
+      expect(rendered, isEmpty);
+      expect(await readManifest(), original);
+    });
+
+    test('changing them makes a new batch without them, once', () async {
+      await rebuild([], source: RotationSource.surprise);
+      final before = codes(await entries()).toSet();
+      expect(
+        stylesOf(await entries()).toSet().intersection(skipped.toSet()),
+        isNotEmpty,
+      );
+      rendered.clear();
+
+      await rebuild([], source: RotationSource.surprise, excluded: skipped);
+      final after = await entries();
+      expect(after, hasLength(defaultRotationCount));
+      expect(stylesOf(after).toSet().intersection(skipped.toSet()), isEmpty);
+      expect(codes(after).toSet().intersection(before), isEmpty);
+      expect(rendered.map((call) => call.$1), codes(after));
+      expect((await readManifest())['excluded'], skipped);
+
+      // And back to all of them: a new batch, and the key is gone.
+      rendered.clear();
+      await rebuild([], source: RotationSource.surprise);
+      expect(rendered, hasLength(defaultRotationCount));
+      expect(await readManifest(), isNot(contains('excluded')));
+      rendered.clear();
+      await rebuild([], source: RotationSource.surprise);
+      expect(rendered, isEmpty);
+    });
+
+    test('a queue from 1.3.0, without the key, is kept with none excluded', () async {
+      await rebuild([], source: RotationSource.surprise);
+      expect(await readManifest(), isNot(contains('excluded')));
+      rendered.clear();
+      await rebuild([], source: RotationSource.surprise);
+      expect(rendered, isEmpty);
+    });
+
+    test('a fixed style takes no exclusions', () async {
+      await rebuild([], source: RotationSource.surprise, style: 'seda');
+      final original = await readManifest();
+      rendered.clear();
+      await rebuild([], source: RotationSource.surprise, style: 'seda');
+      expect(rendered, isEmpty);
+      expect(await readManifest(), original);
+    });
+
+    test('the controller rebuilds the queue when the exclusions change', () async {
+      final settings = await SettingsStore.open(files);
+      final favorites = await FavoritesStore.open(files);
+      addTearDown(settings.dispose);
+      addTearDown(favorites.dispose);
+      await settings.update(
+        (value) => value.copyWith(
+          rotationMode: RotationMode.daily,
+          rotationSource: RotationSource.surprise,
+          rotationCount: 5,
+        ),
+      );
+      final controller = RotationController(
+        catalog,
+        settings,
+        favorites,
+        supportDirectory: () async => files,
+        createQueue: (_, _) => generator,
+      );
+      addTearDown(controller.dispose);
+      controller.setForeground(true);
+      await controller.pending;
+      final original = codes(await entries());
+      expect(original, hasLength(5));
+      expect(
+        stylesOf(await entries()).toSet().intersection(skipped.toSet()),
+        isNotEmpty,
+      );
+
+      await settings.update((value) => value.copyWith(excludedStyles: skipped));
+      await controller.pending;
+      final after = await entries();
+      expect(after, hasLength(5));
+      expect(stylesOf(after).toSet().intersection(skipped.toSet()), isEmpty);
+      expect(codes(after).toSet().intersection(original.toSet()), isEmpty);
+      expect((await readManifest())['excluded'], skipped);
+
+      // Choosing a style fixes the gallery: the exclusions stop applying.
+      await settings.update(
+        (value) => value.copyWith(
+          galleryPosition: (
+            index: 0,
+            style: skipped.first,
+            family: null,
+            code: null,
+            excluded: '',
+          ),
+        ),
+      );
+      await controller.pending;
+      final fixed = await entries();
+      expect(stylesOf(fixed).toSet(), {skipped.first});
+      expect(await readManifest(), isNot(contains('excluded')));
+    });
+  });
 }

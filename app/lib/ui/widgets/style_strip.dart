@@ -8,7 +8,7 @@ import '../../engine/styles/styles.dart' as registry;
 import '../../l10n/app_localizations.dart';
 import '../labels.dart';
 import '../theme/tokens.dart';
-import 'controls.dart' show shortDuration;
+import 'controls.dart' show PSelectionRing, PTapTarget, shortDuration;
 import 'icons.dart';
 import 'thumbnail_tile.dart';
 
@@ -23,6 +23,7 @@ class StyleStrip extends StatefulWidget {
     required this.onSelected,
     this.enabled = true,
     this.styles,
+    this.onViewAll,
   });
 
   final Recipe recipe;
@@ -31,6 +32,10 @@ class StyleStrip extends StatefulWidget {
 
   /// Off while something that uses the recipe is running.
   final bool enabled;
+
+  /// «Ver todos», next to the title: opens the grid of every style. Without
+  /// it the strip has no such button.
+  final VoidCallback? onViewAll;
 
   /// The styles to offer, in order. The registry's by default.
   @visibleForTesting
@@ -86,7 +91,7 @@ class _StyleStripState extends State<StyleStrip> {
       final painter = TextPainter(
         text: TextSpan(
           text: styleLabel(l10n, style.id),
-          style: _labelStyle(selected: true, color: const Color(0xFF000000)),
+          style: styleNameStyle(selected: true, color: const Color(0xFF000000)),
         ),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
@@ -194,29 +199,53 @@ class _StyleStripState extends State<StyleStrip> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(right: PasteliaSpace.xs),
-              child: Text(l10n.styleStripTitle, style: PasteliaText.section(t)),
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: PasteliaSpace.xs),
+                    child: Text(
+                      l10n.styleStripTitle,
+                      style: PasteliaText.section(t),
+                    ),
+                  ),
+                  if (selected >= 0)
+                    Padding(
+                      padding: const EdgeInsets.only(right: PasteliaSpace.xs),
+                      child: Text(
+                        l10n.styleStripPosition(
+                          name,
+                          selected + 1,
+                          styles.length,
+                        ),
+                        style: PasteliaText.style(13, 20, 500, t.inkSecondary),
+                      ),
+                    ),
+                ],
+              ),
             ),
-            if (selected >= 0)
-              Text(
-                l10n.styleStripPosition(name, selected + 1, styles.length),
-                style: PasteliaText.style(13, 20, 500, t.inkSecondary),
+            if (widget.onViewAll != null)
+              _ViewAll(
+                label: l10n.allStylesAction,
+                semanticsLabel: l10n.allStylesActionLabel,
+                onPressed: widget.enabled ? widget.onViewAll : null,
               ),
           ],
         ),
-        const SizedBox(height: 6),
+        // The 48 dp of «Ver todos» already leave room under the title.
+        SizedBox(height: widget.onViewAll == null ? 6 : 0),
         SizedBox(
           height:
               4 +
               68 +
               6 +
               16 * MediaQuery.textScalerOf(context).scale(12) / 12 +
-              6,
+              2,
           child: Stack(
             children: [
               Semantics(
@@ -291,7 +320,41 @@ class _StyleStripState extends State<StyleStrip> {
   }
 }
 
-TextStyle _labelStyle({required bool selected, required Color color}) =>
+/// «Ver todos»: a text button with a grid icon that opens every style at once.
+class _ViewAll extends StatelessWidget {
+  const _ViewAll({
+    required this.label,
+    required this.semanticsLabel,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String semanticsLabel;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = PasteliaTokens.of(context);
+    return PTapTarget(
+      label: semanticsLabel,
+      onPressed: onPressed,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PasteliaSpace.xs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PIcon(PIcons.grid, size: 16, color: t.ink),
+            const SizedBox(width: 6),
+            Flexible(child: Text(label, style: PasteliaText.label(t))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The name under a style, in the strip and in the grid of all styles.
+TextStyle styleNameStyle({required bool selected, required Color color}) =>
     PasteliaText.style(12, 16, selected ? 700 : 500, color);
 
 class _Fade extends StatelessWidget {
@@ -412,23 +475,9 @@ class _StyleChoiceState extends State<_StyleChoice> {
                     ),
                   ),
           ),
-          if (selected || _focused)
-            Positioned(
-              left: -4,
-              right: -4,
-              top: -4,
-              bottom: -4,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    // The keyboard focus is a thicker ring (and an underlined
-                    // name below), so it never reads as «selected».
-                    border: Border.all(color: t.ink, width: _focused ? 3.5 : 2),
-                    borderRadius: BorderRadius.circular(PasteliaRadius.chip),
-                  ),
-                ),
-              ),
-            ),
+          // The keyboard focus is a thicker ring (and an underlined name
+          // below), so it never reads as «selected».
+          if (selected || _focused) PSelectionRing(width: _focused ? 3.5 : 2),
         ],
       ),
     );
@@ -463,7 +512,7 @@ class _StyleChoiceState extends State<_StyleChoice> {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style:
-                    _labelStyle(
+                    styleNameStyle(
                       selected: selected,
                       color: available ? t.ink : t.inkSecondary,
                     ).copyWith(

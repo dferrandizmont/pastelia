@@ -19,6 +19,7 @@ typedef _Options = ({
   int count,
   String? style,
   ColorFamily? family,
+  List<String> excluded,
 });
 
 typedef RotationProgress = ({int done, int total, bool isGenerating});
@@ -161,12 +162,15 @@ final class RotationController {
   _Options _readOptions() {
     final settings = _settings.value;
     final gallery = settings.galleryPosition;
+    final style = Catalog.styles.contains(gallery.style) ? gallery.style : null;
     return (
       mode: settings.rotationMode,
       source: settings.rotationSource,
       count: settings.rotationCount,
-      style: Catalog.styles.contains(gallery.style) ? gallery.style : null,
+      style: style,
       family: gallery.family,
+      // A fixed style has nothing to leave out.
+      excluded: style == null ? settings.excludedStyles : const [],
     );
   }
 
@@ -178,7 +182,9 @@ final class RotationController {
       _disablePending = true;
     }
     final filtersChanged =
-        next.style != previous.style || next.family != previous.family;
+        next.style != previous.style ||
+        next.family != previous.family ||
+        !listEquals(next.excluded, previous.excluded);
     final drawsFromSurprise =
         next.source == RotationSource.surprise || _favorites.value.isEmpty;
     final countChanged = next.count != previous.count;
@@ -305,6 +311,7 @@ final class RotationController {
           favorites: favorites,
           style: options.style,
           family: options.family,
+          excluded: options.excluded,
           width: width,
           height: height,
           count: options.count,

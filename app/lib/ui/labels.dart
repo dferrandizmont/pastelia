@@ -19,8 +19,24 @@ String styleLabel(AppL10n l10n, String style) => switch (style) {
   'composicion' => l10n.styleComposicion,
   'bloques' => l10n.styleBloques,
   'organico' => l10n.styleOrganico,
+  'cantos' => l10n.styleCantos,
+  'prisma' => l10n.stylePrisma,
+  'terrazo' => l10n.styleTerrazo,
   _ => style,
 };
+
+/// «All but Terrazzo» for one style left out, «All but 2» for more.
+String allButLabel(AppL10n l10n, List<String> excluded) => excluded.length == 1
+    ? l10n.filterAllButStyle(styleLabel(l10n, excluded.single))
+    : l10n.filterAllBut(excluded.length);
+
+/// The label of the button that opens the list of styles left out.
+String hideStylesLabel(AppL10n l10n, List<String> excluded) =>
+    switch (excluded.length) {
+      0 => l10n.filterHideStyles,
+      1 => l10n.filterHideStylesOne(styleLabel(l10n, excluded.single)),
+      _ => l10n.filterHideStylesCount(excluded.length),
+    };
 
 String familyLabel(AppL10n l10n, ColorFamily family) => switch (family) {
   ColorFamily.lilac => l10n.familyLilac,

@@ -105,6 +105,15 @@ abstract final class PIcons {
     'M12 3a9 9 0 0 1 0 18z',
   ]);
   static const upload = PIconData(['M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14']);
+
+  /// Four tiles: «Ver todos» the styles side by side.
+  static final grid = PIconData([
+    _rrect(4, 4, 7, 7, 1.5),
+    _rrect(13, 4, 7, 7, 1.5),
+    _rrect(4, 13, 7, 7, 1.5),
+    _rrect(13, 13, 7, 7, 1.5),
+  ]);
+
   static const star = PIconData([
     'M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z',
   ]);

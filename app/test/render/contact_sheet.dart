@@ -8,40 +8,80 @@ import 'package:pastelia/render/style_renderer.dart';
 
 typedef _Tile = ({Recipe recipe, int column, int row});
 
-void contactSheetTest(String style) => testContactSheet(style);
+void contactSheetTest(String style, {List<Recipe> userRecipes = const []}) =>
+    testContactSheet(style, userRecipes: userRecipes);
 
-void testContactSheet(String style) {
+void testContactSheet(String style, {List<Recipe> userRecipes = const []}) {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  const columns = 6;
   final rows = Platform.environment['PASTELIA_CONTACT'] == '48' ? 8 : 4;
-  test(
-    'renders ${6 * rows} seeds of $style with the runtime shader',
-    () async {
-      const columns = 6;
-      final folder = await Directory('build/contact/$style')
-          .create(recursive: true);
-      await _renderSheet(
-        File('${folder.path}/sheet.png'),
-        [
-          for (var index = 0; index < columns * rows; index++)
-            (
-              recipe: Recipe(seed: index + 1, style: style),
-              column: index % columns,
-              row: index ~/ columns,
-            ),
-        ],
-        columns: columns,
-        rows: rows,
-        writeTiles: true,
-      );
-    },
-    skip: !const ['1', '48'].contains(Platform.environment['PASTELIA_CONTACT']),
-  );
+  final enabled = const [
+    '1',
+    '48',
+  ].contains(Platform.environment['PASTELIA_CONTACT']);
+  final seeds = [
+    for (var i = 0; i < columns * rows; i++) Recipe(seed: i + 1, style: style),
+  ];
+  List<_Tile> grid(List<Recipe> recipes) => [
+    for (final (index, recipe) in recipes.indexed)
+      (recipe: recipe, column: index % columns, row: index ~/ columns),
+  ];
+  test('renders ${6 * rows} seeds of $style with the runtime shader', () async {
+    final folder = await Directory('build/contact/$style')
+        .create(recursive: true);
+    await _renderSheet(
+      File('${folder.path}/sheet.png'),
+      grid(seeds),
+      columns: columns,
+      rows: rows,
+      writeTiles: true,
+    );
+  }, skip: !enabled);
+  if (userRecipes.isEmpty) return;
+  test('renders user palettes and native-size thumbnails of $style', () async {
+    final folder = await Directory('build/contact/$style')
+        .create(recursive: true);
+    final userRows = (userRecipes.length + columns - 1) ~/ columns;
+    await _renderSheet(
+      File('${folder.path}/user.png'),
+      grid(userRecipes),
+      columns: columns,
+      rows: userRows,
+    );
+    await _renderSheet(
+      File('${folder.path}/thumbnails.png'),
+      grid([...seeds, ...userRecipes]),
+      columns: columns,
+      rows: rows + userRows,
+      width: 42,
+      height: 88,
+    );
+  }, skip: !enabled);
+}
+
+void testUserContactSheet(String style, List<Recipe> recipes) {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('renders six user palettes of $style with the runtime shader', () async {
+    const columns = 3;
+    expect(recipes, hasLength(6));
+    final folder = await Directory('build/contact/$style')
+        .create(recursive: true);
+    await _renderSheet(
+      File('${folder.path}/sheet-user.png'),
+      [
+        for (final (index, recipe) in recipes.indexed)
+          (recipe: recipe, column: index % columns, row: index ~/ columns),
+      ],
+      columns: columns,
+      rows: 2,
+    );
+  }, skip: Platform.environment['PASTELIA_CONTACT'] != '1');
 }
 
 void testFeaturedContactSheet() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('renders the featured recipes for the eleven new styles', () async {
+  test('renders 14 columns of featured recipes', () async {
     const rows = 4;
     final codes = jsonDecode(
       await File('assets/featured.json').readAsString(),
@@ -52,7 +92,7 @@ void testFeaturedContactSheet() {
       if (recipe.style == 'malla') continue;
       (byStyle[recipe.style] ??= []).add(recipe);
     }
-    expect(byStyle, hasLength(11));
+    expect(byStyle, hasLength(14));
     for (final recipes in byStyle.values) {
       expect(recipes, hasLength(rows));
     }
@@ -76,9 +116,9 @@ Future<void> _renderSheet(
   required int columns,
   required int rows,
   bool writeTiles = false,
+  int width = 270,
+  int height = 600,
 }) async {
-  const width = 270;
-  const height = 600;
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
   final images = <ui.Image>[];
@@ -88,6 +128,7 @@ Future<void> _renderSheet(
       final renderer = await StyleRenderer.load(
         recipe.style,
         engineVersion: recipe.engineVersion,
+        allowUnavailable: true,
       );
       final image = await renderer.renderImage(recipe, width, height);
       images.add(image);

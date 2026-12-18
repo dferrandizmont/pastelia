@@ -1114,7 +1114,7 @@ abstract class AppL10n {
   /// No description provided for @welcomeBrowseBody.
   ///
   /// In en, this message translates to:
-  /// **'Explore 12 styles and discover wallpapers with different shapes, textures and palettes.'**
+  /// **'Explore 15 styles and discover wallpapers with different shapes, textures and palettes.'**
   String get welcomeBrowseBody;
 
   /// No description provided for @welcomeTweakTitle.
@@ -1213,6 +1213,66 @@ abstract class AppL10n {
   /// **'All'**
   String get filterAll;
 
+  /// No description provided for @filterAllBut.
+  ///
+  /// In en, this message translates to:
+  /// **'All but {count}'**
+  String filterAllBut(int count);
+
+  /// No description provided for @filterAllButStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'All but {style}'**
+  String filterAllButStyle(String style);
+
+  /// No description provided for @filterHideStylesOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles I don\'t want to see: {style}'**
+  String filterHideStylesOne(String style);
+
+  /// No description provided for @filterHideStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles I don\'t want to see'**
+  String get filterHideStyles;
+
+  /// No description provided for @filterHideStylesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles I don\'t want to see: {count}'**
+  String filterHideStylesCount(int count);
+
+  /// No description provided for @filterHideStylesNeedsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles I don\'t want to see. Choose All styles first.'**
+  String get filterHideStylesNeedsAll;
+
+  /// No description provided for @excludeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles to show'**
+  String get excludeTitle;
+
+  /// No description provided for @excludeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncheck the styles you don\'t want to see in the gallery, in Surprise me and in the rotation. One always stays on.'**
+  String get excludeHint;
+
+  /// No description provided for @excludeLastOne.
+  ///
+  /// In en, this message translates to:
+  /// **'This one stays on: at least one style must be shown.'**
+  String get excludeLastOne;
+
+  /// No description provided for @excludeShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all styles'**
+  String get excludeShowAll;
+
   /// No description provided for @wallpaperCaption.
   ///
   /// In en, this message translates to:
@@ -1296,6 +1356,24 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Organic'**
   String get styleOrganico;
+
+  /// No description provided for @styleCantos.
+  ///
+  /// In en, this message translates to:
+  /// **'Pebbles'**
+  String get styleCantos;
+
+  /// No description provided for @stylePrisma.
+  ///
+  /// In en, this message translates to:
+  /// **'Prism'**
+  String get stylePrisma;
+
+  /// No description provided for @styleTerrazo.
+  ///
+  /// In en, this message translates to:
+  /// **'Terrazzo'**
+  String get styleTerrazo;
 
   /// No description provided for @styleSoon.
   ///
@@ -2082,6 +2160,60 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Remove wallpaper {style}, seed {seed}, {detail}, from favorites'**
   String removeFromFavoritesAmong(String style, int seed, String detail);
+
+  /// No description provided for @allStylesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get allStylesAction;
+
+  /// No description provided for @allStylesActionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'See all styles with these colors'**
+  String get allStylesActionLabel;
+
+  /// No description provided for @allStylesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All styles'**
+  String get allStylesTitle;
+
+  /// No description provided for @allStylesColors.
+  ///
+  /// In en, this message translates to:
+  /// **'With these colors'**
+  String get allStylesColors;
+
+  /// No description provided for @allStylesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap one to go back to the wallpaper in that style. The colors and the seed stay the same.'**
+  String get allStylesNote;
+
+  /// No description provided for @backToOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the original'**
+  String get backToOriginal;
+
+  /// No description provided for @backToOriginalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brings back the wallpaper as it was when you opened it, with its style, colors and adjustments.'**
+  String get backToOriginalHint;
+
+  /// No description provided for @galleryColorsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Change this wallpaper\'s colors'**
+  String get galleryColorsHint;
+
+  /// No description provided for @galleryToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the start'**
+  String get galleryToStart;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

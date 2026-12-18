@@ -1,9 +1,9 @@
 {
   "name": "Pastelia",
   "title": "Pastelia · Pastel wallpapers that never run out",
-  "description": "Pastel wallpapers in 12 styles, drawn on your phone from a seed. Build a palette from your own colors. Free, no ads, no account and no internet.",
-  "og_text": "Pastel wallpapers in 12 styles, drawn on your phone. Free, no ads, no account and no internet.",
-  "intro": "Pastelia draws abstract pastel wallpapers on your phone, in 12 different styles: from soft meshes to cut paper, silk or organic shapes. Every wallpaper comes from a seed, so the gallery never ends, and you can make them with your own colors.",
+  "description": "Pastel wallpapers in 15 styles, drawn on your phone from a seed. Build a palette from your own colors. Free, no ads, no account and no internet.",
+  "og_text": "Pastel wallpapers in 15 styles, drawn on your phone. Free, no ads, no account and no internet.",
+  "intro": "Pastelia draws abstract pastel wallpapers on your phone, in 15 different styles: from soft meshes to cut paper, silk or organic shapes. Every wallpaper comes from a seed, so the gallery never ends, and you can make them with your own colors.",
   "key_facts": "Free · No ads · No account · No internet",
   "nav_label": "Sections",
   "theme_toggle": "Switch between light and dark theme",
@@ -36,7 +36,7 @@
   "features_title": "Browse, tap, make it yours",
   "feature_titles": [
     "A gallery with no end",
-    "Twelve styles",
+    "Fifteen styles",
     "Your colors",
     "Another version, same colors",
     "Rotation",
@@ -63,9 +63,9 @@
     "Neutral",
     "Earthy"
   ],
-  "styles_title": "12 styles, one gallery",
+  "styles_title": "15 styles, one gallery",
   "styles_lead": "Each style draws in its own way. In the detail view you switch from one to another with a tap and the palette and the seed carry over.",
-  "styles_figure": "A sample wallpaper from each of the 12 styles",
+  "styles_figure": "A sample wallpaper from each of the 15 styles",
   "styles": [
     "Mesh",
     "Cutout",
@@ -78,7 +78,10 @@
     "Dunes",
     "Composition",
     "Blocks",
-    "Organic"
+    "Organic",
+    "Pebbles",
+    "Prism",
+    "Terrazzo"
   ],
   "tweak_title": "Try it on a real wallpaper",
   "tweak_text": "Move the softness and the grain. In the app the whole wallpaper is drawn again; here we imitate it with a real Pastelia wallpaper.",
@@ -101,7 +104,7 @@
     },
     {
       "question": "Where do the wallpapers come from?",
-      "answer": "The app draws them on your phone from a seed, in one of its 12 styles. They are not photos, no AI makes them and nothing is downloaded."
+      "answer": "The app draws them on your phone from a seed, in one of its 15 styles. They are not photos, no AI makes them and nothing is downloaded."
     },
     {
       "question": "What is “Your colors”?",
@@ -148,5 +151,5 @@
     "06-apply": "Adjust tab of a blue Silk wallpaper with softness, grain and amount sliders, Your colors, Copy recipe and Apply to lock",
     "07-d-dark": "Full-screen gallery in the dark theme, showing a pink Cutout wallpaper"
   },
-  "privacy_date": "2026-12-10"
+  "privacy_date": "2026-12-18"
 }

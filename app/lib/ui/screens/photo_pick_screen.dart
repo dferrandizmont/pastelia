@@ -180,11 +180,26 @@ class _PhotoPickScreenState extends State<PhotoPickScreen> {
                   at.dx - left - half,
                   at.dy - (top + half),
                 ),
+                // No shadow in the decoration: the magnifier paints it over
+                // the lens, so it would tint the photo (QA 1.3.0, F3).
                 decoration: const MagnifierDecoration(
                   shape: CircleBorder(
                     side: BorderSide(color: Color(0xFFFFFFFF), width: 3),
                   ),
-                  shadows: [BoxShadow(color: Color(0x66000000), blurRadius: 6)],
+                ),
+              ),
+              // A thin dark line just inside the white rim, so the lens still
+              // stands out on a light photo without tinting what it shows.
+              Padding(
+                padding: const EdgeInsets.all(3),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0x66000000),
+                      width: 1,
+                    ),
+                  ),
                 ),
               ),
               // The crosshair: the pixel the lens is centred on.

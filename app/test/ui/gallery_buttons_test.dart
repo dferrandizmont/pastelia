@@ -208,6 +208,7 @@ void main() {
                 style: 'composicion',
                 family: family,
                 code: null,
+                excluded: '',
               ),
             ),
           );

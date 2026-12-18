@@ -11,7 +11,7 @@
 [![Descargas](https://img.shields.io/github/downloads/dferrandizmont/pastelia/total?label=descargas&color=C8714C)](https://github.com/dferrandizmont/pastelia/releases)
 [![Buy Me a Coffee](https://img.shields.io/badge/Inv%C3%ADtame_a_un_caf%C3%A9-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/danielmf.dev)
 
-Pastelia dibuja en tu dispositivo fondos de pantalla pastel abstractos a partir de una semilla reproducible, en 12 estilos que van de las mallas suaves al papel recortado, la seda o las formas orgánicas. Recorre una galería a pantalla completa sin final, retoca cualquier fondo o crea una paleta con tus propios colores, sin necesidad de fotos, sin IA y sin descargar nada.
+Pastelia dibuja en tu dispositivo fondos de pantalla pastel abstractos a partir de una semilla reproducible, en 15 estilos que van de las mallas suaves al papel recortado, la seda o las formas orgánicas. Recorre una galería a pantalla completa sin final, retoca cualquier fondo o crea una paleta con tus propios colores, sin necesidad de fotos, sin IA y sin descargar nada.
 
 **Gratis · Sin anuncios · Sin cuenta · Funciona sin conexión · Código abierto**
 
@@ -59,7 +59,7 @@ Pulsa una captura para ampliarla.
 ## Funciones
 
 - **Galería sin final.** Cada fondo se dibuja en tu dispositivo a partir de una semilla, así que nunca se acaban.
-- **Doce estilos.** Cambia entre Malla, Recorte, Esmerilado, Seda, Dunas, Orgánico y seis más con un toque, conservando la paleta y la semilla.
+- **Quince estilos.** Cambia entre Malla, Recorte, Esmerilado, Seda, Cantos, Prisma, Terrazo y ocho más con un toque, conservando la paleta y la semilla.
 - **Rotación.** En Android, un fondo animado cambia cada día o al desbloquear, con tus favoritos o con Sorpréndeme. En iPhone no hay rotación.
 - **Tus colores.** Elige de uno a cuatro colores por HEX o RGB, en la rueda o desde una foto, hasta cuatro de una vez, y ajusta lo pastel que es cada uno.
 - **Otra versión.** Prueba otra composición y marca Conservar estos colores para cambiar solo las formas.
@@ -87,7 +87,7 @@ Pastelia funciona por completo en tu dispositivo, sin cuentas, sin anuncios, sin
 
 ## Novedades
 
-La versión 1.3.0 añade fondos Recientes a Rotación en Android, Conservar estos colores en Otra versión y hasta cuatro colores de una foto. Consulta [CHANGELOG.es.md](CHANGELOG.es.md) o las [versiones publicadas](https://github.com/dferrandizmont/pastelia/releases).
+La versión 1.4.0 añade tres estilos nuevos (Cantos, Prisma y Terrazo, quince en total), Ver todos para ver tus colores en todos los estilos a la vez, Volver al original y la opción de ocultar los estilos que no quieras ver en la galería y en la rotación. Consulta [CHANGELOG.es.md](CHANGELOG.es.md) o las [versiones publicadas](https://github.com/dferrandizmont/pastelia/releases).
 
 ## Contribuir
 

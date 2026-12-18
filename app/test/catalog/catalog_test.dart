@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pastelia/catalog/catalog.dart';
@@ -86,8 +87,9 @@ void main() {
           .toList();
       expect(featured, isNotEmpty);
       final filtered = Catalog(featured: featured);
+      final cycleLength = catalog.cycleLength(family: family);
       final styles = catalog
-          .page(0, 11, family: family)
+          .page(0, cycleLength, family: family)
           .map((recipe) => recipe.style)
           .toList();
       final papelSlot = styles.indexOf('papel');
@@ -100,7 +102,7 @@ void main() {
       expect(fallbacks.map(colorFamilyOf), everyElement(family));
       expect(fallbacks.map((recipe) => recipe.toCode()).toSet(), hasLength(2));
       expect(
-        catalog.page(0, 12, family: family).map(colorFamilyOf),
+        catalog.page(0, cycleLength + 1, family: family).map(colorFamilyOf),
         everyElement(family),
       );
       final organic = catalog.recipeAt(0, style: 'organico', family: family);
@@ -138,6 +140,12 @@ void main() {
       featured.map((recipe) => recipe.toCode()),
       isNot(contains(fallback.toCode())),
     );
+
+    final mixedIndex = featured.length * filtered.cycleLength(family: family);
+    final mixedFallback = filtered.recipeAt(mixedIndex, family: family);
+    expect(mixedFallback.seed, reserve.seed);
+    expect(mixedFallback.variant, 1);
+    expect(filtered.indexOf(mixedFallback, family: family), mixedIndex);
   });
 
   test('measures the cost of each filter over 1000 generated indices', () {
@@ -227,7 +235,7 @@ void main() {
         .cast<String>()
         .map(Recipe.fromCode)
         .toList();
-    expect(featured.map((recipe) => recipe.toCode()).toSet(), hasLength(68));
+    expect(featured.map((recipe) => recipe.toCode()).toSet(), hasLength(80));
     expect(Catalog.styles, [
       'malla',
       'papel',
@@ -241,6 +249,9 @@ void main() {
       'composicion',
       'bloques',
       'organico',
+      'cantos',
+      'prisma',
+      'terrazo',
     ]);
     final cycleLength = Catalog.styles.length;
     expect(
@@ -273,14 +284,14 @@ void main() {
     }
   });
 
-  test('the sand filter cycles through all 11 pastel styles', () {
+  test('the sand filter cycles through all 14 pastel styles', () {
     final catalog = Catalog.fromFeaturedJson(
       File('assets/featured.json').readAsStringSync(),
     );
     const family = ColorFamily.sand;
-    final recipes = catalog.page(0, 12, family: family);
+    final recipes = catalog.page(0, 15, family: family);
     // Organic uses the earthy palette by default. Sand starts the next cycle
-    // with Mesh at index 11.
+    // with Mesh at index 14.
     expect(recipes.map((recipe) => recipe.style), [
       ...Catalog.styles.where((style) => style != 'organico'),
       'malla',
@@ -292,7 +303,7 @@ void main() {
             .map(Recipe.fromCode)
             .where((recipe) => colorFamilyOf(recipe) == family);
     final generated = Catalog();
-    for (final recipe in recipes.take(11)) {
+    for (final recipe in recipes.take(14)) {
       final matches = featured.where((item) => item.style == recipe.style);
       final expected =
           matches.firstOrNull ??
@@ -401,9 +412,9 @@ void main() {
   test('index draws reach both ends of the filtered and unfiltered ranges', () {
     final catalog = Catalog();
     for (final (style, family, slots, cycles) in [
-      (null, null, 12, 1 << 32),
+      (null, null, 15, 1 << 32),
       ('dunas', null, 1, 1 << 32),
-      (null, ColorFamily.pink, 11, 1 << 24),
+      (null, ColorFamily.pink, 14, 1 << 24),
       ('organico', ColorFamily.pink, 1, 1 << 24),
     ]) {
       for (final upper in [false, true]) {
@@ -424,5 +435,146 @@ void main() {
 
   test('surprise produces a valid malla recipe', () {
     expect(Recipe.fromCode(Catalog().surprise().toCode()).style, 'malla');
+  });
+
+  group('indexOf', () {
+    final featured = [
+      Recipe(seed: 12),
+      Recipe(seed: 21, style: 'papel'),
+      Recipe(seed: 30, style: 'modulo'),
+      Recipe(seed: 12, style: 'seda'),
+    ];
+    final filters = <(String?, ColorFamily?)>[
+      (null, null),
+      ('seda', null),
+      ('malla', null),
+      (null, ColorFamily.pink),
+      (null, ColorFamily.terrosa),
+      ('malla', ColorFamily.lilac),
+      ('organico', ColorFamily.pink),
+    ];
+
+    test('finds the place of any wallpaper of every filter', () {
+      final catalog = Catalog(featured: featured);
+      for (final (style, family) in filters) {
+        for (final index in [0, 1, 2, 5, 11, 12, 13, 100, 2400, 12000, 12001]) {
+          final recipe = catalog.recipeAt(index, style: style, family: family);
+          final found = catalog.indexOf(recipe, style: style, family: family);
+          expect(found, isNotNull, reason: '$style $family $index');
+          expect(
+            catalog.recipeAt(found!, style: style, family: family).toCode(),
+            recipe.toCode(),
+            reason: '$style $family $index',
+          );
+        }
+      }
+    });
+
+    test('does not find a wallpaper that is not in that gallery', () {
+      final catalog = Catalog(featured: featured);
+      // A variant nobody made, a style outside the filter, and a recipe that
+      // belongs to another family.
+      expect(
+        catalog.indexOf(Recipe(seed: 5, variant: 3), style: 'malla'),
+        isNull,
+      );
+      expect(catalog.indexOf(Recipe(seed: 5), style: 'seda'), isNull);
+      expect(
+        catalog.indexOf(Recipe(seed: 7), family: ColorFamily.terrosa),
+        isNull,
+      );
+    });
+
+    // R1: more styles make every cycle longer, so a saved index lands far from
+    // where its wallpaper is now. findNearby only looks 24 cycles around.
+    for (final (family, label) in [
+      (null, 'the mixed gallery'),
+      (ColorFamily.pink, 'a pastel filter'),
+    ]) {
+      test(
+        'finds a saved position again after styles were added to $label',
+        () {
+          final catalog = Catalog(featured: featured);
+          final now = [
+            for (final style in registry.styles.values)
+              if (style.available &&
+                  (family == null ||
+                      style.defaultPaletteFamily != PaletteFamily.terrosa))
+                style.id,
+          ];
+          // Cantos, Prisma and Terrazo were added after these positions.
+          final before = now.take(family == null ? 12 : 11).toList();
+          for (final rank in [200, 1000]) {
+            for (final slot in [0, 3, before.length - 1]) {
+              final newIndex = rank * now.length + now.indexOf(before[slot]);
+              final recipe = catalog.recipeAt(newIndex, family: family);
+              final oldIndex = rank * before.length + slot;
+              if (rank == 1000) {
+                expect(
+                  catalog.findNearby(recipe, oldIndex, family: family),
+                  isNull,
+                  reason: 'the 24 cycles around are not enough',
+                );
+              }
+              expect(
+                catalog.indexOf(recipe, family: family),
+                newIndex,
+                reason: '$label rank $rank slot $slot',
+              );
+            }
+          }
+        },
+      );
+    }
+  });
+
+  test('fixed-style gallery codes and order match 1.3.0', () {
+    final catalog = Catalog.fromFeaturedJson(
+      File('assets/featured.json').readAsStringSync(),
+    );
+    // SHA-256 of the newline-separated codes from the v1.3.0 catalog.
+    const expected = {
+      'malla':
+          '4fef4ca5e2d39d15a5e44d95539e6c1ce32322c29cdfad28cb08df93a7680261',
+      'papel':
+          'db2b77fc869af1f94c02929ceb74aade0ada277d10b6d96f91ca519abfd6d2bf',
+      'modulo':
+          '48197102438ad91e71cd78fbef0140c63c9cc9417048ef932ddf7e4b0c8cea4c',
+      'relieve':
+          '9f6cae61861fe541ecd5ea2926a2336680e04faaaac36f01215936e7b7809a4b',
+      'vidrio':
+          'f4296f0f743320146ac16f7dfa8585824dec6683bd1aa16f80ede5e235e7b94c',
+      'tinta':
+          '25a3257438e612ef0644dd4bee87fd63ef0c284d411240fa12fd1833a5d72619',
+      'seda':
+          'e98327f8fec6f13bc3cfdaeac8369f175ddb2d9881bbb3a6006db62d9c5127f5',
+      'capas':
+          'a1c369d36fa0e6cc9151dc4ec33982e4709fa9fc5863fe35fe8b07ea02210a11',
+      'dunas':
+          '2a1d1d913468e9dc546f02b45d760e74926f2579810b344e6e878c9c31fb5f20',
+      'composicion':
+          '65c5545daa552ea5927f2b67e2fe1c424a58a75d96bf233c5c52053b2c48f5d3',
+      'bloques':
+          'e4edf24133dca5d64711cc9ade5f8081dacd257cc7791047858080dbde414f60',
+      'organico':
+          'f4ef587eda938b2f20916bf9c56c53179db4b53219ab55cf808c97d83eb2b1c0',
+    };
+    for (final MapEntry(key: style, value: digest) in expected.entries) {
+      final codes = [
+        for (final family in [null, ...ColorFamily.values])
+          for (final index in [
+            ...List.generate(26, (index) => index),
+            2400,
+            12000,
+            987654,
+          ])
+            catalog.recipeAt(index, style: style, family: family).toCode(),
+      ];
+      expect(
+        sha256.convert(utf8.encode(codes.join('\n'))).toString(),
+        digest,
+        reason: style,
+      );
+    }
   });
 }

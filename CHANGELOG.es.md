@@ -2,6 +2,25 @@
 
 # Registro de cambios
 
+## 1.4.0 · 2026-12-18
+
+### Añadido
+
+- Tres estilos nuevos: Cantos (piedras de cerámica suaves, con volumen), Prisma (cristal acanalado sobre color suave) y Terrazo (piedra pulida con esquirlas minerales). Quince estilos en total, cada uno con sus destacados.
+- «Ver todos» junto a la tira de estilos del detalle: una cuadrícula con todos los estilos dibujados con tus colores y tu semilla. Toca uno para volver al fondo con ese estilo; si la cierras sin elegir, no cambia nada.
+- «Volver al original» en la pestaña Retocar: recupera el fondo exactamente como estaba al abrirlo (estilo, versión, colores y ajustes), por mucho que lo hayas cambiado después.
+- En la galería, los cuadros de color son ahora un acceso directo a «Tus colores» para el fondo que ves. Si lo cierras sin confirmar, la galería se queda donde estaba.
+- La galería recuerda dónde dejaste cada filtro. Al volver a un estilo o a un color encuentra su sitio, no el primer fondo, y «Volver al principio» en el panel de filtros te lleva a los destacados.
+- «Estilos que no quiero ver» en el filtro de la galería, bajo «Todos los estilos»: desmarca los estilos que prefieres no ver (por ejemplo «todos menos Terrazo»). Quedan fuera de la galería mezclada, de «Sorpréndeme» y de la rotación Sorpresa de Android; siempre queda un estilo activo. «Ver todos» en el detalle sigue mostrando todos los estilos. La galería dice «Todos menos 2» en su filtro y guarda un sitio para ese filtro, aparte de «Todos».
+
+### Arreglado
+
+- La lupa del selector de colores de una foto muestra los colores reales de la foto, sin oscurecerlos con su sombra.
+- Los cuadros de color de la cabecera del detalle coinciden con los colores que elegiste en «Tus colores» (tres colores, tres cuadros), sin un cuarto derivado de ellos.
+- Los botones de texto («Empezar», «Abrir», «Sorpréndeme», «Volver al anterior»…) anuncian su nombre como un solo botón a los lectores de pantalla.
+- Dos toques rápidos en «Otra versión» siempre hacen dos versiones, aunque la primera aún se esté dibujando.
+- En la tarjeta de la galería, con texto muy grande el nombre del estilo (por ejemplo «Composición») ya no se parte por la mitad: «Abrir» pasa debajo del nombre cuando no caben juntos.
+
 ## 1.3.0 · 2026-12-14
 
 - Rotación muestra los últimos fondos que ha puesto el móvil (hasta seis, el más reciente primero). Toca uno para abrirlo y guardarlo en favoritos, retocarlo o ponerlo. Un corazón marca los que ya tienes guardados.

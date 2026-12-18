@@ -114,7 +114,7 @@
         <p class="lead">{{ c.styles_lead }}</p>
       </div>
       <div class="styles-row" role="group" aria-label="{{ c.styles_figure }}">
-        {% for name in c.styles %}{% set key = ['malla', 'recorte', 'modulo', 'relieve', 'esmerilado', 'tinta', 'seda', 'capas', 'dunas', 'composicion', 'bloques', 'organico'][loop.index0] %}<figure><img src="{{ ('cards/card-' ~ key ~ '-' ~ (2 if key in ['relieve'] else 1) ~ '.webp') | asset }}" alt="" width="270" height="480" loading="lazy" decoding="async"><figcaption>{{ name }}</figcaption></figure>{% endfor %}
+        {% for name in c.styles %}{% set key = ['malla', 'recorte', 'modulo', 'relieve', 'esmerilado', 'tinta', 'seda', 'capas', 'dunas', 'composicion', 'bloques', 'organico', 'cantos', 'prisma', 'terrazo'][loop.index0] %}<figure><img src="{{ ('cards/card-' ~ key ~ '-' ~ (2 if key in ['relieve'] else 1) ~ '.webp') | asset }}" alt="" width="270" height="480" loading="lazy" decoding="async"><figcaption>{{ name }}</figcaption></figure>{% endfor %}
       </div>
     </div>
     <div class="tweak" data-tweak>

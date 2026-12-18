@@ -8,6 +8,8 @@ import 'package:pastelia/data/settings_store.dart';
 import 'package:pastelia/engine/oklab.dart';
 import 'package:pastelia/engine/recipe.dart';
 import 'package:pastelia/engine/styles/styles.dart' as registry;
+import 'package:pastelia/l10n/app_localizations.dart';
+import 'package:pastelia/ui/labels.dart';
 import 'package:pastelia/ui/orientation_policy.dart';
 import 'package:pastelia/ui/screens/detail_screen.dart';
 import 'package:pastelia/ui/screens/favorites_screen.dart';
@@ -62,7 +64,7 @@ void main() {
 
   for (final scale in [1.0, 1.3, 2.0]) {
     for (final lang in [AppLanguage.es, AppLanguage.en]) {
-      testWidgets('style strip: the 12 names are whole, ${lang.name}, '
+      testWidgets('style strip: the 15 names are whole, ${lang.name}, '
           'text $scale', (tester) async {
         useViewport(tester, const ui.Size(360, 780), textScale: scale);
         final harness = await openHarness(tester, settings: language(lang));
@@ -81,32 +83,38 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final list = find.byType(Scrollable).first;
-        final names = [for (final style in registry.styles.values) style.id];
-        expect(names.length, 12);
+        final strip = find.byType(StyleStrip);
+        final list = find.descendant(
+          of: strip,
+          matching: find.byType(Scrollable),
+        );
+        final l10n = AppL10n.of(tester.element(strip));
+        final names = {
+          for (final id in registry.styles.keys) styleLabel(l10n, id),
+        };
+        expect(names, hasLength(15));
         // Scroll to each cell and check its label was not cut or ellipsized.
-        var seen = 0;
-        for (var step = 0; step < 40 && seen < 12; step++) {
+        final seen = <String>{};
+        for (var step = 0; step < 40 && seen.length < names.length; step++) {
           for (final text in tester.widgetList<Text>(
             find.descendant(of: list, matching: find.byType(Text)),
           )) {
-            // Only the 12 labels carry a one-line, centered style.
-            if (text.maxLines != 1 || text.textAlign != TextAlign.center) {
+            final label = text.data;
+            if (label == null || !names.contains(label) || !seen.add(label)) {
               continue;
             }
-            final finder = find.text(text.data!);
+            final finder = find.descendant(of: list, matching: find.text(label));
             final box = tester.renderObject<RenderBox>(finder.first);
             final paragraph = tester.renderObject<RenderParagraph>(
               finder.first,
             );
             expect(paragraph.didExceedMaxLines, isFalse, reason: text.data);
             expect(box.size.width, greaterThan(0));
-            seen++;
           }
           await tester.drag(list, const Offset(-200, 0));
           await tester.pumpAndSettle();
         }
-        expect(seen, greaterThanOrEqualTo(12));
+        expect(seen, unorderedEquals(names));
       });
     }
   }

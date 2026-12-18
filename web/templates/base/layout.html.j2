@@ -11,14 +11,14 @@
 {% block header %}{% set home = '' if page_kind == 'home' else route(lang) %}
 <header class="hd">
   <div class="wrap hd-in">
-    <a class="brand" href="{{ route(lang) }}"><img src="/icon.png" alt="" width="32" height="32"><span>{{ c.name }}</span></a>
+    <a class="brand" href="{{ route(lang) }}" aria-label="{{ c.name }}"><img src="/icon.png" alt="" width="32" height="32"><span>{{ c.name }}</span></a>
     <nav class="hd-nav" aria-label="{{ c.nav_label }}">
       <a href="{{ home }}#features">{{ t.features }}</a><a href="{{ home }}#screenshots">{{ t.screenshots }}</a><a href="{{ home }}#privacy">{{ t.privacy }}</a><a href="{{ home }}#support">{{ t.support }}</a>
     </nav>
     <div class="hd-tools">
       {% include 'base/lang_switcher.html.j2' %}
       <button type="button" class="icon-btn theme-toggle" data-theme-toggle hidden aria-pressed="false" aria-label="{{ c.theme_toggle }}" title="{{ c.theme_toggle }}"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-contrast"></use></svg></button>
-      <a class="btn btn-primary hd-dl" href="{{ home }}#download"><svg class="ico ico-down" aria-hidden="true" focusable="false"><use href="#i-arrow"></use></svg><span>{{ c.cta_download }}</span></a>
+      <a class="btn btn-primary hd-dl" href="{{ home }}#download" aria-label="{{ c.cta_download }}"><svg class="ico ico-down" aria-hidden="true" focusable="false"><use href="#i-arrow"></use></svg><span>{{ c.cta_download }}</span></a>
     </div>
   </div>
 </header>
