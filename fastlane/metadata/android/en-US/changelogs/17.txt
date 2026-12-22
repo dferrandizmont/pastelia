@@ -1,0 +1,1 @@
+On narrower phones, the button that applies the wallpaper is now always in sight in the detail view. Hiding one style no longer makes the gallery card grow, and the app says that your favorites keep rotating even in a hidden style. Plus accessibility fixes and a smoother rotation refresh.

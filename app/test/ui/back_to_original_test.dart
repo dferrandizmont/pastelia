@@ -77,7 +77,7 @@ void main() {
     expect(_enabled(tester, 'Back to the original'), isFalse);
     // «Restablecer» and «Volver al anterior» are other buttons, with theirs.
     expect(_button('Reset'), findsOneWidget);
-    expect(_button('Back to the previous one'), findsOneWidget);
+    expect(iconButton('Back to the previous one'), findsOneWidget);
     expect(find.text('Back to the original'), findsOneWidget);
     expect(
       tester.getSize(_button('Back to the original')).height,
@@ -127,7 +127,12 @@ void main() {
     expect(_shown(tester).variant, original.variant);
     expect(_enabled(tester, 'Back to the original'), isFalse);
     // Nothing is left to go back to either: it was not an «Otra versión».
-    expect(_enabled(tester, 'Back to the previous one'), isFalse);
+    expect(
+      tester
+          .widget<PIconButton>(iconButton('Back to the previous one'))
+          .onPressed,
+      isNull,
+    );
     // The sliders are the ones of the original, not the defaults.
     expect(tester.widgetList<Slider>(find.byType(Slider)).map((s) => s.value), [
       original.softness,
@@ -170,10 +175,15 @@ void main() {
     expect(_shown(tester).variant, 2);
 
     // The previous one is one step, the original is the start.
-    await tester.tap(find.text('Back to the previous one'));
+    await tester.tap(iconButton('Back to the previous one'));
     await tester.pumpAndSettle();
     expect(_shown(tester).toCode(), first.toCode());
-    expect(_enabled(tester, 'Back to the previous one'), isFalse);
+    expect(
+      tester
+          .widget<PIconButton>(iconButton('Back to the previous one'))
+          .onPressed,
+      isNull,
+    );
     await _adjust(tester);
     expect(_enabled(tester, 'Back to the original'), isTrue);
 

@@ -87,7 +87,7 @@ Pastelia runs entirely on your device with no accounts, no ads, no analytics and
 
 ## What's new
 
-Version 1.4.0 adds three new styles (Pebbles, Prism and Terrazzo, fifteen in all), See all to view your colors in every style at once, Back to the original, and a way to hide the styles you don't want to see in the gallery and in rotation. See [CHANGELOG.md](CHANGELOG.md) or the [releases](https://github.com/dferrandizmont/pastelia/releases).
+Version 1.4.1 keeps the apply button in sight on narrower phones, tidies the gallery card when you hide a style and makes it clear that your favorites keep rotating. Version 1.4.0 added three new styles (Pebbles, Prism and Terrazzo, fifteen in all), See all to view your colors in every style at once, Back to the original, and a way to hide the styles you don't want to see in the gallery and in rotation. See [CHANGELOG.md](CHANGELOG.md) or the [releases](https://github.com/dferrandizmont/pastelia/releases).
 
 ## Contributing
 

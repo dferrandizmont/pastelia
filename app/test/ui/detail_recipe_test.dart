@@ -7,7 +7,7 @@ import 'package:pastelia/engine/oklab.dart';
 import 'package:pastelia/engine/recipe.dart';
 import 'package:pastelia/engine/user_color.dart' show toHex;
 import 'package:pastelia/ui/screens/detail_screen.dart';
-import 'package:pastelia/ui/widgets/controls.dart' show PButton;
+import 'package:pastelia/ui/widgets/controls.dart';
 import 'package:pastelia/ui/widgets/launcher_preview.dart';
 import 'package:pastelia/ui/widgets/wallpaper_view.dart';
 
@@ -36,12 +36,11 @@ Recipe _shown(WidgetTester tester) =>
 const _undo = 'Back to the previous one';
 
 /// The button always has its place (so «Another version» and the checkbox do
-/// not move when it is needed); it is on only while there is a step to undo,
-/// and off it is out of the reading order.
-Finder _undoButton() => find.widgetWithText(PButton, _undo);
+/// not move when it is needed); it is on only while there is a step to undo.
+Finder _undoButton() => iconButton(_undo);
 
 bool _undoOn(WidgetTester tester) =>
-    tester.widget<PButton>(_undoButton()).onPressed != null;
+    tester.widget<PIconButton>(_undoButton()).onPressed != null;
 
 Future<void> _anotherVersion(WidgetTester tester) async {
   await tester.tap(find.bySemanticsLabel('Another version'));
@@ -76,7 +75,10 @@ void main() {
       await _openDetail(tester, Recipe(seed: 12));
       final semantics = tester.ensureSemantics();
       expect(_undoOn(tester), isFalse);
-      expect(find.semantics.byLabel(_undo), findsNothing);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_undo)),
+        matchesSemantics(label: _undo, isButton: true, hasEnabledState: true),
+      );
       await _anotherVersion(tester);
       expect(find.semantics.byLabel(_undo), findsOneWidget);
       semantics.dispose();

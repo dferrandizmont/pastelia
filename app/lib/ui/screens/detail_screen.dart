@@ -747,6 +747,7 @@ class _DetailScreenState extends State<DetailScreen> with RestorationMixin {
                               PasteliaSpace.xs +
                               2 * PasteliaSpace.edge
                         : top + kMinTarget + PasteliaSpace.xs + 170,
+                    footer: _saved ? null : _ApplyFooter(state: this),
                     child: _saved
                         ? _SavedPanel(state: this)
                         : _MainPanel(state: this),
@@ -863,25 +864,13 @@ class _MainPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final idle = state._busy == _Busy.none;
-    final direct = state._services.wallpaperApplier.supportsDirectApply;
-    final status = state._status;
-    final target = state._target;
-    final applyLabel = state._busy == _Busy.applying
-        ? (direct ? l10n.applying : l10n.savingToPhotos)
-        : direct
-        ? switch (target) {
-            WallpaperTarget.home => l10n.applyHome,
-            WallpaperTarget.lock => l10n.applyLock,
-            WallpaperTarget.both => l10n.applyBoth,
-          }
-        : l10n.saveToPhotos;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Header(state: state),
-        _KeepColors(state: state),
-        _UndoVersion(state: state),
+        const SizedBox(height: PasteliaSpace.xs),
+        _VersionOptions(state: state),
         const SizedBox(height: PasteliaSpace.sm),
         PSegmented<_Tab>(
           value: state._tab,
@@ -903,7 +892,39 @@ class _MainPanel extends StatelessWidget {
           ),
           _Tab.retouch => _RetouchPanel(state: state),
         },
-        const SizedBox(height: PasteliaSpace.sm),
+      ],
+    );
+  }
+}
+
+/// What the card is for: where to apply the wallpaper, the button that does it
+/// and how it went. It stays below the scrolling part of the card, so on a
+/// small phone the button is whole at first sight (QA 1.4.0, F2).
+class _ApplyFooter extends StatelessWidget {
+  const _ApplyFooter({required this.state});
+
+  final _DetailScreenState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final idle = state._busy == _Busy.none;
+    final direct = state._services.wallpaperApplier.supportsDirectApply;
+    final status = state._status;
+    final target = state._target;
+    final applyLabel = state._busy == _Busy.applying
+        ? (direct ? l10n.applying : l10n.savingToPhotos)
+        : direct
+        ? switch (target) {
+            WallpaperTarget.home => l10n.applyHome,
+            WallpaperTarget.lock => l10n.applyLock,
+            WallpaperTarget.both => l10n.applyBoth,
+          }
+        : l10n.saveToPhotos;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (status != null) ...[
           PStatusLine(message: status.message, isError: status.isError),
           const SizedBox(height: PasteliaSpace.sm),
@@ -979,34 +1000,33 @@ class _KeepColors extends StatelessWidget {
   }
 }
 
-/// «Volver al anterior»: enabled only while the last change was «Otra versión».
-/// Its place is always taken (dimmed and out of the reading order when there
-/// is nothing to go back to): the card is anchored at the bottom, so a button
-/// that grew in would push «Otra versión» and «Conservar estos colores» up
-/// under the finger of a second quick tap (QA 1.3.0, F1).
-class _UndoVersion extends StatelessWidget {
-  const _UndoVersion({required this.state});
+/// «Conservar estos colores» and «Volver al anterior» in one row, so the card
+/// leaves room for the styles and the apply button on a small phone (QA 1.4.0,
+/// F2). The way back is on only while the last change was «Otra versión». Its
+/// place is always taken, dimmed when there is nothing to go back to: the card
+/// is anchored at the bottom, so a button that grew in would push «Otra
+/// versión» and the checkbox up under the finger of a second quick tap (QA
+/// 1.3.0, F1).
+class _VersionOptions extends StatelessWidget {
+  const _VersionOptions({required this.state});
 
   final _DetailScreenState state;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppL10n.of(context);
-    final available = state._previous != null;
-    return Padding(
-      padding: const EdgeInsets.only(top: PasteliaSpace.xs),
-      child: ExcludeSemantics(
-        excluding: !available,
-        child: PButton(
-          primary: false,
-          height: kMinTarget,
-          icon: PIcons.undo,
-          label: l10n.backToPrevious,
-          onPressed: available && state._idle ? state._undoVersion : null,
-        ),
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: _KeepColors(state: state)),
+      const SizedBox(width: PasteliaSpace.xs),
+      PIconButton(
+        icon: PIcons.undo,
+        label: AppL10n.of(context).backToPrevious,
+        style: PIconButtonStyle.outline,
+        onPressed: state._previous != null && state._idle
+            ? state._undoVersion
+            : null,
       ),
-    );
-  }
+    ],
+  );
 }
 
 class _RetouchPanel extends StatelessWidget {

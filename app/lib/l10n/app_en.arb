@@ -365,6 +365,15 @@
       }
     }
   },
+  "filterAllButShort": "{count, plural, other{All but {count}}}",
+  "@filterAllButShort": {
+    "description": "Filter button when filterAllBut or filterAllButStyle do not fit beside «Surprise me» on a narrow phone.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "filterAllButStyle": "All but {style}",
   "@filterAllButStyle": {
     "placeholders": {
@@ -392,7 +401,8 @@
   },
   "filterHideStylesNeedsAll": "Styles I don't want to see. Choose All styles first.",
   "excludeTitle": "Styles to show",
-  "excludeHint": "Uncheck the styles you don't want to see in the gallery, in Surprise me and in the rotation. One always stays on.",
+  "excludeHint": "Uncheck the styles you don't want to see in the gallery and in Surprise me. One always stays on.",
+  "excludeHintRotation": "Uncheck the styles you don't want to see in the gallery, in Surprise me and in the Surprise rotation. Your favorites keep rotating. One always stays on.",
   "excludeLastOne": "This one stays on: at least one style must be shown.",
   "excludeShowAll": "Show all styles",
   "wallpaperCaption": "{family} · Seed {seed}",

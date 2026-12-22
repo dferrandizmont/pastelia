@@ -677,6 +677,16 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String filterAllButShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All but $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String filterAllButStyle(String style) {
     return 'All but $style';
   }
@@ -703,7 +713,11 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get excludeHint =>
-      'Uncheck the styles you don\'t want to see in the gallery, in Surprise me and in the rotation. One always stays on.';
+      'Uncheck the styles you don\'t want to see in the gallery and in Surprise me. One always stays on.';
+
+  @override
+  String get excludeHintRotation =>
+      'Uncheck the styles you don\'t want to see in the gallery, in Surprise me and in the Surprise rotation. Your favorites keep rotating. One always stays on.';
 
   @override
   String get excludeLastOne =>

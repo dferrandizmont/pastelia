@@ -600,7 +600,7 @@ final class RotationQueue {
           final png = await _render(frame.recipe, width, height);
           if (cancelled()) return false;
           await writeAtomically(frame.file, png);
-          digest = _stagedHashes[name] = sha256.convert(png).toString();
+          digest = _stagedHashes[name] = await _digest(png);
           done++;
           if (!cancelled()) onProgress?.call(done, total);
         }
@@ -753,3 +753,7 @@ Future<(List<Recipe>, int)> _surpriseRecipes(
   }
   return (recipes, index);
 });
+
+/// The hash of a PNG of several megabytes, off the UI thread.
+Future<String> _digest(Uint8List png) =>
+    Isolate.run(() => sha256.convert(png).toString());

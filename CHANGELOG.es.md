@@ -2,6 +2,16 @@
 
 # Registro de cambios
 
+## 1.4.1 · 2026-12-22
+
+### Arreglado
+
+- En el detalle, el botón de aplicar el fondo (o de guardarlo en Fotos) queda siempre a la vista debajo de las opciones. En los móviles más estrechos solo asomaba el borde hasta desplazar la tarjeta. Para hacer sitio, «Volver al anterior» es ahora un icono junto a «Conservar estos colores».
+- Con un estilo oculto, la galería mantiene juntos el filtro y «Sorpréndeme» («Sin 1 estilo») en vez de ponerlos uno encima del otro y tapar más fondo.
+- El texto de «Estilos que no quiero ver» aclara que tus favoritos siguen rotando, aunque sean de un estilo oculto. En iPhone ya no menciona la rotación, que solo existe en Android.
+- «Volver al anterior» se anuncia a los lectores de pantalla como un botón atenuado mientras no hay nada a lo que volver.
+- Al generar los fondos de la rotación en Android, la interfaz tiene más margen para responder.
+
 ## 1.4.0 · 2026-12-18
 
 ### Añadido

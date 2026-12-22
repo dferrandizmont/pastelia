@@ -680,6 +680,17 @@ class AppL10nEs extends AppL10n {
   }
 
   @override
+  String filterAllButShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sin $count estilos',
+      one: 'Sin $count estilo',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String filterAllButStyle(String style) {
     return 'Todos menos $style';
   }
@@ -706,7 +717,11 @@ class AppL10nEs extends AppL10n {
 
   @override
   String get excludeHint =>
-      'Desmarca los estilos que no quieres ver en la galería, en Sorpréndeme y en la rotación. Siempre queda uno activo.';
+      'Desmarca los estilos que no quieres ver en la galería y en Sorpréndeme. Siempre queda uno activo.';
+
+  @override
+  String get excludeHintRotation =>
+      'Desmarca los estilos que no quieres ver en la galería, en Sorpréndeme y en la rotación Sorpresa. Tus favoritos siguen rotando. Siempre queda uno activo.';
 
   @override
   String get excludeLastOne =>

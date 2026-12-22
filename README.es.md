@@ -87,7 +87,7 @@ Pastelia funciona por completo en tu dispositivo, sin cuentas, sin anuncios, sin
 
 ## Novedades
 
-La versión 1.4.0 añade tres estilos nuevos (Cantos, Prisma y Terrazo, quince en total), Ver todos para ver tus colores en todos los estilos a la vez, Volver al original y la opción de ocultar los estilos que no quieras ver en la galería y en la rotación. Consulta [CHANGELOG.es.md](CHANGELOG.es.md) o las [versiones publicadas](https://github.com/dferrandizmont/pastelia/releases).
+La versión 1.4.1 deja siempre a la vista el botón de aplicar en los móviles más estrechos, ordena la tarjeta de la galería al ocultar un estilo y aclara que tus favoritos siguen rotando. La 1.4.0 añadió tres estilos nuevos (Cantos, Prisma y Terrazo, quince en total), Ver todos para ver tus colores en todos los estilos a la vez, Volver al original y la opción de ocultar los estilos que no quieras ver en la galería y en la rotación. Consulta [CHANGELOG.es.md](CHANGELOG.es.md) o las [versiones publicadas](https://github.com/dferrandizmont/pastelia/releases).
 
 ## Contribuir
 

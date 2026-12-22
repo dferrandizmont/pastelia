@@ -367,10 +367,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
     ),
   );
 
-  String _filterLabel(AppL10n l10n) {
+  /// What the filter button says. [short] counts the styles left out instead
+  /// of naming the only one («All but 1»).
+  String _filterLabel(AppL10n l10n, {bool short = false}) {
     final parts = [
       if (_style != null) styleLabel(l10n, _style!),
-      if (_hidden.isNotEmpty) allButLabel(l10n, _hidden),
+      if (_hidden.isNotEmpty)
+        short
+            ? l10n.filterAllButShort(_hidden.length)
+            : allButLabel(l10n, _hidden),
       if (_family != null) familyLabel(l10n, _family!),
     ];
     return parts.isEmpty ? l10n.filterAll : parts.join(' · ');
@@ -385,8 +390,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final recipe = _recipeAt(_index);
     final family = colorFamilyOf(recipe);
     final filterLabel = _filterLabel(l10n);
-    final filterButton = PButton(
-      label: filterLabel,
+    PButton filterButton(String label) => PButton(
+      label: label,
       maxLines: 2,
       primary: false,
       height: 48,
@@ -395,9 +400,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
       semanticsLabel: l10n.galleryFilter(filterLabel),
       trailing: PIcons.chevronDown,
     );
-    final surpriseButton = PButton(
+    PButton surpriseButton({bool icon = true}) => PButton(
       label: l10n.surpriseMe,
-      icon: PIcons.shuffle,
+      icon: icon ? PIcons.shuffle : null,
       height: 48,
       onPressed: _surprise,
     );
@@ -579,7 +584,39 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    PButtonPair(first: filterButton, second: surpriseButton),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final whole = (
+                          filterButton(filterLabel),
+                          surpriseButton(),
+                        );
+                        if (_hidden.isEmpty) {
+                          return PButtonPair(first: whole.$1, second: whole.$2);
+                        }
+                        // With styles left out, a count takes the place of the
+                        // name, and then the icon goes, if that keeps the
+                        // buttons in one row (QA 1.4.0, F4). Screen readers
+                        // always hear the name.
+                        final short = filterButton(
+                          _filterLabel(l10n, short: true),
+                        );
+                        final (first, second) =
+                            [
+                              whole,
+                              (short, surpriseButton()),
+                              (short, surpriseButton(icon: false)),
+                            ].firstWhere(
+                              (pair) => PButtonPair.fits(
+                                context,
+                                constraints.maxWidth,
+                                pair.$1,
+                                pair.$2,
+                              ),
+                              orElse: () => whole,
+                            );
+                        return PButtonPair(first: first, second: second);
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -876,7 +913,13 @@ class _StylesSheetState extends State<_StylesSheet> {
           child: Text(l10n.excludeTitle, style: PasteliaText.title(t)),
         ),
         const SizedBox(height: PasteliaSpace.xs),
-        Text(l10n.excludeHint, style: PasteliaText.caption(t)),
+        Text(
+          // Only Android has the rotation.
+          AppScope.of(context).showRotationSettings
+              ? l10n.excludeHintRotation
+              : l10n.excludeHint,
+          style: PasteliaText.caption(t),
+        ),
         const SizedBox(height: PasteliaSpace.sm),
         Wrap(
           spacing: PasteliaSpace.xs,

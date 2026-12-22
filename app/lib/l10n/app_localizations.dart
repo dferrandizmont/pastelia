@@ -1219,6 +1219,12 @@ abstract class AppL10n {
   /// **'All but {count}'**
   String filterAllBut(int count);
 
+  /// Filter button when filterAllBut or filterAllButStyle do not fit beside «Surprise me» on a narrow phone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{All but {count}}}'**
+  String filterAllButShort(int count);
+
   /// No description provided for @filterAllButStyle.
   ///
   /// In en, this message translates to:
@@ -1258,8 +1264,14 @@ abstract class AppL10n {
   /// No description provided for @excludeHint.
   ///
   /// In en, this message translates to:
-  /// **'Uncheck the styles you don\'t want to see in the gallery, in Surprise me and in the rotation. One always stays on.'**
+  /// **'Uncheck the styles you don\'t want to see in the gallery and in Surprise me. One always stays on.'**
   String get excludeHint;
+
+  /// No description provided for @excludeHintRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncheck the styles you don\'t want to see in the gallery, in Surprise me and in the Surprise rotation. Your favorites keep rotating. One always stays on.'**
+  String get excludeHintRotation;
 
   /// No description provided for @excludeLastOne.
   ///

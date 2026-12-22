@@ -1,1 +1,1 @@
-Three new styles: Pebbles, Prism and Terrazzo. "See all" shows your colors in all 15 styles at once. "Back to the original" brings the wallpaper back as you opened it. You can hide the styles you don't want to see in the gallery. The gallery remembers where you left each filter. Plus accessibility and magnifier fixes.
+On narrower iPhones, the button that saves the wallpaper to Photos is now always in sight in the detail view. Hiding one style no longer makes the gallery card grow. Plus clearer wording and accessibility fixes.

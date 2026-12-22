@@ -1,0 +1,1 @@
+En los móviles más estrechos, el botón de aplicar el fondo queda siempre a la vista en el detalle. Al ocultar un estilo, la tarjeta de la galería ya no crece, y la app aclara que tus favoritos siguen rotando aunque su estilo esté oculto. Además, arreglos de accesibilidad y una rotación que se actualiza con más fluidez.

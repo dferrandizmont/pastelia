@@ -7,7 +7,7 @@ import 'package:pastelia/engine/palette.dart' show TerrosaTone;
 import 'package:pastelia/engine/recipe.dart';
 import 'package:pastelia/engine/user_color.dart' show toHex;
 import 'package:pastelia/ui/screens/detail_screen.dart';
-import 'package:pastelia/ui/widgets/controls.dart' show PButton;
+import 'package:pastelia/ui/widgets/controls.dart';
 import 'package:pastelia/ui/widgets/wallpaper_view.dart';
 
 import '../support/fake_wallpaper_applier.dart';
@@ -163,7 +163,7 @@ void main() {
       await _tap(tester, _keep);
       await _tap(tester, _undo);
       expect(_shown(tester).toCode(), original.toCode());
-      expect(find.semantics.byLabel(_undo), findsNothing);
+      expect(tester.widget<PIconButton>(iconButton(_undo)).onPressed, isNull);
       handle.dispose();
     });
 
@@ -223,15 +223,22 @@ void main() {
       await _open(tester, Recipe(seed: 12));
       final handle = tester.ensureSemantics();
       final keepRow = tester.getRect(find.bySemanticsLabel(_keep));
-      // Nothing to undo: not in the reading order, not tappable.
-      expect(find.semantics.byLabel(_undo), findsNothing);
-      final button = find.widgetWithText(PButton, _undo);
-      expect(tester.widget<PButton>(button).onPressed, isNull);
+      // Nothing to undo: read as a disabled button (QA 1.4.0, F3).
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(_undo)),
+        matchesSemantics(
+          label: _undo,
+          isButton: true,
+          hasEnabledState: true,
+        ),
+      );
+      final button = iconButton(_undo);
+      expect(tester.widget<PIconButton>(button).onPressed, isNull);
       await _tap(tester, _another);
-      expect(tester.widget<PButton>(button).onPressed, isNotNull);
+      expect(tester.widget<PIconButton>(button).onPressed, isNotNull);
       expect(tester.getRect(find.bySemanticsLabel(_keep)), keepRow);
       await _tap(tester, _undo);
-      expect(tester.widget<PButton>(button).onPressed, isNull);
+      expect(tester.widget<PIconButton>(button).onPressed, isNull);
       expect(tester.getRect(find.bySemanticsLabel(_keep)), keepRow);
       handle.dispose();
     });

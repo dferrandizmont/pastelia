@@ -2,6 +2,16 @@
 
 # Changelog
 
+## 1.4.1 · 2026-12-22
+
+### Fixed
+
+- In the detail view, the button that applies the wallpaper (or saves it to Photos) is always in sight below the options. On narrower phones only its edge showed until you scrolled the card. To make room, "Back to the previous one" is now an icon next to "Keep these colors".
+- With one style hidden, the gallery keeps the filter and "Surprise me" side by side ("All but 1") instead of stacking them and covering more of the wallpaper.
+- The hint in "Styles I don't want to see" now says that your favorites keep rotating, even in a hidden style. On iPhone it no longer mentions the rotation, which is only on Android.
+- "Back to the previous one" is announced to screen readers as a dimmed button while there is nothing to go back to.
+- Generating the Android rotation's backgrounds leaves more room for the interface to respond.
+
 ## 1.4.0 · 2026-12-18
 
 ### Added

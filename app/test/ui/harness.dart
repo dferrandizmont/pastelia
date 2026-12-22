@@ -21,6 +21,7 @@ import 'package:pastelia/rotation/rotation_queue.dart';
 import 'package:pastelia/l10n/app_localizations.dart';
 import 'package:pastelia/ui/app.dart';
 import 'package:pastelia/ui/theme/app_theme.dart';
+import 'package:pastelia/ui/widgets/controls.dart';
 
 import '../support/scripted_photo_colors.dart';
 import '../support/fake_wallpaper_applier.dart';
@@ -33,6 +34,11 @@ Future<void> loadBricolage() async {
     ..addFont(rootBundle.load('assets/fonts/BricolageGrotesque.ttf'));
   await loader.load();
 }
+
+/// The icon button named [label].
+Finder iconButton(String label) => find.byWidgetPredicate(
+  (widget) => widget is PIconButton && widget.label == label,
+);
 
 /// An applier whose result the test scripts.
 final class ScriptedApplier implements WallpaperApplier {

@@ -389,18 +389,32 @@ class PButtonPair extends StatelessWidget {
   /// buttons in a row.
   static const _maxInlineLabel = 17.5;
 
+  static const _gap = PasteliaSpace.xs;
+
+  /// The width two buttons share in a row of [width], with one pixel of slack
+  /// for rounding of the text widths.
+  static double _room(double width) => width - _gap - 1;
+
+  /// Whether [first] and [second] sit side by side in [width].
+  static bool fits(
+    BuildContext context,
+    double width,
+    PButton first,
+    PButton second,
+  ) =>
+      MediaQuery.textScalerOf(context).scale(15) <= _maxInlineLabel &&
+      first.naturalWidth(context) + second.naturalWidth(context) <=
+          _room(width);
+
   @override
   Widget build(BuildContext context) {
-    const gap = PasteliaSpace.xs;
+    const gap = _gap;
     return LayoutBuilder(
       builder: (context, constraints) {
         final a = first.naturalWidth(context);
         final b = second.naturalWidth(context);
-        // One pixel of slack for rounding of the text widths.
-        final room = constraints.maxWidth - gap - 1;
-        final inline =
-            MediaQuery.textScalerOf(context).scale(15) <= _maxInlineLabel &&
-            a + b <= room;
+        final room = _room(constraints.maxWidth);
+        final inline = fits(context, constraints.maxWidth, first, second);
         if (!inline) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -577,9 +591,18 @@ class PBottomCard extends StatelessWidget {
     this.maxHeightFactor = 0.82,
     this.reserveTop = 0,
     this.atEnd = false,
+    this.footer,
   });
 
   final Widget child;
+
+  /// Stays in view under the part that scrolls, for the main action of the
+  /// card. On a card too short to spare the room it scrolls with the rest.
+  final Widget? footer;
+
+  /// The shortest card, at the default text size, that keeps [footer] fixed.
+  static const _minFixedFooter = 340.0;
+
   final double maxHeightFactor;
 
   /// Pins the card to the right edge instead of centering it, for a wide
@@ -609,6 +632,16 @@ class PBottomCard extends StatelessWidget {
             media.size.width - 440 - PasteliaSpace.edge,
           )
         : side;
+    final maxHeight = math.max(
+      0.0,
+      math.min(
+        (media.size.height - media.padding.top) * maxHeightFactor,
+        media.size.height - reserveTop,
+      ),
+    );
+    final footer = this.footer;
+    final fixed =
+        footer != null && maxHeight >= media.textScaler.scale(_minFixedFooter);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         start,
@@ -617,20 +650,40 @@ class PBottomCard extends StatelessWidget {
         bottom,
       ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: math.max(
-            0,
-            math.min(
-              (media.size.height - media.padding.top) * maxHeightFactor,
-              media.size.height - reserveTop,
-            ),
-          ),
-        ),
+        constraints: BoxConstraints(maxHeight: maxHeight),
         child: PCard(
           padding: EdgeInsets.zero,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(14),
-            child: child,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(14, 14, 14, fixed ? 0 : 14),
+                  child: footer == null || fixed
+                      ? child
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            child,
+                            const SizedBox(height: PasteliaSpace.sm),
+                            footer,
+                          ],
+                        ),
+                ),
+              ),
+              if (fixed)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    14,
+                    PasteliaSpace.sm,
+                    14,
+                    14,
+                  ),
+                  child: footer,
+                ),
+            ],
           ),
         ),
       ),
